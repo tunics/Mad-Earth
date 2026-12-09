@@ -82,7 +82,10 @@ npm run build
 ## 📂 Documentação de Design (`docs/`)
 
 - [Mad Earth.md](docs/Mad%20Earth.md) — Universo, regras oficiais e roadmap.
+- [Jornada do jogador.md](docs/Jornada%20do%20jogador.md) — Fluxo completo da experiência do jogador (Fase 3).
+- [FASE_3_ESPECIFICACAO.md](docs/FASE_3_ESPECIFICACAO.md) — Arquitetura técnica, contratos de dados e mapa do `balanceConfig.ts`.
+- [Patrocinadores.md](docs/Patrocinadores.md) — As 11 marcas satíricas e seus decks de cláusulas Roguelike.
 - [Equipes e Aliens.md](docs/Equipes%20e%20Aliens.md) — As 10 equipes alienígenas fixas (10 níveis de dificuldade).
 - [Os humanos.md](docs/Os%20humanos.md) — Atributos, traços de personalidade, perks e Títulos Únicos.
-- [Skills do mundo.md](docs/Skills%20do%20mundo.md) — Piloto vs. Carro (4 arquétipos) e sistemas da Fase 3.
+- [Skills do mundo.md](docs/Skills%20do%20mundo.md) — Piloto vs. Carro (4 arquétipos) e sistemas de gestão.
 - [MOTOR_DE_CORRIDA.md](docs/MOTOR_DE_CORRIDA.md) — Especificação técnica da engine 3D e checklist das fases.

@@ -34,7 +34,7 @@ Seguindo a filosofia de *Rock n' Roll Racing*, **MAD EARTH** possui um elenco fi
 ### Fase 1 (Corrida 3D) e Fase 2 (Temporada)
 - **Identidade visual na pista:** cada carro usa a pintura da sua equipe e exibe a sigla de 3 letras no placar de transmissão.
 - **Companheiros de equipe (`BLS` e `BMD`):** carros da mesma equipe **não travam mira nem disparam diretamente um no outro** (fogo amigo intencional desligado), embora minas e destroços ainda possam causar dano colateral acidental.
-- **Pontuação e Fama da Equipe:** os pontos de campeonato e audiência dos pilotos somam para a equipe. Se um piloto morrer, a equipe mantém seus pontos/fama e coloca um substituto na prova seguinte.
+- **Pontuação e Fama da Equipe:** os pontos de campeonato e audiência dos pilotos somam para a equipe. Se um piloto morrer, a equipe mantém seus pontos e fama na tabela, **sem reposição externa durante a temporada** (novos humanos só na janela de pós-temporada; na Fase 3, a equipe só pode escalar outro humano que já esteja no seu elenco, como reserva ou mecânico).
 - **Grids maiores de teste (`16 / 20 / 24` carros):** para estressar a engine acima de 12 carros, a simulação primeiro libera um 2º carro para as equipes restantes (até `20 carros`) e, acima disso, adiciona equipes *Wildcard* temporárias (ex.: `Sancho Motors` / `SNC`).
 
 ### Fase 3 (Manager — Visão Futura)
