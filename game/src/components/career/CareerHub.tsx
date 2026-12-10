@@ -31,6 +31,7 @@ import {
   type RationLevelId,
   type UpgradeKey,
 } from '../../sim/balanceConfig';
+import { CAR_ARCHETYPES } from '../../sim/data';
 import { SPONSOR_BRANDS, getSponsorBrandById, getSponsorClauseById } from '../../sim/sponsors';
 import {
   computeBetOddsForGrid,
@@ -49,8 +50,10 @@ import { exportCareerJson } from '../../sim/saveStorage';
 import { MUSIC_TRACKS, musicEngine, type MusicTrackId } from '../../audio/musicEngine';
 import { AlienPortrait } from '../AlienPortrait';
 import { HumanPortrait } from '../HumanPortrait';
+import { HumanDossierModal } from './HumanDossierModal';
 import { OpeningAndMarketView } from './OpeningAndMarketView';
 import { PostRaceCareerView } from './PostRaceCareerView';
+import { SeasonSummaryModal } from './SeasonSummaryModal';
 
 interface CareerHubProps {
   career: CareerState;
@@ -117,6 +120,8 @@ export const CareerHub: React.FC<CareerHubProps> = (props) => {
   const [betRacerId, setBetRacerId] = useState<string>('');
   const [betKind, setBetKind] = useState<'win' | 'podium'>('podium');
   const [betStake, setBetStake] = useState<number>(250);
+  const [dossierHumanId, setDossierHumanId] = useState<string | null>(null);
+  const [dismissedSummarySeason, setDismissedSummarySeason] = useState<number | null>(null);
   const [musicOn, setMusicOn] = useState<boolean>(musicEngine.isPlaying());
   const [trackId, setTrackId] = useState<MusicTrackId>(musicEngine.getTrackId());
 
@@ -377,6 +382,8 @@ export const CareerHub: React.FC<CareerHubProps> = (props) => {
             onCancelSponsor={props.onCancelSponsor}
             onBidFranchise={props.onBidFranchise}
             onPassFranchise={props.onPassFranchise}
+            onInspectHuman={(id) => setDossierHumanId(id)}
+            onOpenSeasonSummary={() => setDismissedSummarySeason(null)}
             onFinalizeSeasonStart={props.onFinalizeSeasonStart}
           />
         )}
@@ -387,6 +394,7 @@ export const CareerHub: React.FC<CareerHubProps> = (props) => {
             career={career}
             onAllocateXp={props.onAllocateXp}
             onPickTitle={props.onPickTitle}
+            onInspectHuman={(id) => setDossierHumanId(id)}
             onProceed={props.onProceedPostRace}
           />
         )}
@@ -931,6 +939,40 @@ export const CareerHub: React.FC<CareerHubProps> = (props) => {
                     </div>
                   );
                 })}
+
+                {/* Quick Buy Car into Empty Unlocked Slot inside Workshop */}
+                {player.cars.length < player.carSlots && (
+                  <div className="p-4 rounded-xl bg-emerald-950/20 border border-emerald-500/45 space-y-2.5">
+                    <div className="text-xs font-black uppercase text-emerald-300">
+                      🛒 VAGA LIVRE NA GARAGEM ({player.cars.length}/{player.carSlots}) — COMPRAR CARRO AGORA
+                    </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                      {(['standard', 'interceptor', 'showcar', 'tank'] as CarArchetypeId[]).map((arch) => {
+                        const spec = CAR_ARCHETYPES[arch];
+                        const price = BALANCE_CONFIG.cars.basePrices[arch];
+                        return (
+                          <button
+                            key={arch}
+                            onClick={() => {
+                              musicEngine.playCashRegister();
+                              props.onBuyCar(arch);
+                            }}
+                            disabled={player.cash < price}
+                            className="p-2.5 rounded-lg bg-zinc-950 hover:bg-zinc-900 disabled:opacity-40 border border-zinc-700 hover:border-emerald-400 text-left cursor-pointer"
+                          >
+                            <div className="font-black text-white text-[11px]">{spec.shortLabel}</div>
+                            <div className="text-[10px] text-emerald-400 font-bold">
+                              ₵{price.toLocaleString('pt-BR')}
+                            </div>
+                            <div className="text-[9px] text-zinc-400 mt-0.5">
+                              {spec.topSpeedKmh}km/h • {spec.maxHp}HP
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* CLEARLY SEPARATED PILOTS vs MECHANICS vs RESERVES (#5, #7, #10) */}
@@ -980,6 +1022,7 @@ export const CareerHub: React.FC<CareerHubProps> = (props) => {
                                 scars={h.scars}
                                 hasTitle={Boolean(h.profile.earnedTitle)}
                                 size={42}
+                                onClick={() => setDossierHumanId(h.id)}
                               />
                               <div className="min-w-0">
                                 <div className="font-black text-white truncate">{h.profile.name}</div>
@@ -1122,9 +1165,20 @@ export const CareerHub: React.FC<CareerHubProps> = (props) => {
                   </div>
                   {myHumans.map((h) => (
                     <div key={h.id} className="p-2.5 rounded-lg bg-zinc-950 border border-zinc-800 space-y-2">
-                      <div className="flex items-center justify-between">
-                        <span className="font-bold text-white">{h.profile.name}</span>
-                        <span className="text-[10px] text-yellow-300">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <HumanPortrait
+                            seed={h.portraitSeed}
+                            teamPrimary={player.primaryColor}
+                            teamAccent={player.accentColor}
+                            scars={h.scars}
+                            hasTitle={Boolean(h.profile.earnedTitle)}
+                            size={30}
+                            onClick={() => setDossierHumanId(h.id)}
+                          />
+                          <span className="font-bold text-white truncate">{h.profile.name}</span>
+                        </div>
+                        <span className="text-[10px] text-yellow-300 shrink-0">
                           Sorte*: {h.profile.skills.sorte} {h.profile.tempLuckBoost > 0 ? `(+${h.profile.tempLuckBoost} boost)` : ''}
                         </span>
                       </div>
@@ -1290,7 +1344,36 @@ export const CareerHub: React.FC<CareerHubProps> = (props) => {
                 </span>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-3">
+                {/* 2nd Car Garage Slot Expansion (purchasable anytime alongside HQ structures!) */}
+                <div className="p-3 rounded-xl bg-zinc-950 border border-emerald-500/45 flex flex-col justify-between gap-2.5">
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="font-black text-white text-xs">🏎️ Expansão de Garagem</span>
+                      <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 text-[10px] font-bold">
+                        {player.carSlots}/2 Carros
+                      </span>
+                    </div>
+                    <div className="text-[10px] text-emerald-300 leading-snug">
+                      Libera permanentemente o 2º Slot de Carro no grid (compre o 2º carro na Oficina ou Pós-Temporada!).
+                    </div>
+                    <div className="text-[10px] text-amber-300/90">Manutenção: ₵0/etapa</div>
+                  </div>
+
+                  <button
+                    onClick={() => {
+                      musicEngine.playCashRegister();
+                      props.onUnlockSecondSlot();
+                    }}
+                    disabled={player.carSlots >= 2 || player.cash < BALANCE_CONFIG.cars.secondSlotUnlockCost}
+                    className="w-full py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:bg-zinc-800 disabled:text-zinc-500 text-white font-black uppercase text-[10px] cursor-pointer"
+                  >
+                    {player.carSlots >= 2
+                      ? '✓ 2 SLOTS LIBERADOS'
+                      : `Liberar 2º Slot (₵${BALANCE_CONFIG.cars.secondSlotUnlockCost.toLocaleString('pt-BR')})`}
+                  </button>
+                </div>
+
                 {(['training', 'marketing', 'aesthetics', 'giftshop'] as FacilityKey[]).map((fKey) => {
                   const spec = BALANCE_CONFIG.facilities[fKey];
                   const curLvl = player.facilities?.[fKey] ?? 0;
@@ -1386,6 +1469,19 @@ export const CareerHub: React.FC<CareerHubProps> = (props) => {
                       >
                         <div className="flex items-center gap-2 min-w-0">
                           <span className="text-zinc-500 w-4">{idx + 1}.</span>
+                          <HumanPortrait
+                            seed={h.portraitSeed}
+                            teamPrimary={h.profile.primaryColor}
+                            teamAccent={h.profile.accentColor}
+                            scars={h.scars}
+                            alive={h.alive}
+                            hasTitle={Boolean(h.profile.earnedTitle)}
+                            size={24}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setDossierHumanId(h.id);
+                            }}
+                          />
                           <span className={h.alive ? 'text-white font-bold truncate' : 'text-zinc-500 line-through truncate'}>
                             {h.profile.name}
                           </span>
@@ -1450,6 +1546,10 @@ export const CareerHub: React.FC<CareerHubProps> = (props) => {
                         alive={h.alive}
                         hasTitle={Boolean(h.profile.earnedTitle)}
                         size={44}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setDossierHumanId(h.id);
+                        }}
                       />
                       <div className="min-w-0">
                         <div className="font-bold text-white truncate">{h.profile.name}</div>
@@ -1482,6 +1582,7 @@ export const CareerHub: React.FC<CareerHubProps> = (props) => {
                         alive={inspectedWorldHuman.alive}
                         hasTitle={Boolean(inspectedWorldHuman.profile.earnedTitle)}
                         size={68}
+                        onClick={() => setDossierHumanId(inspectedWorldHuman.id)}
                       />
                       <div>
                         <div className="text-base font-black text-white">{inspectedWorldHuman.profile.name}</div>
@@ -1664,6 +1765,7 @@ export const CareerHub: React.FC<CareerHubProps> = (props) => {
                               scars={h.scars}
                               hasTitle={Boolean(h.profile.earnedTitle)}
                               size={42}
+                              onClick={() => setDossierHumanId(h.id)}
                             />
                             <div className="min-w-0">
                               <div className="font-bold text-white truncate">{h.profile.name}</div>
@@ -1762,6 +1864,26 @@ export const CareerHub: React.FC<CareerHubProps> = (props) => {
             </div>
           </div>
         </div>
+      )}
+      {/* END-OF-SEASON GRAND SUMMARY MODAL */}
+      {career.phase === 'offseason' &&
+        career.lastSeasonSummary &&
+        dismissedSummarySeason !== career.lastSeasonSummary.seasonNumber && (
+          <SeasonSummaryModal
+            summary={career.lastSeasonSummary}
+            career={career}
+            onInspectHuman={(id) => setDossierHumanId(id)}
+            onClose={() => setDismissedSummarySeason(career.lastSeasonSummary!.seasonNumber)}
+          />
+        )}
+
+      {/* GLOBAL HUMAN DOSSIER MODAL (clickable from ANY portrait in the game!) */}
+      {dossierHumanId && career.worldHumans[dossierHumanId] && (
+        <HumanDossierModal
+          human={career.worldHumans[dossierHumanId]}
+          career={career}
+          onClose={() => setDossierHumanId(null)}
+        />
       )}
     </div>
   );

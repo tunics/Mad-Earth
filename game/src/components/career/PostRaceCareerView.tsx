@@ -16,11 +16,13 @@ import { getPlayerTeam } from '../../sim/careerEngine';
 import { musicEngine } from '../../audio/musicEngine';
 import { AlienPortrait } from '../AlienPortrait';
 import { HumanPortrait } from '../HumanPortrait';
+import { SkillTooltipWrap } from './SkillBadgeTooltip';
 
 interface PostRaceCareerViewProps {
   career: CareerState;
   onAllocateXp: (humanId: string, skill: TrainableSkillKey) => void;
   onPickTitle: (humanId: string, title: string) => void;
+  onInspectHuman: (humanId: string) => void;
   onProceed: () => void;
 }
 
@@ -38,6 +40,7 @@ export const PostRaceCareerView: React.FC<PostRaceCareerViewProps> = ({
   career,
   onAllocateXp,
   onPickTitle,
+  onInspectHuman,
   onProceed,
 }) => {
   const report = career.lastPostRaceReport;
@@ -177,6 +180,7 @@ export const PostRaceCareerView: React.FC<PostRaceCareerViewProps> = ({
                     scars={human.scars}
                     hasTitle={Boolean(human.profile.earnedTitle)}
                     size={64}
+                    onClick={() => onInspectHuman(human.id)}
                   />
                   <div>
                     <div className="text-sm font-black text-white">{human.profile.name}</div>
@@ -200,33 +204,42 @@ export const PostRaceCareerView: React.FC<PostRaceCareerViewProps> = ({
               {/* Manual XP Distribution */}
               <div className="space-y-1.5">
                 <div className="text-[10px] text-zinc-400 uppercase flex items-center justify-between">
-                  <span>Distribuir XP manualmente nas 7 skills treináveis:</span>
+                  <span>Distribuir XP manualmente (passe o mouse na skill para ver o que melhora):</span>
                   <span className="text-yellow-300/80 flex items-center gap-1">
                     <Lock className="w-3 h-3" /> Sorte ({human.profile.skills.sorte}) fixa
                   </span>
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
-                  {TRAINABLE_SKILLS.map(({ key, label }) => (
-                    <button
+                  {TRAINABLE_SKILLS.map(({ key, label }, skIdx) => (
+                    <SkillTooltipWrap
                       key={key}
-                      onClick={() => {
-                        musicEngine.playMenuBlip();
-                        onAllocateXp(human.id, key);
-                      }}
-                      disabled={human.pendingXp <= 0 || human.profile.skills[key] >= 100}
-                      className="px-2.5 py-1.5 rounded bg-zinc-950 hover:bg-orange-500/20 disabled:opacity-55 border border-zinc-800 hover:border-orange-400 flex items-center justify-between text-xs cursor-pointer disabled:cursor-default"
+                      skill={key}
+                      align={skIdx % 4 >= 2 ? 'right' : 'left'}
                     >
-                      <span className="text-zinc-400">{label}</span>
-                      <span className="text-white font-black flex items-center gap-1">
-                        {human.profile.skills[key]}
-                        {human.pendingXp > 0 && <Plus className="w-3 h-3 text-emerald-400" />}
-                      </span>
-                    </button>
+                      <button
+                        onClick={() => {
+                          musicEngine.playMenuBlip();
+                          onAllocateXp(human.id, key);
+                        }}
+                        disabled={human.pendingXp <= 0 || human.profile.skills[key] >= 100}
+                        className="w-full px-2.5 py-1.5 rounded bg-zinc-950 hover:bg-orange-500/20 disabled:opacity-55 border border-zinc-800 hover:border-orange-400 flex items-center justify-between text-xs cursor-pointer disabled:cursor-default"
+                      >
+                        <span className="text-zinc-400 underline decoration-dotted decoration-zinc-600">
+                          {label}
+                        </span>
+                        <span className="text-white font-black flex items-center gap-1">
+                          {human.profile.skills[key]}
+                          {human.pendingXp > 0 && <Plus className="w-3 h-3 text-emerald-400" />}
+                        </span>
+                      </button>
+                    </SkillTooltipWrap>
                   ))}
-                  <div className="px-2.5 py-1.5 rounded bg-zinc-950/60 border border-zinc-900 flex items-center justify-between text-xs text-zinc-500">
-                    <span>SOR*</span>
-                    <span className="text-yellow-300 font-bold">{human.profile.skills.sorte}</span>
-                  </div>
+                  <SkillTooltipWrap skill="sorte" align="right" toggleOnClick>
+                    <div className="px-2.5 py-1.5 rounded bg-zinc-950/60 border border-zinc-900 flex items-center justify-between text-xs text-zinc-500 cursor-help">
+                      <span className="underline decoration-dotted">SOR*</span>
+                      <span className="text-yellow-300 font-bold">{human.profile.skills.sorte}</span>
+                    </div>
+                  </SkillTooltipWrap>
                 </div>
               </div>
             </div>
@@ -247,6 +260,7 @@ export const PostRaceCareerView: React.FC<PostRaceCareerViewProps> = ({
                   alive={false}
                   hasTitle={Boolean(human.profile.earnedTitle)}
                   size={72}
+                  onClick={() => onInspectHuman(human.id)}
                 />
                 <div>
                   <div className="text-[10px] text-red-400 font-black uppercase flex items-center gap-1">

@@ -71,6 +71,9 @@ function migrateCareerSave(parsed: CareerState): CareerState {
   if (parsed.pendingBet === undefined) {
     parsed.pendingBet = null;
   }
+  if (parsed.lastSeasonSummary === undefined) {
+    parsed.lastSeasonSummary = null;
+  }
   for (const t of parsed.teams) {
     if (!t.facilities) {
       t.facilities = { training: 0, marketing: 0, aesthetics: 0, giftshop: 0 };
@@ -79,6 +82,9 @@ function migrateCareerSave(parsed: CareerState): CareerState {
   for (const h of Object.values(parsed.worldHumans)) {
     if (typeof h.roleLockedUntilNextRace !== 'boolean') {
       h.roleLockedUntilNextRace = false;
+    }
+    if (h.bestPosition === undefined) {
+      h.bestPosition = h.wins > 0 ? 1 : h.podiums > 0 ? 3 : null;
     }
   }
   return parsed;

@@ -50,6 +50,7 @@ export interface WorldHumanRecord {
   races: number;
   wins: number;
   podiums: number;
+  bestPosition: number | null; // Highest finish position ever achieved (1 = 1st place!)
   kills: number;
   famousKills: number;
   damageDealt: number;
@@ -242,6 +243,73 @@ export interface PostRaceFinanceReport {
   legendaryLowHpTriggers: string[];
 }
 
+export interface SeasonSummaryHighlight {
+  humanId: string;
+  name: string;
+  teamCode: string;
+  teamColor: string;
+  valueLabel: string;
+  subLabel: string;
+}
+
+export interface SeasonEndSummary {
+  seasonNumber: number;
+  racesCompleted: number;
+  totalParticipants: number;
+  survivors: number;
+  deaths: number;
+  survivalRate: number;
+  oldAgeDeaths: string[];
+  champion: SeasonSummaryHighlight | null;
+  teamChampion: {
+    teamId: string;
+    code: string;
+    name: string;
+    primaryColor: string;
+    points: number;
+    wins: number;
+    kills: number;
+    fame: number;
+  } | null;
+  topKiller: SeasonSummaryHighlight | null;
+  topFame: SeasonSummaryHighlight | null;
+  topAudience: SeasonSummaryHighlight | null;
+  topWinner: SeasonSummaryHighlight | null;
+  teamStandings: Array<{
+    teamId: string;
+    code: string;
+    name: string;
+    primaryColor: string;
+    accentColor: string;
+    isPlayer: boolean;
+    points: number;
+    wins: number;
+    podiums: number;
+    kills: number;
+    driversLost: number;
+    audience: number;
+    fame: number;
+  }>;
+  driverStandings: Array<{
+    humanId: string;
+    name: string;
+    teamCode: string;
+    teamColor: string;
+    alive: boolean;
+    points: number;
+    races: number;
+    wins: number;
+    podiums: number;
+    kills: number;
+    famousKills: number;
+    audience: number;
+    fame: number;
+    bestPosition: number | null;
+    deathCause: string | null;
+  }>;
+  fallenHumanIds: string[];
+}
+
 export interface OffseasonEventLog {
   seasonEnded: number;
   oldAgeDeaths: string[];
@@ -297,6 +365,7 @@ export interface CareerState {
   // Latest post-race breakdown, league news feed & offseason chronicle
   lastPostRaceReport: PostRaceFinanceReport | null;
   lastOffseasonLog: OffseasonEventLog | null;
+  lastSeasonSummary: SeasonEndSummary | null;
   leagueNews: string[];
 
   // Counters

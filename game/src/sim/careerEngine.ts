@@ -45,6 +45,8 @@ import type {
   HumanRole,
   MarketListing,
   PostRaceRivalTaunt,
+  SeasonEndSummary,
+  SeasonSummaryHighlight,
   WorldHumanRecord,
 } from './careerTypes';
 
@@ -256,6 +258,7 @@ function createWorldHuman(
     races: 0,
     wins: 0,
     podiums: 0,
+    bestPosition: null,
     kills: 0,
     famousKills: 0,
     damageDealt: 0,
@@ -804,6 +807,7 @@ export function createCareer(options: CreateCareerOptions): CareerState {
     pendingBet: null,
     lastPostRaceReport: null,
     lastOffseasonLog: null,
+    lastSeasonSummary: null,
     leagueNews: ['📺 Temporada 1 prestes a começar! O Leilão de Humanos está aberto.'],
     nextHumanCounter: 1,
     nextCarCounter: 1,
@@ -2014,6 +2018,10 @@ export function applyCareerRaceResult(career: CareerState, raceState: RaceState)
     if (row.position <= 3 && row.alive) {
       human.podiums += 1;
       human.seasonPodiums += 1;
+      team.seasonPodiums += 1;
+    }
+    if (row.alive && (human.bestPosition === null || row.position < human.bestPosition)) {
+      human.bestPosition = row.position;
     }
 
     // Organic Fame growth
@@ -2828,6 +2836,132 @@ export function enterOffseason(career: CareerState): CareerState {
       }
     }
   }
+
+  // Build rich Season-End Summary BEFORE fame decay / next-season advance!
+  const seasonParticipants = Object.values(next.worldHumans).filter(
+    (h) => h.seasonRaces > 0 || h.deathSeason === next.seasonNumber
+  );
+  const sortedDriversSummary = sortCareerHumansBySeason(seasonParticipants);
+  const sortedTeamsSummary = sortCareerTeamsBySeason(next.teams);
+  const mkHighlight = (
+    h: WorldHumanRecord | undefined,
+    valueLabel: string,
+    subLabel: string
+  ): SeasonSummaryHighlight | null =>
+    h
+      ? {
+          humanId: h.id,
+          name: h.profile.name,
+          teamCode: h.profile.teamCode,
+          teamColor: h.profile.primaryColor,
+          valueLabel,
+          subLabel,
+        }
+      : null;
+
+  const champH = awards.championshipChampion
+    ? next.worldHumans[awards.championshipChampion.profile.id]
+    : sortedDriversSummary.find((h) => h.alive);
+  const killerH = [...seasonParticipants].sort(
+    (a, b) => b.seasonKills - a.seasonKills || b.seasonFamousKills - a.seasonFamousKills || b.damageDealt - a.damageDealt
+  )[0];
+  const fameH = [...seasonParticipants].sort(
+    (a, b) => b.profile.skills.fama - a.profile.skills.fama || b.seasonAudience - a.seasonAudience
+  )[0];
+  const audH = [...seasonParticipants].sort((a, b) => b.seasonAudience - a.seasonAudience)[0];
+  const winH = [...seasonParticipants].sort(
+    (a, b) => b.seasonWins - a.seasonWins || b.seasonPodiums - a.seasonPodiums || b.seasonPoints - a.seasonPoints
+  )[0];
+  const topTeamEnd = sortedTeamsSummary[0];
+
+  const seasonSummary: SeasonEndSummary = {
+    seasonNumber: next.seasonNumber,
+    racesCompleted: awards.racesCompleted,
+    totalParticipants: awards.totalHumans,
+    survivors: awards.survivors,
+    deaths: awards.deaths,
+    survivalRate: awards.survivalRate,
+    oldAgeDeaths,
+    champion: mkHighlight(
+      champH,
+      `${champH?.seasonPoints ?? 0} pts`,
+      `${champH?.seasonWins ?? 0}V • ${champH?.seasonPodiums ?? 0}P • ${champH?.seasonKills ?? 0}K`
+    ),
+    teamChampion: topTeamEnd
+      ? {
+          teamId: topTeamEnd.teamId,
+          code: topTeamEnd.code,
+          name: topTeamEnd.hudName,
+          primaryColor: topTeamEnd.primaryColor,
+          points: topTeamEnd.seasonPoints,
+          wins: topTeamEnd.seasonWins,
+          kills: topTeamEnd.seasonKills,
+          fame: topTeamEnd.fame,
+        }
+      : null,
+    topKiller:
+      killerH && killerH.seasonKills > 0
+        ? mkHighlight(
+            killerH,
+            `${killerH.seasonKills} kill(s)`,
+            `${killerH.seasonFamousKills} famoso(s) • ${killerH.seasonPoints} pts`
+          )
+        : null,
+    topFame: mkHighlight(
+      fameH,
+      `Fama ${fameH?.profile.skills.fama ?? 0}`,
+      `${fameH?.seasonAudience ?? 0}M aud. • ${fameH?.seasonWins ?? 0}V`
+    ),
+    topAudience: mkHighlight(
+      audH,
+      `${(audH?.seasonAudience ?? 0).toLocaleString('pt-BR')}M`,
+      `Fama ${audH?.profile.skills.fama ?? 0} • ${audH?.seasonKills ?? 0}K`
+    ),
+    topWinner:
+      winH && winH.seasonWins > 0
+        ? mkHighlight(
+            winH,
+            `${winH.seasonWins} vitória(s)`,
+            `${winH.seasonPodiums} pódio(s) • ${winH.seasonPoints} pts`
+          )
+        : null,
+    teamStandings: sortedTeamsSummary.map((t) => ({
+      teamId: t.teamId,
+      code: t.code,
+      name: t.hudName,
+      primaryColor: t.primaryColor,
+      accentColor: t.accentColor,
+      isPlayer: t.isPlayer,
+      points: t.seasonPoints,
+      wins: t.seasonWins,
+      podiums: t.seasonPodiums,
+      kills: t.seasonKills,
+      driversLost: t.seasonDriversLost,
+      audience: t.seasonAudience,
+      fame: t.fame,
+    })),
+    driverStandings: sortedDriversSummary.map((h) => ({
+      humanId: h.id,
+      name: h.profile.name,
+      teamCode: h.profile.teamCode,
+      teamColor: h.profile.primaryColor,
+      alive: h.alive,
+      points: h.seasonPoints,
+      races: h.seasonRaces,
+      wins: h.seasonWins,
+      podiums: h.seasonPodiums,
+      kills: h.seasonKills,
+      famousKills: h.seasonFamousKills,
+      audience: h.seasonAudience,
+      fame: h.profile.skills.fama,
+      bestPosition: h.bestPosition,
+      deathCause: h.deathCause,
+    })),
+    fallenHumanIds: seasonParticipants
+      .filter((h) => !h.alive && h.deathSeason === next.seasonNumber)
+      .map((h) => h.id),
+  };
+  next.lastSeasonSummary = seasonSummary;
 
   // 3. Reset offseason chassis cap for cars that survived intact; slight fame decay
   for (const team of next.teams) {

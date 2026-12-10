@@ -33,6 +33,8 @@ import type { CarArchetypeId } from '../../sim/types';
 import { musicEngine } from '../../audio/musicEngine';
 import { AlienPortrait } from '../AlienPortrait';
 import { HumanPortrait } from '../HumanPortrait';
+import { SkillTooltipWrap } from './SkillBadgeTooltip';
+import type { AnySkillKey } from '../../sim/skillDescriptions';
 
 interface OpeningAndMarketViewProps {
   career: CareerState;
@@ -51,6 +53,8 @@ interface OpeningAndMarketViewProps {
   onCancelSponsor: () => void;
   onBidFranchise?: () => void;
   onPassFranchise?: () => void;
+  onInspectHuman: (humanId: string) => void;
+  onOpenSeasonSummary?: () => void;
   onFinalizeSeasonStart: () => void;
 }
 
@@ -75,6 +79,8 @@ export const OpeningAndMarketView: React.FC<OpeningAndMarketViewProps> = ({
   onCancelSponsor,
   onBidFranchise,
   onPassFranchise,
+  onInspectHuman,
+  onOpenSeasonSummary,
   onFinalizeSeasonStart,
 }) => {
   const [tab, setTab] = useState<SetupTab>('market');
@@ -150,9 +156,22 @@ export const OpeningAndMarketView: React.FC<OpeningAndMarketViewProps> = ({
             <div className="text-yellow-300 font-black uppercase">
               🏆 FIM DA TEMPORADA {career.lastOffseasonLog.seasonEnded} — JANELA DE PÓS-TEMPORADA (TEMPORADA {career.seasonNumber})
             </div>
-            <div className="text-zinc-300">
-              Campeão: <strong className="text-yellow-300">{career.lastOffseasonLog.championName ?? 'Nenhum'}</strong> • Equipe:{' '}
-              <strong className="text-orange-300">{career.lastOffseasonLog.teamChampionName ?? '-'}</strong>
+            <div className="flex flex-wrap items-center gap-2 text-zinc-300">
+              <span>
+                Campeão: <strong className="text-yellow-300">{career.lastOffseasonLog.championName ?? 'Nenhum'}</strong> • Equipe:{' '}
+                <strong className="text-orange-300">{career.lastOffseasonLog.teamChampionName ?? '-'}</strong>
+              </span>
+              {career.lastSeasonSummary && onOpenSeasonSummary && (
+                <button
+                  onClick={() => {
+                    musicEngine.playMenuBlip();
+                    onOpenSeasonSummary();
+                  }}
+                  className="px-3 py-1 rounded-lg bg-yellow-500/20 hover:bg-yellow-500/35 border border-yellow-400/70 text-yellow-200 font-black uppercase text-[10px] cursor-pointer"
+                >
+                  🏆 Ver Resumão da T{career.lastSeasonSummary.seasonNumber}
+                </button>
+              )}
             </div>
           </div>
           <div className="flex flex-wrap gap-3 text-[11px] text-zinc-400">
@@ -366,18 +385,18 @@ export const OpeningAndMarketView: React.FC<OpeningAndMarketViewProps> = ({
                 </div>
 
                 <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
-                  <button
-                    onClick={() => setInspectedHumanId(activeAuctionHuman.id)}
-                    className="cursor-pointer"
-                    title="Clique para inspecionar atributos"
-                  >
+                  <div className="cursor-pointer">
                     <HumanPortrait
                       seed={activeAuctionHuman.portraitSeed}
                       scars={activeAuctionHuman.scars}
                       hasTitle={Boolean(activeAuctionHuman.profile.earnedTitle)}
                       size={88}
+                      onClick={() => {
+                        setInspectedHumanId(activeAuctionHuman.id);
+                        onInspectHuman(activeAuctionHuman.id);
+                      }}
                     />
-                  </button>
+                  </div>
 
                   <div className="flex-1 space-y-1.5 font-mono">
                     <div className="flex flex-wrap items-center gap-2">
@@ -536,6 +555,10 @@ export const OpeningAndMarketView: React.FC<OpeningAndMarketViewProps> = ({
                           scars={h.scars}
                           hasTitle={Boolean(h.profile.earnedTitle)}
                           size={50}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onInspectHuman(h.id);
+                          }}
                         />
                         <div className="min-w-0 font-mono">
                           <div className="text-xs font-black text-white truncate">{h.profile.name}</div>
@@ -584,6 +607,7 @@ export const OpeningAndMarketView: React.FC<OpeningAndMarketViewProps> = ({
                     scars={inspectedHuman.scars}
                     hasTitle={Boolean(inspectedHuman.profile.earnedTitle)}
                     size={64}
+                    onClick={() => onInspectHuman(inspectedHuman.id)}
                   />
                   <div>
                     <div className="text-sm font-black text-white">{inspectedHuman.profile.name}</div>
@@ -591,7 +615,7 @@ export const OpeningAndMarketView: React.FC<OpeningAndMarketViewProps> = ({
                       {inspectedHuman.age} anos • PP <strong className="text-orange-300">{inspectedHuman.pp}</strong> • {inspectedHuman.profile.trait}
                     </div>
                     <div className="text-[10px] text-cyan-300">
-                      {inspectedHuman.races} corridas • {inspectedHuman.wins}V • {inspectedHuman.kills} kills
+                      {inspectedHuman.races} corridas • {inspectedHuman.wins}V • {inspectedHuman.podiums}P • {inspectedHuman.kills} kills
                     </div>
                   </div>
                 </div>
@@ -599,24 +623,31 @@ export const OpeningAndMarketView: React.FC<OpeningAndMarketViewProps> = ({
                 <div className="grid grid-cols-2 gap-1.5 text-[11px]">
                   {(
                     [
-                      ['VEL', inspectedHuman.profile.skills.velocidade],
-                      ['CUR', inspectedHuman.profile.skills.curvas],
-                      ['PRE', inspectedHuman.profile.skills.precisao],
-                      ['EST', inspectedHuman.profile.skills.estamina],
-                      ['ATK', inspectedHuman.profile.skills.ataque],
-                      ['SOB', inspectedHuman.profile.skills.sobrevivencia],
-                      ['CAR', inspectedHuman.profile.skills.carisma],
-                      ['SOR*', inspectedHuman.profile.skills.sorte],
-                      ['FAM', inspectedHuman.profile.skills.fama],
-                      ['MEC', inspectedHuman.mecanica],
-                    ] as const
-                  ).map(([lbl, val]) => (
-                    <div key={lbl} className="flex justify-between px-2 py-1 rounded bg-zinc-950 border border-zinc-800">
-                      <span className="text-zinc-400">{lbl}</span>
-                      <span className={lbl === 'SOR*' ? 'text-yellow-300 font-bold' : lbl === 'MEC' ? 'text-orange-300 font-bold' : 'text-white font-bold'}>
-                        {val}
-                      </span>
-                    </div>
+                      ['velocidade', 'VEL', inspectedHuman.profile.skills.velocidade],
+                      ['curvas', 'CUR', inspectedHuman.profile.skills.curvas],
+                      ['precisao', 'PRE', inspectedHuman.profile.skills.precisao],
+                      ['estamina', 'EST', inspectedHuman.profile.skills.estamina],
+                      ['ataque', 'ATK', inspectedHuman.profile.skills.ataque],
+                      ['sobrevivencia', 'SOB', inspectedHuman.profile.skills.sobrevivencia],
+                      ['carisma', 'CAR', inspectedHuman.profile.skills.carisma],
+                      ['sorte', 'SOR*', inspectedHuman.profile.skills.sorte],
+                      ['fama', 'FAM', inspectedHuman.profile.skills.fama],
+                      ['mecanica', 'MEC', inspectedHuman.mecanica],
+                    ] as Array<[AnySkillKey, string, number]>
+                  ).map(([skKey, lbl, val], idx) => (
+                    <SkillTooltipWrap
+                      key={lbl}
+                      skill={skKey}
+                      align={idx % 2 === 1 ? 'right' : 'left'}
+                      toggleOnClick
+                    >
+                      <div className="flex justify-between px-2 py-1 rounded bg-zinc-950 hover:border-cyan-400/60 border border-zinc-800 cursor-help">
+                        <span className="text-zinc-400 underline decoration-dotted decoration-zinc-600">{lbl}</span>
+                        <span className={lbl === 'SOR*' ? 'text-yellow-300 font-bold' : lbl === 'MEC' ? 'text-orange-300 font-bold' : 'text-white font-bold'}>
+                          {val}
+                        </span>
+                      </div>
+                    </SkillTooltipWrap>
                   ))}
                 </div>
 
@@ -661,6 +692,10 @@ export const OpeningAndMarketView: React.FC<OpeningAndMarketViewProps> = ({
                               scars={h.scars}
                               hasTitle={Boolean(h.profile.earnedTitle)}
                               size={38}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onInspectHuman(h.id);
+                              }}
                             />
                             <div className="min-w-0">
                               <div className="font-bold text-white truncate">{h.profile.name}</div>

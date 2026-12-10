@@ -9,6 +9,8 @@ interface HumanPortraitProps {
   hasTitle?: boolean;
   size?: number;
   className?: string;
+  onClick?: (e: React.MouseEvent<SVGSVGElement>) => void;
+  title?: string;
 }
 
 function hashStep(s: number, salt: number): number {
@@ -71,6 +73,8 @@ export const HumanPortrait: React.FC<HumanPortraitProps> = ({
   hasTitle = false,
   size = 64,
   className = '',
+  onClick,
+  title,
 }) => {
   const skin = SKIN_TONES[hashStep(seed, 1) % SKIN_TONES.length];
   const hairColor = HAIR_COLORS[hashStep(seed, 2) % HAIR_COLORS.length];
@@ -92,13 +96,15 @@ export const HumanPortrait: React.FC<HumanPortraitProps> = ({
       width={size}
       height={size}
       viewBox="0 0 100 100"
+      onClick={onClick}
       className={`rounded-lg shrink-0 select-none ${
         hasTitle ? 'ring-2 ring-yellow-400 shadow-[0_0_12px_rgba(250,204,21,0.5)]' : 'ring-1 ring-zinc-700'
-      } ${className}`}
+      } ${onClick ? 'cursor-pointer hover:ring-2 hover:ring-cyan-400 hover:scale-105 transition-transform' : ''} ${className}`}
       style={{
         filter: alive ? undefined : 'grayscale(100%) sepia(28%) contrast(1.08)',
       }}
     >
+      <title>{title ?? (onClick ? 'Clique na foto para abrir o Dossiê Completo' : undefined)}</title>
       {/* Background */}
       <rect width="100" height="100" rx="10" fill={bg} />
       <circle cx="50" cy="45" r="42" fill={teamPrimary} opacity="0.14" />

@@ -79,6 +79,7 @@ import { PostRaceModal } from './components/PostRaceModal';
 import { SeasonHub } from './components/SeasonHub';
 import { TitleAndIntroScreen } from './components/career/TitleAndIntroScreen';
 import { CareerHub } from './components/career/CareerHub';
+import { SkillTooltipWrap } from './components/career/SkillBadgeTooltip';
 
 const GRID_OPTIONS = [12, 16, 20, 24] as const;
 const LAP_OPTIONS = [4, 6, 8] as const;
@@ -1233,19 +1234,33 @@ export const App: React.FC = () => {
             </div>
 
             <div className="grid grid-cols-3 gap-x-2 gap-y-1 mt-2.5 pt-2 border-t border-zinc-800/80 text-[10px] font-mono text-zinc-400">
-              <div>VEL <span className="text-zinc-100 font-bold">{getEffectiveSkill(selectedRacer.driver, 'velocidade')}</span></div>
-              <div>CUR <span className="text-zinc-100 font-bold">{getEffectiveSkill(selectedRacer.driver, 'curvas')}</span></div>
-              <div>PRE <span className="text-zinc-100 font-bold">{getEffectiveSkill(selectedRacer.driver, 'precisao')}</span></div>
-              <div>ATK <span className="text-red-300 font-bold">{getEffectiveSkill(selectedRacer.driver, 'ataque')}</span></div>
-              <div>SOB <span className="text-emerald-300 font-bold">{getEffectiveSkill(selectedRacer.driver, 'sobrevivencia')}</span></div>
-              <div>EST <span className="text-zinc-100 font-bold">{getEffectiveSkill(selectedRacer.driver, 'estamina')}</span></div>
-              <div>CAR <span className="text-purple-300 font-bold">{getEffectiveSkill(selectedRacer.driver, 'carisma')}</span></div>
-              <div title="Atributo nato fixo de nascimento">
-                SOR* <span className="text-yellow-300 font-bold">{getEffectiveSkill(selectedRacer.driver, 'sorte')}</span>
-              </div>
-              <div title="Cresce organicamente na carreira">
-                FAM <span className="text-cyan-300 font-bold">{selectedRacer.driver.skills.fama}</span>
-              </div>
+              <SkillTooltipWrap skill="velocidade" align="left" toggleOnClick>
+                <div className="cursor-help">VEL <span className="text-zinc-100 font-bold">{getEffectiveSkill(selectedRacer.driver, 'velocidade')}</span></div>
+              </SkillTooltipWrap>
+              <SkillTooltipWrap skill="curvas" align="center" toggleOnClick>
+                <div className="cursor-help">CUR <span className="text-zinc-100 font-bold">{getEffectiveSkill(selectedRacer.driver, 'curvas')}</span></div>
+              </SkillTooltipWrap>
+              <SkillTooltipWrap skill="precisao" align="right" toggleOnClick>
+                <div className="cursor-help">PRE <span className="text-zinc-100 font-bold">{getEffectiveSkill(selectedRacer.driver, 'precisao')}</span></div>
+              </SkillTooltipWrap>
+              <SkillTooltipWrap skill="ataque" align="left" toggleOnClick>
+                <div className="cursor-help">ATK <span className="text-red-300 font-bold">{getEffectiveSkill(selectedRacer.driver, 'ataque')}</span></div>
+              </SkillTooltipWrap>
+              <SkillTooltipWrap skill="sobrevivencia" align="center" toggleOnClick>
+                <div className="cursor-help">SOB <span className="text-emerald-300 font-bold">{getEffectiveSkill(selectedRacer.driver, 'sobrevivencia')}</span></div>
+              </SkillTooltipWrap>
+              <SkillTooltipWrap skill="estamina" align="right" toggleOnClick>
+                <div className="cursor-help">EST <span className="text-zinc-100 font-bold">{getEffectiveSkill(selectedRacer.driver, 'estamina')}</span></div>
+              </SkillTooltipWrap>
+              <SkillTooltipWrap skill="carisma" align="left" toggleOnClick>
+                <div className="cursor-help">CAR <span className="text-purple-300 font-bold">{getEffectiveSkill(selectedRacer.driver, 'carisma')}</span></div>
+              </SkillTooltipWrap>
+              <SkillTooltipWrap skill="sorte" align="center" toggleOnClick>
+                <div className="cursor-help">SOR* <span className="text-yellow-300 font-bold">{getEffectiveSkill(selectedRacer.driver, 'sorte')}</span></div>
+              </SkillTooltipWrap>
+              <SkillTooltipWrap skill="fama" align="right" toggleOnClick>
+                <div className="cursor-help">FAM <span className="text-cyan-300 font-bold">{selectedRacer.driver.skills.fama}</span></div>
+              </SkillTooltipWrap>
             </div>
 
             <div className="mt-3 flex gap-2">
