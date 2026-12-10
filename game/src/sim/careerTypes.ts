@@ -45,6 +45,8 @@ export interface WorldHumanRecord {
   deathCause: string | null;
   pendingXp: number;
   activeConsumables: ConsumableSpec['id'][];
+  cheapRationRaces: number; // Cumulative races on cheap industrial rations (recovers on standard/premium)
+  malnutritionStage: 0 | 1 | 2 | 3; // 0=OK, 1=Desnutrido, 2=Debilitado, 3=Inanição Crítica
 
   // Career lifetime stats (NEVER wiped!)
   races: number;
@@ -173,13 +175,28 @@ export interface MarketListing {
   boughtByTeamId: string | null;
 }
 
+export type AuctionStage = 'rare_rookie' | 'player_offer' | 'ai_offers' | 'done';
+
+export interface AuctionLot {
+  humanId: string;
+  sellerTeamId: string | null; // null = Safra da Liga (Fenômeno Raro)
+  sellerLabel: string;
+  isRareFenomeno: boolean;
+  startingBid: number;
+}
+
 export interface AuctionState {
-  activeListingIndex: number; // Index into auction queue
-  humanIds: string[]; // Top 3 auction human IDs
+  stage: AuctionStage;
+  activeLot: AuctionLot | null;
+  aiOfferQueue: AuctionLot[];
+  playerAuctionedHumanIds: string[];
   currentBid: number;
   highestBidderTeamId: string | null;
   passedTeamIds: string[];
   playerPassed: boolean;
+  lotFinished: boolean;
+  lotResult: 'pending' | 'sold' | 'failed';
+  lastWinnerName: string | null;
   round: number;
   log: string[];
   finished: boolean;
@@ -313,18 +330,26 @@ export interface SeasonEndSummary {
 export interface OffseasonEventLog {
   seasonEnded: number;
   oldAgeDeaths: string[];
+  malnutritionDeaths: string[];
   bankruptcies: string[];
   newRookiesCount: number;
+  deathsTotal: number;
+  avgActiveGridPP: number;
+  rareHumanName: string | null;
+  rareHumanPP: number | null;
   championName: string | null;
   teamChampionName: string | null;
 }
+
+export type GameOverReason = 'no_assets' | 'mafia_debt';
 
 export type CareerPhase =
   | 'opening_setup' // Season 1 setup before Race 1 (Market/Auction -> Cars -> Sponsor)
   | 'pre_race' // HQ + Choose Roguelike Sponsor Clause -> Launch Stage
   | 'post_race' // XP allocation + Rival Taunts + Finance + Memorial
-  | 'offseason' // Season Awards + Aging + Market/Auction + Cars + HQ -> Start Next Season
-  | 'game_over'; // Failed to field 1 car + 1 human at end of offseason
+  | 'season_transition' // Cinematic time-passage screen (T{X} -> T{X+1}: aging, malnutrition, reset)
+  | 'offseason' // Market / Live 3-Phase Auction + Cars + HQ Downgrades -> Start Next Season
+  | 'game_over'; // Irreversible bankruptcy or Alien Mafia Loan Shark collection!
 
 export interface CareerState {
   saveVersion: number;
@@ -366,6 +391,7 @@ export interface CareerState {
   lastPostRaceReport: PostRaceFinanceReport | null;
   lastOffseasonLog: OffseasonEventLog | null;
   lastSeasonSummary: SeasonEndSummary | null;
+  gameOverReason?: GameOverReason | null;
   leagueNews: string[];
 
   // Counters

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Award, Crown, HelpCircle, Lock, Skull, Sparkles, Trophy, X } from 'lucide-react';
 import { TRAITS } from '../../sim/data';
-import { calculateHumanPrice, getMechanicTier } from '../../sim/careerEngine';
+import { calculateHumanPrice, getMalnutritionMeta, getMechanicTier } from '../../sim/careerEngine';
 import { SKILL_TOOLTIPS, type AnySkillKey } from '../../sim/skillDescriptions';
 import type { CareerState, WorldHumanRecord } from '../../sim/careerTypes';
 import { HumanPortrait } from '../HumanPortrait';
@@ -93,6 +93,17 @@ export const HumanDossierModal: React.FC<HumanDossierModalProps> = ({ human, car
                     <Crown className="w-3 h-3" /> &quot;{human.profile.earnedTitle}&quot;
                   </span>
                 )}
+                {(() => {
+                  const malMeta = getMalnutritionMeta(human.malnutritionStage ?? 0);
+                  return malMeta ? (
+                    <span
+                      className={`px-2 py-0.5 rounded border text-[10px] font-black ${malMeta.colorClass}`}
+                      title={malMeta.desc}
+                    >
+                      {malMeta.shortBadge} ({human.cheapRationRaces} corr. lixo)
+                    </span>
+                  ) : null;
+                })()}
               </div>
 
               <h2 className="text-xl sm:text-2xl font-black text-white truncate">

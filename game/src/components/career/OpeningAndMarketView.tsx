@@ -1,20 +1,27 @@
 import React, { useState } from 'react';
 import {
   AlertTriangle,
+  Bed,
+  Briefcase,
   Car,
   CheckCircle2,
   Coins,
-  FastForward,
   Gavel,
   Handshake,
   Lock,
   Play,
   Shield,
   Sparkles,
+  Trash2,
   Users,
   Wrench,
 } from 'lucide-react';
-import { BALANCE_CONFIG, type UpgradeKey } from '../../sim/balanceConfig';
+import {
+  BALANCE_CONFIG,
+  type FacilityKey,
+  type RationLevelId,
+  type UpgradeKey,
+} from '../../sim/balanceConfig';
 import { CAR_ARCHETYPES } from '../../sim/data';
 import { NPC_ALIENS } from '../../sim/aliensData';
 import { SPONSOR_BRANDS } from '../../sim/sponsors';
@@ -22,6 +29,9 @@ import {
   calculateHumanSellPrice,
   canPlayerStartSeason,
   getCarRepairCost,
+  getFacilityDowngradeCost,
+  getHousingDowngradeCost,
+  getMalnutritionMeta,
   getMechanicTier,
   getPlayerTeam,
   getTeamChiefMechanic,
@@ -33,13 +43,18 @@ import type { CarArchetypeId } from '../../sim/types';
 import { musicEngine } from '../../audio/musicEngine';
 import { AlienPortrait } from '../AlienPortrait';
 import { HumanPortrait } from '../HumanPortrait';
+import { LiveAuctionPanel } from './LiveAuctionPanel';
 import { SkillTooltipWrap } from './SkillBadgeTooltip';
 import type { AnySkillKey } from '../../sim/skillDescriptions';
 
 interface OpeningAndMarketViewProps {
   career: CareerState;
   onBid: (increment: number) => void;
-  onPassLot: () => void;
+  onTickAiAuction: () => { didBid: boolean; allAiPassed: boolean };
+  onCloseAuctionLot: () => void;
+  onFastForwardAuctionLot: () => void;
+  onStartPlayerAuction: (humanId: string, askMultiplier: 0.8 | 1.0 | 1.2) => void;
+  onAdvanceAuctionStage: () => void;
   onSkipAuction: () => void;
   onBuyHuman: (humanId: string) => void;
   onSellHuman: (humanId: string) => void;
@@ -49,23 +64,33 @@ interface OpeningAndMarketViewProps {
   onBuyUpgrade: (carId: string, key: UpgradeKey) => void;
   onRepairCar: (carId: string, targetHp?: number) => void;
   onAssignRole: (humanId: string, role: HumanRole, carId: string | null) => void;
+  onUpgradeHousing: () => void;
+  onDowngradeHousing: () => void;
+  onUpgradeFacility: (key: FacilityKey) => void;
+  onDowngradeFacility: (key: FacilityKey) => void;
+  onSetRation: (level: RationLevelId) => void;
   onSignSponsor: (brandId: string) => void;
   onCancelSponsor: () => void;
   onBidFranchise?: () => void;
   onPassFranchise?: () => void;
+  onSurrenderMafia?: () => void;
   onInspectHuman: (humanId: string) => void;
   onOpenSeasonSummary?: () => void;
   onFinalizeSeasonStart: () => void;
 }
 
-type SetupTab = 'market' | 'cars' | 'sponsors';
+type SetupTab = 'market' | 'cars' | 'sponsors' | 'hq';
 
 const ARCH_LIST: CarArchetypeId[] = ['standard', 'interceptor', 'showcar', 'tank'];
 
 export const OpeningAndMarketView: React.FC<OpeningAndMarketViewProps> = ({
   career,
   onBid,
-  onPassLot,
+  onTickAiAuction,
+  onCloseAuctionLot,
+  onFastForwardAuctionLot,
+  onStartPlayerAuction,
+  onAdvanceAuctionStage,
   onSkipAuction,
   onBuyHuman,
   onSellHuman,
@@ -75,10 +100,16 @@ export const OpeningAndMarketView: React.FC<OpeningAndMarketViewProps> = ({
   onBuyUpgrade,
   onRepairCar,
   onAssignRole,
+  onUpgradeHousing,
+  onDowngradeHousing,
+  onUpgradeFacility,
+  onDowngradeFacility,
+  onSetRation,
   onSignSponsor,
   onCancelSponsor,
   onBidFranchise,
   onPassFranchise,
+  onSurrenderMafia,
   onInspectHuman,
   onOpenSeasonSummary,
   onFinalizeSeasonStart,
@@ -96,8 +127,6 @@ export const OpeningAndMarketView: React.FC<OpeningAndMarketViewProps> = ({
   const isOpening = career.phase === 'opening_setup';
 
   const auction = career.auction;
-  const activeAuctionHuman =
-    auction && !auction.finished ? career.worldHumans[auction.humanIds[auction.activeListingIndex]] : null;
 
   const directListings = [...career.marketListings]
     .filter((l) => !l.sold && !l.isAuction)
@@ -128,20 +157,24 @@ export const OpeningAndMarketView: React.FC<OpeningAndMarketViewProps> = ({
       ? NPC_ALIENS.auctioneer
       : tab === 'cars'
         ? NPC_ALIENS.carDealer
-        : NPC_ALIENS.sponsorBroker;
+        : tab === 'hq'
+          ? NPC_ALIENS.mafiaBoss
+          : NPC_ALIENS.sponsorBroker;
 
   const npcSpeech =
     tab === 'market'
       ? auction && !auction.finished
-        ? npc.lines[1]
+        ? 'Leilão ao vivo de 25s! Primeiro o Fenômeno Raro, depois suas ofertas (100% líquido!) e ofertas rivais!'
         : npc.lines[0]
       : tab === 'cars'
         ? player.cars.length === 0
           ? npc.lines[0]
           : npc.lines[2]
-        : player.sponsor
-          ? npc.lines[1]
-          : npc.lines[0];
+        : tab === 'hq'
+          ? 'Cortando custos fixos ou apertando a ração? Só lembra: demolição é à vista (20%) e 3 temporadas de ração lixo levam o piloto pra horizontal!'
+          : player.sponsor
+            ? npc.lines[1]
+            : npc.lines[0];
 
   const availableUpgrades: UpgradeKey[] = isOpening
     ? ['bullets', 'armor', 'style']
@@ -309,7 +342,50 @@ export const OpeningAndMarketView: React.FC<OpeningAndMarketViewProps> = ({
         </div>
       </div>
 
-      {/* Checklist Bar */}
+      {/* Checklist Bar + Mafia Debt Emergency Strip */}
+      {player.cash < 0 && (
+        <div
+          className={`p-3.5 rounded-xl border-2 flex flex-wrap items-center justify-between gap-3 font-mono text-xs ${
+            player.cash <= BALANCE_CONFIG.economy.bankruptcyDebtLimit
+              ? 'bg-red-950/75 border-red-500 text-red-100'
+              : player.cash <= BALANCE_CONFIG.economy.mafiaDangerThreshold
+                ? 'bg-red-950/45 border-red-500/70 text-red-200'
+                : 'bg-amber-950/35 border-amber-500/50 text-amber-200'
+          }`}
+        >
+          <div className="flex items-center gap-3">
+            <AlienPortrait
+              seed={NPC_ALIENS.mafiaBoss.portraitSeed}
+              skinColor={NPC_ALIENS.mafiaBoss.skinColor}
+              accentColor={NPC_ALIENS.mafiaBoss.accentColor}
+              mood={player.cash <= BALANCE_CONFIG.economy.mafiaDangerThreshold ? 'furious' : 'smug'}
+              mafiaHat
+              size={48}
+            />
+            <div>
+              <div className="font-black uppercase text-[10px] text-red-300">
+                🎩 {NPC_ALIENS.mafiaBoss.name} — SINDICATO AGIOTA GALÁCTICO
+              </div>
+              <div className="text-xs">
+                Saldo negativo: <strong>-₵{Math.abs(player.cash).toLocaleString('pt-BR')}</strong> (Limite fatal:{' '}
+                <strong>-₵{Math.abs(BALANCE_CONFIG.economy.bankruptcyDebtLimit).toLocaleString('pt-BR')}</strong>)
+              </div>
+            </div>
+          </div>
+          {player.cash <= BALANCE_CONFIG.economy.bankruptcyDebtLimit && onSurrenderMafia && (
+            <button
+              onClick={() => {
+                musicEngine.playMenuBlip();
+                onSurrenderMafia();
+              }}
+              className="px-3.5 py-2 rounded-lg bg-red-600 hover:bg-red-500 text-white font-black uppercase text-[10px] cursor-pointer"
+            >
+              Não consigo pagar — Chamar Don Kragg-404
+            </button>
+          )}
+        </div>
+      )}
+
       {!startCheck.ok && (
         <div className="px-4 py-2 rounded-lg bg-amber-950/40 border border-amber-500/50 text-amber-200 font-mono text-xs flex items-center gap-2">
           <AlertTriangle className="w-4 h-4 shrink-0 text-amber-400" />
@@ -330,7 +406,7 @@ export const OpeningAndMarketView: React.FC<OpeningAndMarketViewProps> = ({
               : 'bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-white'
           }`}
         >
-          <Gavel className="w-4 h-4" /> 1. Mercado & Leilão ({directListings.length + (auction && !auction.finished ? auction.humanIds.length - auction.activeListingIndex : 0)})
+          <Gavel className="w-4 h-4" /> 1. Mercado & Leilão ({directListings.length})
         </button>
 
         <button
@@ -360,135 +436,43 @@ export const OpeningAndMarketView: React.FC<OpeningAndMarketViewProps> = ({
         >
           <Handshake className="w-4 h-4" /> 3. Patrocínio {player.sponsor ? '✅' : '(Opcional/Luvas!)'}
         </button>
+
+        {!isOpening && (
+          <button
+            onClick={() => {
+              musicEngine.playMenuBlip();
+              setTab('hq');
+            }}
+            className={`px-4 py-2 rounded-lg border font-bold uppercase flex items-center gap-2 cursor-pointer ${
+              tab === 'hq'
+                ? 'bg-orange-500/20 border-orange-400 text-orange-200'
+                : 'bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-white'
+            }`}
+          >
+            <Briefcase className="w-4 h-4" /> 4. Sede, Rações & Cortes
+          </button>
+        )}
       </div>
 
       {/* ================= TAB 1: MARKET & AUCTION ================= */}
       {tab === 'market' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
           <div className="lg:col-span-8 space-y-4">
-            {/* TOP-3 TURN-BASED AUCTION PANEL */}
-            {auction && !auction.finished && activeAuctionHuman && (
-              <div className="p-4 rounded-xl bg-gradient-to-br from-yellow-950/40 via-[#15121d] to-[#0f131f] border-2 border-yellow-500/60 space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="text-xs font-mono font-black uppercase text-yellow-300 flex items-center gap-2">
-                    <Gavel className="w-4 h-4" /> LEILÃO VIP — LOTE {auction.activeListingIndex + 1} DE {auction.humanIds.length}
-                  </div>
-                  <button
-                    onClick={() => {
-                      musicEngine.playGavel();
-                      onSkipAuction();
-                    }}
-                    className="px-2.5 py-1 rounded bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-[11px] font-mono text-zinc-300 flex items-center gap-1 cursor-pointer"
-                  >
-                    <FastForward className="w-3.5 h-3.5" /> Pular Leilão Top 3
-                  </button>
-                </div>
-
-                <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
-                  <div className="cursor-pointer">
-                    <HumanPortrait
-                      seed={activeAuctionHuman.portraitSeed}
-                      scars={activeAuctionHuman.scars}
-                      hasTitle={Boolean(activeAuctionHuman.profile.earnedTitle)}
-                      size={88}
-                      onClick={() => {
-                        setInspectedHumanId(activeAuctionHuman.id);
-                        onInspectHuman(activeAuctionHuman.id);
-                      }}
-                    />
-                  </div>
-
-                  <div className="flex-1 space-y-1.5 font-mono">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-lg font-black text-white">{activeAuctionHuman.profile.name}</span>
-                      <span className="px-2 py-0.5 rounded bg-orange-500/20 border border-orange-500/50 text-orange-300 text-xs font-bold">
-                        PP {activeAuctionHuman.pp}
-                      </span>
-                      <span className="px-2 py-0.5 rounded bg-cyan-500/20 border border-cyan-500/40 text-cyan-300 text-xs font-bold">
-                        FAMA {activeAuctionHuman.profile.skills.fama}
-                      </span>
-                      <span className="text-xs text-zinc-400">{activeAuctionHuman.age} anos</span>
-                    </div>
-                    <div className="text-xs text-zinc-300">
-                      Traço: <strong className="text-yellow-200">{activeAuctionHuman.profile.trait}</strong> ({activeAuctionHuman.profile.rarity}) • Mecânica: <strong>{activeAuctionHuman.mecanica}</strong> • Sorte*: <strong>{activeAuctionHuman.profile.skills.sorte}</strong>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-3 pt-1">
-                      <div className="text-sm">
-                        Lance Atual:{' '}
-                        <strong className="text-emerald-400 text-lg">
-                          ₵{auction.currentBid.toLocaleString('pt-BR')}
-                        </strong>
-                      </div>
-                      <div className="text-xs text-zinc-400">
-                        Líder:{' '}
-                        <strong className="text-white">
-                          {auction.highestBidderTeamId
-                            ? career.teams.find((t) => t.teamId === auction.highestBidderTeamId)?.hudName
-                            : 'Nenhum lance ainda'}
-                        </strong>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Bid Controls */}
-                <div className="flex flex-wrap items-center gap-2 pt-1 font-mono text-xs">
-                  {(() => {
-                    const smallCost = auction.highestBidderTeamId
-                      ? auction.currentBid + BALANCE_CONFIG.market.auctionMinIncrement
-                      : auction.currentBid;
-                    const bigCost = auction.highestBidderTeamId
-                      ? auction.currentBid + BALANCE_CONFIG.market.auctionBigIncrement
-                      : auction.currentBid + BALANCE_CONFIG.market.auctionBigIncrement;
-                    return (
-                      <>
-                        <button
-                          onClick={() => {
-                            musicEngine.playGavel();
-                            onBid(BALANCE_CONFIG.market.auctionMinIncrement);
-                          }}
-                          disabled={rosterFull || player.cash < smallCost || auction.highestBidderTeamId === player.teamId}
-                          className="px-4 py-2 rounded-lg bg-yellow-400 hover:bg-yellow-300 disabled:opacity-40 text-black font-black uppercase cursor-pointer"
-                        >
-                          {rosterFull ? `Elenco Cheio (${myHumans.length}/${humanSlotLimit})` : `Dar Lance (₵${smallCost.toLocaleString('pt-BR')})`}
-                        </button>
-                        <button
-                          onClick={() => {
-                            musicEngine.playGavel();
-                            onBid(BALANCE_CONFIG.market.auctionBigIncrement);
-                          }}
-                          disabled={rosterFull || player.cash < bigCost || auction.highestBidderTeamId === player.teamId}
-                          className="px-4 py-2 rounded-lg bg-orange-600 hover:bg-orange-500 disabled:opacity-40 text-white font-black uppercase cursor-pointer"
-                        >
-                          Lance Forte (₵{bigCost.toLocaleString('pt-BR')})
-                        </button>
-                        <button
-                          onClick={() => {
-                            musicEngine.playMenuBlip();
-                            onPassLot();
-                          }}
-                          className="px-3.5 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-zinc-200 font-bold uppercase cursor-pointer"
-                        >
-                          Desistir deste Lote
-                        </button>
-                        <button
-                          onClick={() => setInspectedHumanId(activeAuctionHuman.id)}
-                          className="px-3 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-cyan-300 cursor-pointer"
-                        >
-                          Ver Atributos
-                        </button>
-                      </>
-                    );
-                  })()}
-                </div>
-
-                <div className="max-h-24 overflow-y-auto bg-black/50 rounded p-2 text-[11px] font-mono text-zinc-300 space-y-0.5">
-                  {auction.log.slice(-5).map((line, i) => (
-                    <div key={i}>{line}</div>
-                  ))}
-                </div>
-              </div>
-            )}
+            {/* LIVE TIMED 3-PHASE AUCTION PANEL */}
+            <LiveAuctionPanel
+              career={career}
+              onBid={onBid}
+              onTickAi={onTickAiAuction}
+              onCloseLot={onCloseAuctionLot}
+              onFastForwardLot={onFastForwardAuctionLot}
+              onStartPlayerAuction={onStartPlayerAuction}
+              onAdvanceStage={onAdvanceAuctionStage}
+              onSkipAuction={onSkipAuction}
+              onInspectHuman={(id) => {
+                setInspectedHumanId(id);
+                onInspectHuman(id);
+              }}
+            />
 
             {/* DIRECT BUY MARKET */}
             <div className="p-4 rounded-xl bg-[#0d0f17] border border-zinc-800 space-y-3">
@@ -570,8 +554,14 @@ export const OpeningAndMarketView: React.FC<OpeningAndMarketViewProps> = ({
                             <span className="text-zinc-400">{h.age}a</span>
                             <span className="text-zinc-400">MEC {h.mecanica}</span>
                           </div>
-                          <div className="text-[10px] text-zinc-500 mt-0.5 truncate">
-                            {h.profile.trait} {h.exPlayerDriver ? '• ★ EX-SEU' : ''}
+                          <div className="text-[10px] text-zinc-500 mt-0.5 truncate flex flex-wrap items-center gap-1">
+                            <span>{h.profile.trait}</span>
+                            {h.pp <= BALANCE_CONFIG.market.vagabondMaxPP && listing.basePrice <= BALANCE_CONFIG.market.vagabondPriceMax && (
+                              <span className="px-1 rounded bg-emerald-950/70 border border-emerald-500/40 text-emerald-300 text-[9px] font-bold">
+                                BARATINHO
+                              </span>
+                            )}
+                            {h.exPlayerDriver && <span className="text-cyan-300">★ EX-SEU</span>}
                           </div>
                         </div>
                       </div>
@@ -869,10 +859,15 @@ export const OpeningAndMarketView: React.FC<OpeningAndMarketViewProps> = ({
                               musicEngine.playCashRegister();
                               onRepairCar(car.id);
                             }}
-                            disabled={player.cash < rep.cost}
+                            disabled={!mech.human || player.cash < rep.cost}
+                            title={!mech.human ? 'Aloque ou contrate 1 humano como Mecânico para reparar/reconstruir!' : undefined}
                             className="px-2.5 py-1.5 rounded bg-cyan-600 hover:bg-cyan-500 disabled:opacity-40 text-white font-bold text-[11px] cursor-pointer"
                           >
-                            {car.needsRebuild ? `Reconstruir ₵${rep.cost}` : `Reparar ₵${rep.cost}`}
+                            {!mech.human
+                              ? 'Requer Mecânico'
+                              : car.needsRebuild
+                                ? `Reconstruir ₵${rep.cost}`
+                                : `Reparar ₵${rep.cost}`}
                           </button>
                         )}
                         <button
@@ -1072,6 +1067,189 @@ export const OpeningAndMarketView: React.FC<OpeningAndMarketViewProps> = ({
                 </div>
               );
             })}
+          </div>
+        </div>
+      )}
+      {/* ================= TAB 4: OFFSEASON HQ, RATIONS & DOWNGRADES (T2+) ================= */}
+      {!isOpening && tab === 'hq' && (
+        <div className="space-y-4 font-mono text-xs">
+          {/* Rations & Malnutrition Status */}
+          <div className="p-4 rounded-xl bg-[#0d0f17] border border-zinc-800 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-sm font-black text-white uppercase flex items-center gap-2">
+                <Briefcase className="w-4 h-4 text-orange-400" /> RAÇÃO DA EQUIPE & SAÚDE NUTRICIONAL
+              </span>
+              <span className="text-[10px] text-amber-300">
+                1T Lixo = Desnutrido • 2T = Debilitado (15% óbito) • 3T = Inanição Crítica (85% horizontal!)
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              {(['cheap', 'standard', 'premium'] as RationLevelId[]).map((rId) => {
+                const r = BALANCE_CONFIG.rations[rId];
+                const active = player.rationLevel === rId;
+                return (
+                  <button
+                    key={rId}
+                    onClick={() => {
+                      musicEngine.playMenuBlip();
+                      onSetRation(rId);
+                    }}
+                    className={`p-3 rounded-lg border text-left cursor-pointer ${
+                      active
+                        ? 'bg-orange-500/20 border-orange-400 text-white'
+                        : 'bg-zinc-950 border-zinc-800 text-zinc-400 hover:text-zinc-200'
+                    }`}
+                  >
+                    <div className="font-bold">{r.name}</div>
+                    <div className="text-emerald-400 font-bold mt-0.5">₵{r.costPerHuman}/humano/etapa</div>
+                    <div className="text-[10px] text-zinc-400 mt-1">{r.desc}</div>
+                  </button>
+                );
+              })}
+            </div>
+
+            {myHumans.some((h) => (h.malnutritionStage ?? 0) > 0) && (
+              <div className="p-3 rounded-lg bg-red-950/35 border border-red-500/50 space-y-1">
+                <div className="text-[10px] font-black uppercase text-red-300">
+                  ⚠️ Humanos afetados pela Ração Lixo no elenco:
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {myHumans
+                    .filter((h) => (h.malnutritionStage ?? 0) > 0)
+                    .map((h) => {
+                      const m = getMalnutritionMeta(h.malnutritionStage);
+                      return (
+                        <span
+                          key={h.id}
+                          className={`px-2 py-0.5 rounded border text-[10px] font-bold ${m?.colorClass ?? ''}`}
+                        >
+                          {h.profile.name}: {m?.shortBadge} ({h.cheapRationRaces} corr. lixo)
+                        </span>
+                      );
+                    })}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Housing Upgrade / Downgrade */}
+          <div className="p-4 rounded-xl bg-[#0d0f17] border border-cyan-500/40 space-y-3">
+            <div className="text-sm font-black text-white uppercase flex items-center gap-2">
+              <Bed className="w-4 h-4 text-cyan-400" /> ALOJAMENTO (EXPANDIR OU DEMOLIR PARA CORTAR CUSTOS)
+            </div>
+            {(() => {
+              const curH = BALANCE_CONFIG.housing.find((h) => h.level === player.housingLevel) ?? BALANCE_CONFIG.housing[0];
+              const nextH = BALANCE_CONFIG.housing.find((h) => h.level === player.housingLevel + 1);
+              const prevH = BALANCE_CONFIG.housing.find((h) => h.level === player.housingLevel - 1);
+              const demoFee = getHousingDowngradeCost(player.housingLevel);
+              const rosterFitsLower = prevH ? myHumans.length <= prevH.humanSlots : false;
+              return (
+                <div className="p-3.5 rounded-xl bg-zinc-950 border border-zinc-800 flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <div className="font-black text-white text-sm">
+                      Nv {curH.level}/4: {curH.name} ({myHumans.length}/{curH.humanSlots} humanos)
+                    </div>
+                    <div className="text-[11px] text-zinc-400">{curH.desc}</div>
+                    <div className="text-[11px] text-amber-300 mt-0.5">
+                      Manutenção atual: <strong>₵{curH.upkeepPerRace}/corrida</strong>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {nextH && (
+                      <button
+                        onClick={() => {
+                          musicEngine.playCashRegister();
+                          onUpgradeHousing();
+                        }}
+                        disabled={player.cash < nextH.upgradeCost}
+                        className="px-3.5 py-2 rounded-lg bg-cyan-600 hover:bg-cyan-500 disabled:opacity-40 text-white font-black uppercase text-[11px] cursor-pointer"
+                      >
+                        Melhorar → {nextH.name} (₵{nextH.upgradeCost})
+                      </button>
+                    )}
+                    {prevH && (
+                      <button
+                        onClick={() => {
+                          musicEngine.playMenuBlip();
+                          onDowngradeHousing();
+                        }}
+                        disabled={!rosterFitsLower || player.cash < demoFee}
+                        title={
+                          !rosterFitsLower
+                            ? `Venda humanos antes: máx ${prevH.humanSlots} vagas no Nv ${prevH.level}`
+                            : player.cash < demoFee
+                              ? `Demolição exige ₵${demoFee} à vista`
+                              : `Economiza ₵${curH.upkeepPerRace - prevH.upkeepPerRace}/corrida`
+                        }
+                        className="px-3 py-2 rounded-lg bg-red-950/70 hover:bg-red-900 border border-red-500/60 disabled:opacity-40 text-red-200 font-bold text-[11px] flex items-center gap-1 cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" /> Demolir → Nv {prevH.level} (Taxa ₵{demoFee} • -₵{curH.upkeepPerRace - prevH.upkeepPerRace}/et.)
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })()}
+          </div>
+
+          {/* Extra HQ Facilities Upgrade & Downgrade */}
+          <div className="p-4 rounded-xl bg-[#0d0f17] border border-purple-500/40 space-y-3">
+            <div className="text-sm font-black text-white uppercase">
+              🏗️ ESTRUTURAS EXTRAS DA SEDE (CONSTRUIR OU DEMOLIR 20% À VISTA)
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+              {(['training', 'marketing', 'aesthetics', 'giftshop'] as FacilityKey[]).map((fKey) => {
+                const spec = BALANCE_CONFIG.facilities[fKey];
+                const curLvl = player.facilities?.[fKey] ?? 0;
+                const maxed = curLvl >= 3;
+                const nextCost = !maxed ? ((spec.costs as readonly number[])[curLvl] ?? 0) : 0;
+                const curUpkeep = (spec.upkeepPerRace as readonly number[])[curLvl] ?? 0;
+                const prevUpkeep = curLvl > 0 ? ((spec.upkeepPerRace as readonly number[])[curLvl - 1] ?? 0) : 0;
+                const demoFee = getFacilityDowngradeCost(fKey, curLvl);
+                return (
+                  <div
+                    key={fKey}
+                    className="p-3 rounded-xl bg-zinc-950 border border-zinc-800 flex flex-col justify-between gap-2.5"
+                  >
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="font-black text-white text-xs">{spec.name}</span>
+                        <span className="px-1.5 py-0.5 rounded bg-purple-500/20 border border-purple-400/40 text-purple-300 text-[10px] font-bold">
+                          Nv {curLvl}/3
+                        </span>
+                      </div>
+                      <div className="text-[10px] text-emerald-300 leading-snug">{spec.shortDesc}</div>
+                      <div className="text-[10px] text-amber-300/90">Manutenção: ₵{curUpkeep}/etapa</div>
+                    </div>
+                    <div className="space-y-1.5">
+                      <button
+                        onClick={() => {
+                          musicEngine.playCashRegister();
+                          onUpgradeFacility(fKey);
+                        }}
+                        disabled={maxed || player.cash < nextCost}
+                        className="w-full py-2 rounded-lg bg-purple-600 hover:bg-purple-500 disabled:bg-zinc-800 disabled:text-zinc-500 text-white font-black uppercase text-[10px] cursor-pointer"
+                      >
+                        {maxed ? '✓ MÁXIMO' : `Construir Nv ${curLvl + 1} (₵${nextCost.toLocaleString('pt-BR')})`}
+                      </button>
+                      {curLvl > 0 && (
+                        <button
+                          onClick={() => {
+                            musicEngine.playMenuBlip();
+                            onDowngradeFacility(fKey);
+                          }}
+                          disabled={player.cash < demoFee}
+                          className="w-full py-1.5 rounded-lg bg-red-950/70 hover:bg-red-900 border border-red-500/50 disabled:opacity-40 text-red-200 font-bold text-[10px] flex items-center justify-center gap-1 cursor-pointer"
+                        >
+                          <Trash2 className="w-3 h-3" /> Demolir → Nv {curLvl - 1} (₵{demoFee} • -₵{curUpkeep - prevUpkeep}/et.)
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         </div>
       )}

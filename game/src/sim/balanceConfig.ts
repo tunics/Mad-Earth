@@ -113,15 +113,25 @@ export const BALANCE_CONFIG = {
     10: 14,
   } as Record<number, number>,
 
-  // Market & Auction (Scarcity: strictly deaths + 2 in offseason; exponential PP pricing!)
+  // Market & Auction (Exact death replacement + 1 Rare Phenomenon + Cheap Vagabonds!)
   market: {
-    extraHumansBuffer: 2, // Offseason spawns strictly deaths + 2!
-    openingPoolMin: 15,
-    auctionTopCount: 3,
-    sellMultiplier: 0.7, // -30% shady market discount on resale!
-    baseHumanPrice: 220,
+    extraHumansBuffer: 0, // Offseason spawns exact deaths (with minOffseasonNewHumans floor)
+    minOffseasonNewHumans: 4,
+    openingPoolMin: 16,
+    auctionTopCount: 1, // Phase 1 highlights the 1 Rare Phenomenon!
+    auctionDurationSec: 25,
+    auctionAntiSnipeSec: 8,
+    auctionAiTickIntervalMs: 1350,
+    rareOffsetMinPP: 10,
+    rareOffsetMaxPP: 18,
+    vagabondMinPP: 10,
+    vagabondMaxPP: 20,
+    vagabondPriceMin: 350,
+    vagabondPriceMax: 550,
+    sellMultiplier: 0.7, // -30% shady market discount on direct resale!
+    baseHumanPrice: 200,
     ppPriceMultiplier: 17,
-    ppExponentialFactor: 1.75, // Rookies (PP 14-18) ~₵500-₵650; PP 40 ~₵2.2k; PP 50 ~₵3.5k-₵4.8k; PP 70+ ~₵7.5k-₵13k+
+    ppExponentialFactor: 1.75, // Vagabonds (PP 10-20) ~₵350-₵550; PP 40 ~₵2.2k; PP 50 ~₵3.5k-₵4.8k; PP 70+ ~₵7.5k-₵13k+
     famePriceMultiplier: 36,
     titlePriceBonus: 750,
     perkPriceBonus: 280,
@@ -131,7 +141,7 @@ export const BALANCE_CONFIG = {
       Raro: 1.28,
       Épico: 1.48,
     } as Record<TraitRarity, number>,
-    minHumanPrice: 450,
+    minHumanPrice: 350,
     auctionMinIncrement: 100,
     auctionBigIncrement: 350,
   },
@@ -284,6 +294,35 @@ export const BALANCE_CONFIG = {
     teamFameGainPerWin: 3,
     teamFameGainPerKill: 1,
     teamFameDecayOffseason: 2,
+    // Alien Mafia Loan Shark thresholds!
+    bankruptcyDebtLimit: -10000, // Closing/starting offseason at <= -₵10.000 -> Mafia comes to collect!
+    mafiaWarnThreshold: -2500,
+    mafiaDangerThreshold: -6000,
+    aiBankruptcyDebtLimit: -3500,
+  },
+
+  // HQ / Housing Downgrade (Demolition costs upfront cash, ZERO refund, reduces future per-race upkeep!)
+  downgrade: {
+    demolitionFeeRatio: 0.2,
+  },
+
+  // Progressive 3-Season Malnutrition Curve for Cheap Industrial Rations ("Lixo")
+  malnutrition: {
+    cheapRaceGain: 1,
+    standardRaceRecovery: 1,
+    premiumRaceRecovery: 2,
+    stage1Threshold: 6, // ~1 season on cheap rations -> Desnutrido
+    stage2Threshold: 14, // ~2 seasons -> Debilitado (15% year-end death risk)
+    stage3Threshold: 21, // ~3 seasons -> Inanição Crítica (85% year-end death, 35%/race collapse!)
+    stage1SkillPenalty: 4,
+    stage2SkillPenalty: 10,
+    stage3SkillPenalty: 18,
+    stage1StaminaMult: 1.15,
+    stage2StaminaMult: 1.35,
+    stage3StaminaMult: 1.6,
+    stage2YearEndDeathChance: 0.15,
+    stage3YearEndDeathChance: 0.85,
+    stage3RaceCollapseChance: 0.35,
   },
 
   // Rations (adjustable per race in Office)
@@ -294,7 +333,7 @@ export const BALANCE_CONFIG = {
       costPerHuman: 50,
       staminaDrainMultiplier: 1.15,
       fearChanceMod: 0.12,
-      desc: 'Baratíssima, mas cansa os humanos mais rápido.',
+      desc: 'Baratíssima, mas causa Desnutrição (1T), Debilidade (2T) e Inanição letal (3T)!',
     },
     standard: {
       id: 'standard' as RationLevelId,

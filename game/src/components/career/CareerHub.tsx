@@ -15,8 +15,8 @@ import {
   Music,
   Newspaper,
   Play,
-  Skull,
   Sparkles,
+  Trash2,
   Trophy,
   Users,
   Volume2,
@@ -33,9 +33,13 @@ import {
 } from '../../sim/balanceConfig';
 import { CAR_ARCHETYPES } from '../../sim/data';
 import { SPONSOR_BRANDS, getSponsorBrandById, getSponsorClauseById } from '../../sim/sponsors';
+import { NPC_ALIENS } from '../../sim/aliensData';
 import {
   computeBetOddsForGrid,
   getCarRepairCost,
+  getFacilityDowngradeCost,
+  getHousingDowngradeCost,
+  getMalnutritionMeta,
   getMechanicTier,
   getPlayerTeam,
   getTeamChiefMechanic,
@@ -54,6 +58,7 @@ import { HumanDossierModal } from './HumanDossierModal';
 import { OpeningAndMarketView } from './OpeningAndMarketView';
 import { PostRaceCareerView } from './PostRaceCareerView';
 import { SeasonSummaryModal } from './SeasonSummaryModal';
+import { SeasonTransitionView } from './SeasonTransitionView';
 
 interface CareerHubProps {
   career: CareerState;
@@ -62,7 +67,11 @@ interface CareerHubProps {
   onSimulateStage: () => void;
   onSimulateRestOfSeason: () => void;
   onBid: (increment: number) => void;
-  onPassLot: () => void;
+  onTickAiAuction: () => { didBid: boolean; allAiPassed: boolean };
+  onCloseAuctionLot: () => void;
+  onFastForwardAuctionLot: () => void;
+  onStartPlayerAuction: (humanId: string, askMultiplier: 0.8 | 1.0 | 1.2) => void;
+  onAdvanceAuctionStage: () => void;
   onSkipAuction: () => void;
   onBuyHuman: (humanId: string) => void;
   onSellHuman: (humanId: string) => void;
@@ -73,7 +82,9 @@ interface CareerHubProps {
   onRepairCar: (carId: string, targetHp?: number) => void;
   onAssignRole: (humanId: string, role: HumanRole, carId: string | null) => void;
   onUpgradeHousing: () => void;
+  onDowngradeHousing: () => void;
   onUpgradeFacility: (key: FacilityKey) => void;
+  onDowngradeFacility: (key: FacilityKey) => void;
   onSetRation: (level: RationLevelId) => void;
   onBuyConsumable: (humanId: string, cid: ConsumableSpec['id']) => void;
   onSignSponsor: (brandId: string) => void;
@@ -83,6 +94,8 @@ interface CareerHubProps {
   onClearBet: () => void;
   onBidFranchise: () => void;
   onPassFranchise: () => void;
+  onAdvanceSeasonTransition: () => void;
+  onSurrenderMafia: () => void;
   onFinalizeSeasonStart: () => void;
   onAllocateXp: (humanId: string, skill: TrainableSkillKey) => void;
   onPickTitle: (humanId: string, title: string) => void;
@@ -363,12 +376,25 @@ export const CareerHub: React.FC<CareerHubProps> = (props) => {
 
       {/* MAIN BODY */}
       <main className="flex-1 overflow-y-auto p-4">
+        {/* === CINEMATIC SEASON TRANSITION (TIME PASSAGE T{X} -> T{X+1}) === */}
+        {career.phase === 'season_transition' && (
+          <SeasonTransitionView
+            career={career}
+            onOpenSeasonSummary={() => setDismissedSummarySeason(null)}
+            onContinueToOffseason={props.onAdvanceSeasonTransition}
+          />
+        )}
+
         {/* === OPENING SETUP OR OFFSEASON === */}
         {(career.phase === 'opening_setup' || career.phase === 'offseason') && (
           <OpeningAndMarketView
             career={career}
             onBid={props.onBid}
-            onPassLot={props.onPassLot}
+            onTickAiAuction={props.onTickAiAuction}
+            onCloseAuctionLot={props.onCloseAuctionLot}
+            onFastForwardAuctionLot={props.onFastForwardAuctionLot}
+            onStartPlayerAuction={props.onStartPlayerAuction}
+            onAdvanceAuctionStage={props.onAdvanceAuctionStage}
             onSkipAuction={props.onSkipAuction}
             onBuyHuman={props.onBuyHuman}
             onSellHuman={props.onSellHuman}
@@ -378,10 +404,16 @@ export const CareerHub: React.FC<CareerHubProps> = (props) => {
             onBuyUpgrade={props.onBuyUpgrade}
             onRepairCar={props.onRepairCar}
             onAssignRole={props.onAssignRole}
+            onUpgradeHousing={props.onUpgradeHousing}
+            onDowngradeHousing={props.onDowngradeHousing}
+            onUpgradeFacility={props.onUpgradeFacility}
+            onDowngradeFacility={props.onDowngradeFacility}
+            onSetRation={props.onSetRation}
             onSignSponsor={props.onSignSponsor}
             onCancelSponsor={props.onCancelSponsor}
             onBidFranchise={props.onBidFranchise}
             onPassFranchise={props.onPassFranchise}
+            onSurrenderMafia={props.onSurrenderMafia}
             onInspectHuman={(id) => setDossierHumanId(id)}
             onOpenSeasonSummary={() => setDismissedSummarySeason(null)}
             onFinalizeSeasonStart={props.onFinalizeSeasonStart}
@@ -399,15 +431,39 @@ export const CareerHub: React.FC<CareerHubProps> = (props) => {
           />
         )}
 
-        {/* === GAME OVER === */}
+        {/* === GAME OVER — ALIEN MAFIA LOAN SHARK COLLECTION === */}
         {career.phase === 'game_over' && (
-          <div className="max-w-2xl mx-auto my-8 p-6 rounded-2xl bg-[#160b0e] border-2 border-red-600/70 text-center space-y-4 font-mono">
-            <Skull className="w-14 h-14 text-red-500 mx-auto" />
-            <div className="text-xs uppercase tracking-widest text-red-400">FALÊNCIA INTERGALÁCTICA</div>
-            <h2 className="text-3xl font-black text-white">GAME OVER — {player.name} FECHOU AS PORTAS</h2>
+          <div className="max-w-2xl mx-auto my-8 p-6 sm:p-8 rounded-2xl bg-gradient-to-b from-[#1e090f] via-[#130a12] to-[#0a090d] border-2 border-red-600/80 text-center space-y-5 font-mono shadow-[0_0_55px_rgba(220,38,38,0.28)]">
+            <div className="flex flex-col items-center gap-3">
+              <AlienPortrait
+                seed={NPC_ALIENS.mafiaBoss.portraitSeed}
+                skinColor={NPC_ALIENS.mafiaBoss.skinColor}
+                accentColor={NPC_ALIENS.mafiaBoss.accentColor}
+                mood="furious"
+                mafiaHat
+                size={112}
+              />
+              <div className="px-3 py-1 rounded-full bg-red-600/25 border border-red-500 text-[10px] font-black uppercase tracking-widest text-red-300">
+                🎩 {NPC_ALIENS.mafiaBoss.name} — {NPC_ALIENS.mafiaBoss.title}
+              </div>
+            </div>
+
+            <h2 className="text-2xl sm:text-3xl font-black text-white leading-tight">
+              {career.gameOverReason === 'mafia_debt'
+                ? `OS AGIOTAS VIERAM TE BUSCAR — ${player.name} FOI PRO ESPAÇO!`
+                : `FALÊNCIA TOTAL — ${player.name} TEVE A GARAGEM TOMADA!`}
+            </h2>
+
+            <div className="p-4 rounded-xl bg-black/55 border border-red-500/40 text-xs text-red-100 italic leading-relaxed">
+              &quot;{NPC_ALIENS.mafiaBoss.lines[2]}&quot;
+            </div>
+
             <p className="text-xs text-zinc-300 leading-relaxed">
-              Você encerrou a Pós-Temporada sem dinheiro suficiente para colocar ao menos 1 humano e 1 carro no grid da Temporada {career.seasonNumber}. A Comissão Galáctica leiloou sua garagem.
+              {career.gameOverReason === 'mafia_debt'
+                ? `Sua dívida com o Sindicato Agiota atingiu ${player.cash < 0 ? '-' : ''}₵${Math.abs(player.cash).toLocaleString('pt-BR')} (estourando o teto fatal de -₵${Math.abs(BALANCE_CONFIG.economy.bankruptcyDebtLimit).toLocaleString('pt-BR')}). Dois capangas tentaculares de terno risca-de-giz apareceram com um pé-de-cabra a plasma e levaram você para "renegociar" num asteroide sem oxigênio.`
+                : `Você encerrou a Pós-Temporada sem recursos para colocar ao menos 1 humano vivo e 1 carro pronto na Temporada ${career.seasonNumber}. A Família Zorgone confiscou suas chaves, vendeu sua sucata e passou o ponto adiante.`}
             </p>
+
             <div className="grid grid-cols-3 gap-3 text-xs pt-2">
               <div className="p-3 rounded bg-zinc-950 border border-zinc-800">
                 <div className="text-zinc-500">TEMPORADAS</div>
@@ -479,7 +535,34 @@ export const CareerHub: React.FC<CareerHubProps> = (props) => {
                   >
                     <HelpCircle className="w-4 h-4" />
                   </button>
-                  {readyPlayerDrivers.length === 0 && (
+                  {player.cash < 0 && (
+              <div
+                className={`p-3 rounded-xl border flex items-center gap-3 text-xs ${
+                  player.cash <= BALANCE_CONFIG.economy.mafiaDangerThreshold
+                    ? 'bg-red-950/60 border-red-500 text-red-100'
+                    : 'bg-amber-950/35 border-amber-500/50 text-amber-200'
+                }`}
+              >
+                <AlienPortrait
+                  seed={NPC_ALIENS.mafiaBoss.portraitSeed}
+                  skinColor={NPC_ALIENS.mafiaBoss.skinColor}
+                  accentColor={NPC_ALIENS.mafiaBoss.accentColor}
+                  mood={player.cash <= BALANCE_CONFIG.economy.mafiaDangerThreshold ? 'furious' : 'smug'}
+                  mafiaHat
+                  size={44}
+                />
+                <div className="flex-1">
+                  <div className="font-black uppercase text-[10px] text-red-300">
+                    🎩 {NPC_ALIENS.mafiaBoss.name} — Dívida com a Máfia: -₵{Math.abs(player.cash).toLocaleString('pt-BR')} / -₵{Math.abs(BALANCE_CONFIG.economy.bankruptcyDebtLimit).toLocaleString('pt-BR')}
+                  </div>
+                  <div className="text-[11px] text-zinc-200 italic">
+                    &quot;{player.cash <= BALANCE_CONFIG.economy.mafiaDangerThreshold ? NPC_ALIENS.mafiaBoss.lines[1] : NPC_ALIENS.mafiaBoss.lines[0]}&quot;
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {readyPlayerDrivers.length === 0 && (
                     <button
                       onClick={props.onSimulateRestOfSeason}
                       className="px-4 py-3 rounded-lg bg-cyan-600/25 hover:bg-cyan-600/40 text-cyan-200 border border-cyan-500/60 font-bold text-xs uppercase flex items-center gap-1.5 cursor-pointer"
@@ -490,6 +573,33 @@ export const CareerHub: React.FC<CareerHubProps> = (props) => {
                 </div>
               )}
             </div>
+
+            {player.cash < 0 && (
+              <div
+                className={`p-3 rounded-xl border flex items-center gap-3 text-xs ${
+                  player.cash <= BALANCE_CONFIG.economy.mafiaDangerThreshold
+                    ? 'bg-red-950/60 border-red-500 text-red-100'
+                    : 'bg-amber-950/35 border-amber-500/50 text-amber-200'
+                }`}
+              >
+                <AlienPortrait
+                  seed={NPC_ALIENS.mafiaBoss.portraitSeed}
+                  skinColor={NPC_ALIENS.mafiaBoss.skinColor}
+                  accentColor={NPC_ALIENS.mafiaBoss.accentColor}
+                  mood={player.cash <= BALANCE_CONFIG.economy.mafiaDangerThreshold ? 'furious' : 'smug'}
+                  mafiaHat
+                  size={44}
+                />
+                <div className="flex-1">
+                  <div className="font-black uppercase text-[10px] text-red-300">
+                    🎩 {NPC_ALIENS.mafiaBoss.name} — Dívida com a Máfia: -₵{Math.abs(player.cash).toLocaleString('pt-BR')} / -₵{Math.abs(BALANCE_CONFIG.economy.bankruptcyDebtLimit).toLocaleString('pt-BR')}
+                  </div>
+                  <div className="text-[11px] text-zinc-200 italic">
+                    &quot;{player.cash <= BALANCE_CONFIG.economy.mafiaDangerThreshold ? NPC_ALIENS.mafiaBoss.lines[1] : NPC_ALIENS.mafiaBoss.lines[0]}&quot;
+                  </div>
+                </div>
+              </div>
+            )}
 
             {readyPlayerDrivers.length === 0 && (
               <div className="p-3.5 rounded-lg bg-red-950/40 border border-red-500/60 text-red-200 text-xs flex items-center justify-between gap-3">
@@ -1131,28 +1241,52 @@ export const CareerHub: React.FC<CareerHubProps> = (props) => {
                 {(() => {
                   const curH = BALANCE_CONFIG.housing.find((h) => h.level === player.housingLevel) ?? BALANCE_CONFIG.housing[0];
                   const nextH = BALANCE_CONFIG.housing.find((h) => h.level === player.housingLevel + 1);
+                  const prevH = BALANCE_CONFIG.housing.find((h) => h.level === player.housingLevel - 1);
+                  const demoFee = getHousingDowngradeCost(player.housingLevel);
+                  const fitsLower = prevH ? myHumans.length <= prevH.humanSlots : false;
                   return (
-                    <div className="p-3 rounded-lg bg-zinc-950 border border-zinc-800 flex items-center justify-between gap-3">
-                      <div>
-                        <div className="font-bold text-white">
-                          Nível {curH.level}/4: {curH.name}
+                    <div className="p-3 rounded-lg bg-zinc-950 border border-zinc-800 space-y-2.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <div className="font-bold text-white">
+                            Nível {curH.level}/4: {curH.name} ({myHumans.length}/{curH.humanSlots} humanos)
+                          </div>
+                          <div className="text-[10px] text-zinc-400">{curH.desc}</div>
+                          <div className="text-[10px] text-amber-300 mt-0.5">Manutenção: ₵{curH.upkeepPerRace}/corrida</div>
                         </div>
-                        <div className="text-[10px] text-zinc-400">{curH.desc}</div>
-                        <div className="text-[10px] text-amber-300 mt-0.5">Manutenção: ₵{curH.upkeepPerRace}/corrida</div>
+                        {nextH ? (
+                          <button
+                            onClick={() => {
+                              musicEngine.playCashRegister();
+                              props.onUpgradeHousing();
+                            }}
+                            disabled={player.cash < nextH.upgradeCost}
+                            className="px-3 py-2 rounded-lg bg-cyan-600 hover:bg-cyan-500 disabled:opacity-40 text-white font-bold shrink-0 cursor-pointer"
+                          >
+                            Melhorar → {nextH.name} (₵{nextH.upgradeCost})
+                          </button>
+                        ) : (
+                          <span className="text-emerald-400 font-bold">MÁXIMO</span>
+                        )}
                       </div>
-                      {nextH ? (
+                      {prevH && (
                         <button
                           onClick={() => {
-                            musicEngine.playCashRegister();
-                            props.onUpgradeHousing();
+                            musicEngine.playMenuBlip();
+                            props.onDowngradeHousing();
                           }}
-                          disabled={player.cash < nextH.upgradeCost}
-                          className="px-3 py-2 rounded-lg bg-cyan-600 hover:bg-cyan-500 disabled:opacity-40 text-white font-bold shrink-0 cursor-pointer"
+                          disabled={!fitsLower || player.cash < demoFee}
+                          title={
+                            !fitsLower
+                              ? `Elenco excede ${prevH.humanSlots} vagas do Nv ${prevH.level}`
+                              : player.cash < demoFee
+                                ? `Demolição exige ₵${demoFee} à vista`
+                                : `Reduz manutenção em ₵${curH.upkeepPerRace - prevH.upkeepPerRace}/corrida`
+                          }
+                          className="w-full py-1.5 rounded bg-red-950/60 hover:bg-red-900 border border-red-500/50 disabled:opacity-40 text-red-200 font-bold text-[10px] flex items-center justify-center gap-1 cursor-pointer"
                         >
-                          Melhorar → {nextH.name} (₵{nextH.upgradeCost})
+                          <Trash2 className="w-3 h-3" /> Demolir → {prevH.name} (Taxa ₵{demoFee} à vista • economiza ₵{curH.upkeepPerRace - prevH.upkeepPerRace}/et.)
                         </button>
-                      ) : (
-                        <span className="text-emerald-400 font-bold">MÁXIMO</span>
                       )}
                     </div>
                   );
@@ -1177,6 +1311,14 @@ export const CareerHub: React.FC<CareerHubProps> = (props) => {
                             onClick={() => setDossierHumanId(h.id)}
                           />
                           <span className="font-bold text-white truncate">{h.profile.name}</span>
+                          {(() => {
+                            const m = getMalnutritionMeta(h.malnutritionStage ?? 0);
+                            return m ? (
+                              <span className={`px-1.5 py-0.2 rounded border text-[9px] font-bold shrink-0 ${m.colorClass}`} title={m.desc}>
+                                {m.shortBadge}
+                              </span>
+                            ) : null;
+                          })()}
                         </div>
                         <span className="text-[10px] text-yellow-300 shrink-0">
                           Sorte*: {h.profile.skills.sorte} {h.profile.tempLuckBoost > 0 ? `(+${h.profile.tempLuckBoost} boost)` : ''}
@@ -1399,18 +1541,37 @@ export const CareerHub: React.FC<CareerHubProps> = (props) => {
                         </div>
                       </div>
 
-                      <button
-                        onClick={() => {
-                          musicEngine.playCashRegister();
-                          props.onUpgradeFacility(fKey);
-                        }}
-                        disabled={maxed || player.cash < nextCost}
-                        className="w-full py-2 rounded-lg bg-purple-600 hover:bg-purple-500 disabled:bg-zinc-800 disabled:text-zinc-500 text-white font-black uppercase text-[10px] cursor-pointer"
-                      >
-                        {maxed
-                          ? '✓ NÍVEL MÁXIMO'
-                          : `Construir Nv ${curLvl + 1} (₵${nextCost.toLocaleString('pt-BR')})`}
-                      </button>
+                      <div className="space-y-1.5">
+                        <button
+                          onClick={() => {
+                            musicEngine.playCashRegister();
+                            props.onUpgradeFacility(fKey);
+                          }}
+                          disabled={maxed || player.cash < nextCost}
+                          className="w-full py-2 rounded-lg bg-purple-600 hover:bg-purple-500 disabled:bg-zinc-800 disabled:text-zinc-500 text-white font-black uppercase text-[10px] cursor-pointer"
+                        >
+                          {maxed
+                            ? '✓ NÍVEL MÁXIMO'
+                            : `Construir Nv ${curLvl + 1} (₵${nextCost.toLocaleString('pt-BR')})`}
+                        </button>
+                        {curLvl > 0 && (() => {
+                          const demoFee = getFacilityDowngradeCost(fKey, curLvl);
+                          const prevUpkeep = (spec.upkeepPerRace as readonly number[])[curLvl - 1] ?? 0;
+                          return (
+                            <button
+                              onClick={() => {
+                                musicEngine.playMenuBlip();
+                                props.onDowngradeFacility(fKey);
+                              }}
+                              disabled={player.cash < demoFee}
+                              title={`Taxa de demolição ₵${demoFee} à vista (economiza ₵${curUpkeep - prevUpkeep}/etapa)`}
+                              className="w-full py-1.5 rounded-lg bg-red-950/60 hover:bg-red-900 border border-red-500/50 disabled:opacity-40 text-red-200 font-bold text-[10px] flex items-center justify-center gap-1 cursor-pointer"
+                            >
+                              <Trash2 className="w-3 h-3" /> Demolir → Nv {curLvl - 1} (₵{demoFee} • -₵{curUpkeep - prevUpkeep}/et.)
+                            </button>
+                          );
+                        })()}
+                      </div>
                     </div>
                   );
                 })}
@@ -1906,8 +2067,8 @@ export const CareerHub: React.FC<CareerHubProps> = (props) => {
           </div>
         </div>
       )}
-      {/* END-OF-SEASON GRAND SUMMARY MODAL */}
-      {career.phase === 'offseason' &&
+      {/* END-OF-SEASON GRAND SUMMARY MODAL (shown first at season_transition & reopenable in offseason!) */}
+      {(career.phase === 'season_transition' || career.phase === 'offseason') &&
         career.lastSeasonSummary &&
         dismissedSummarySeason !== career.lastSeasonSummary.seasonNumber && (
           <SeasonSummaryModal

@@ -39,8 +39,10 @@ import {
 } from './sponsors';
 import { BACKUP_ALIENS, buildInitialAliensMap, ORIGINAL_ALIENS } from './aliensData';
 import type {
+  AuctionLot,
   CareerState,
   CareerTeamState,
+  GameOverReason,
   GarageCar,
   HumanRole,
   MarketListing,
@@ -121,11 +123,52 @@ export function getMechanicTier(mecanicaSkill: number): 1 | 2 | 3 {
   return 1;
 }
 
+export function computeMalnutritionStage(cheapRationRaces: number): 0 | 1 | 2 | 3 {
+  const cfg = BALANCE_CONFIG.malnutrition;
+  if (cheapRationRaces >= cfg.stage3Threshold) return 3;
+  if (cheapRationRaces >= cfg.stage2Threshold) return 2;
+  if (cheapRationRaces >= cfg.stage1Threshold) return 1;
+  return 0;
+}
+
+export function getMalnutritionMeta(stage: 0 | 1 | 2 | 3): {
+  label: string;
+  shortBadge: string;
+  colorClass: string;
+  desc: string;
+} | null {
+  if (stage === 1) {
+    return {
+      label: 'Desnutrido (Ração Lixo)',
+      shortBadge: '🥫 Desnutrido',
+      colorClass: 'bg-amber-950/70 border-amber-500/60 text-amber-300',
+      desc: '1ª Temporada em Ração Lixo: -4 skills físicos em pista, mais cansaço e risco de Medroso.',
+    };
+  }
+  if (stage === 2) {
+    return {
+      label: 'Debilitado (Desnutrição Severa)',
+      shortBadge: '💀 Debilitado',
+      colorClass: 'bg-orange-950/80 border-orange-500/70 text-orange-300',
+      desc: '2ª Temporada em Ração Lixo: -10 skills físicos, fadiga pesada e 15% de risco de morte na virada!',
+    };
+  }
+  if (stage === 3) {
+    return {
+      label: 'Inanição Crítica (Risco de Óbito!)',
+      shortBadge: '⚰️ Inanição Crítica',
+      colorClass: 'bg-red-950/90 border-red-500 text-red-300 animate-pulse',
+      desc: '3ª Temporada em Ração Lixo: -18 skills físicos e quase certo que vai pra horizontal (85% na virada / 35% por corrida)!',
+    };
+  }
+  return null;
+}
+
 function createWorldHuman(
   career: CareerState,
   rng: SeededRng,
   opts?: {
-    tierBias?: 'cheap' | 'mid' | 'star' | 'mechanic';
+    tierBias?: 'vagabond' | 'cheap' | 'mid' | 'star' | 'rare' | 'mechanic';
     forcedMechanicSkill?: number;
     teamId?: string | null;
     targetCenterPP?: number;
@@ -146,15 +189,24 @@ function createWorldHuman(
     guard++;
   } while (existingNames.has(full) && guard < 250);
 
+  const rareTraits = PERMANENT_TRAIT_LIST.filter(
+    (id) => TRAITS[id].rarity === 'Raro' || TRAITS[id].rarity === 'Épico'
+  );
+  const commonTraits = PERMANENT_TRAIT_LIST.filter((id) => TRAITS[id].rarity === 'Comum');
   const weightedTraits = PERMANENT_TRAIT_LIST.map((id) => ({
     item: id,
     weight: TRAITS[id].weight ?? 10,
   }));
-  const trait = rng.weightedPick(weightedTraits);
+  const trait =
+    opts?.tierBias === 'rare' && rareTraits.length > 0
+      ? rng.pick(rareTraits)
+      : opts?.tierBias === 'vagabond' && commonTraits.length > 0
+        ? rng.pick(commonTraits)
+        : rng.weightedPick(weightedTraits);
 
   const age =
-    opts?.tierBias === 'star'
-      ? rng.int(22, 46)
+    opts?.tierBias === 'rare' || opts?.tierBias === 'star'
+      ? rng.int(20, 42)
       : rng.int(BALANCE_CONFIG.aging.minSpawnAge, BALANCE_CONFIG.aging.maxSpawnAge);
 
   // Age subtly shapes base attributes: youth = more stamina, older = more precision & mechanic intuition
@@ -163,33 +215,52 @@ function createWorldHuman(
 
   let minS = 14;
   let maxS = 44;
+  let famaMin = 0;
   let famaMax = 12;
-  if (opts?.targetCenterPP !== undefined && opts.tierBias !== 'mechanic' && opts.tierBias !== 'cheap') {
+  if (opts?.tierBias === 'rare') {
+    const center = clamp(Math.round(opts.targetCenterPP ?? 28), 22, 74);
+    const desired = clamp(
+      center + rng.int(BALANCE_CONFIG.market.rareOffsetMinPP, BALANCE_CONFIG.market.rareOffsetMaxPP),
+      34,
+      88
+    );
+    minS = clamp(desired - 5, 28, 82);
+    maxS = clamp(desired + 6, 40, 92);
+    famaMin = 8;
+    famaMax = 28;
+  } else if (opts?.tierBias === 'vagabond') {
+    minS = BALANCE_CONFIG.market.vagabondMinPP;
+    maxS = BALANCE_CONFIG.market.vagabondMaxPP;
+    famaMin = 0;
+    famaMax = 2;
+  } else if (opts?.targetCenterPP !== undefined && opts.tierBias !== 'mechanic' && opts.tierBias !== 'cheap') {
     const center = clamp(Math.round(opts.targetCenterPP), 18, 78);
     if (opts.tierBias === 'star') {
       minS = clamp(center + 2, 24, 72);
-      maxS = clamp(center + 14, 38, 84);
-      famaMax = 28;
+      maxS = clamp(center + 12, 36, 84);
+      famaMax = 24;
     } else {
       minS = clamp(center - 8, 12, 65);
-      maxS = clamp(center + 6, 28, 78);
-      famaMax = 14;
+      maxS = clamp(center + 5, 26, 76);
+      famaMax = 12;
     }
   } else if (opts?.tierBias === 'cheap') {
-    minS = 8;
-    maxS = 24;
-    famaMax = 4;
+    minS = 10;
+    maxS = 22;
+    famaMax = 3;
   } else if (opts?.tierBias === 'star') {
     minS = 32;
-    maxS = 58;
-    famaMax = 26;
+    maxS = 56;
+    famaMax = 24;
   } else if (opts?.tierBias === 'mechanic') {
     minS = 10;
-    maxS = 26;
-    famaMax = 4;
+    maxS = 24;
+    famaMax = 3;
   }
 
-  const roll = (lo = minS, hi = maxS, extra = 0) => clamp(rng.int(lo, hi) + extra, 5, 85);
+  const isVagabond = opts?.tierBias === 'vagabond';
+  const roll = (lo = minS, hi = maxS, extra = 0) =>
+    isVagabond ? clamp(rng.int(lo, hi), 8, 22) : clamp(rng.int(lo, hi) + extra, 5, 92);
 
   const skills: Record<SkillKey, number> = {
     velocidade: roll(minS, maxS),
@@ -198,15 +269,17 @@ function createWorldHuman(
     estamina: roll(minS, maxS, youthBonus),
     ataque: roll(minS, maxS),
     sobrevivencia: roll(minS, maxS, Math.round(experienceBonus * 0.5)),
-    carisma: clamp(rng.int(6, maxS + 10), 0, 82),
+    carisma: isVagabond ? rng.int(5, 20) : clamp(rng.int(6, maxS + 10), 0, 86),
     sorte: rng.int(4, 55), // Fixed at birth ("a vida é modo hard")
-    fama: rng.int(0, famaMax),
+    fama: rng.int(famaMin, famaMax),
   };
 
   const mecanica =
     opts?.forcedMechanicSkill !== undefined
       ? clamp(opts.forcedMechanicSkill, 5, 95)
-      : clamp(rng.int(12, 52) + experienceBonus, 5, 85);
+      : isVagabond
+        ? rng.int(8, 24)
+        : clamp(rng.int(12, 52) + experienceBonus, 5, 85);
 
   const formatted = formatDriverNames(first, last, null);
   const id = `hum_${career.nextHumanCounter++}`;
@@ -255,6 +328,8 @@ function createWorldHuman(
     deathCause: null,
     pendingXp: 0,
     activeConsumables: [],
+    cheapRationRaces: 0,
+    malnutritionStage: 0,
     races: 0,
     wins: 0,
     podiums: 0,
@@ -407,6 +482,13 @@ export function computeCarOverride(
     BALANCE_CONFIG.facilities.aesthetics.carStyleBonus[team.facilities?.aesthetics ?? 0] +
     (team.facilities?.marketing ?? 0) * 0.04;
   let staminaDrainMultiplier = BALANCE_CONFIG.rations[team.rationLevel].staminaDrainMultiplier;
+  if (human.malnutritionStage === 1) {
+    staminaDrainMultiplier *= BALANCE_CONFIG.malnutrition.stage1StaminaMult;
+  } else if (human.malnutritionStage === 2) {
+    staminaDrainMultiplier *= BALANCE_CONFIG.malnutrition.stage2StaminaMult;
+  } else if (human.malnutritionStage >= 3) {
+    staminaDrainMultiplier *= BALANCE_CONFIG.malnutrition.stage3StaminaMult;
+  }
   let ammoRestockExtra = 0;
 
   for (const key of Object.keys(car.upgrades) as UpgradeKey[]) {
@@ -542,67 +624,106 @@ function buildSeasonSchedule(career: CareerState): SeasonRaceRecord[] {
   return races;
 }
 
-function openMarketAndAuction(career: CareerState, newHumansCount: number): void {
+function openMarketAndAuction(
+  career: CareerState,
+  deathsOrOpeningCount: number
+): { totalSpawned: number; avgActiveGridPP: number; rareHuman: WorldHumanRecord | null } {
   const rng = nextRng(career);
+  const isOpening = career.phase === 'opening_setup';
 
   // Include existing living free agents (including ex-drivers sold or released!)
   const existingFree = Object.values(career.worldHumans).filter(
     (h) => h.alive && h.status === 'free_agent' && h.currentTeamId === null
   );
 
-  // Compute current grid average PP so new offseason humans scale progressively (no sudden 20 -> 55 PP jump!)
+  // Compute average PP of ALL active team drivers across the league
   const activeDrivers = Object.values(career.worldHumans).filter(
     (h) => h.alive && h.currentTeamId !== null && (h.role === 'driver' || h.role === 'driver_mechanic')
   );
-  const avgGridPP =
+  const avgActiveGridPP =
     activeDrivers.length > 0
       ? Math.round(activeDrivers.reduce((acc, h) => acc + h.pp, 0) / activeDrivers.length)
-      : undefined;
+      : 26;
 
-  // Generate fresh scarce humans
+  // Exact death replacement in Offseason (min 4 so market always has Rare + Mid + Vagabonds)
+  const totalToSpawn = isOpening
+    ? Math.max(BALANCE_CONFIG.market.openingPoolMin, deathsOrOpeningCount)
+    : Math.max(BALANCE_CONFIG.market.minOffseasonNewHumans, deathsOrOpeningCount);
+
   const generated: WorldHumanRecord[] = [];
-  const totalToSpawn = Math.max(3, newHumansCount);
-  const cheapTail = Math.min(3, Math.max(1, Math.floor(totalToSpawn / 3)));
-  const starHead = Math.min(2, totalToSpawn);
-  for (let i = 0; i < totalToSpawn; i++) {
-    const tierBias = i < starHead ? 'star' : i >= totalToSpawn - cheapTail ? 'cheap' : 'mid';
-    generated.push(createWorldHuman(career, rng, { tierBias, targetCenterPP: avgGridPP }));
+
+  // 1. ALWAYS spawn 1 Rare Phenomenon calibrated above active grid average PP!
+  const rareHuman = createWorldHuman(career, rng, {
+    tierBias: 'rare',
+    targetCenterPP: avgActiveGridPP,
+  });
+  rareHuman.history.push(
+    `✨ T${career.seasonNumber}: Destaque Raro da safra (PP ${rareHuman.pp}, média do grid: ${avgActiveGridPP})!`
+  );
+  generated.push(rareHuman);
+
+  // 2. Guaranteed Cheap Vagabonds (~40%, min 2 in Offseason, 5 in Opening) as a crisis survival lifeline!
+  const remaining = Math.max(0, totalToSpawn - 1);
+  const vagabondCount = isOpening
+    ? Math.min(remaining, 5)
+    : Math.min(remaining, Math.max(2, Math.round(remaining * 0.42)));
+  const midCount = Math.max(0, remaining - vagabondCount);
+
+  for (let i = 0; i < midCount; i++) {
+    generated.push(
+      createWorldHuman(career, rng, {
+        tierBias: 'mid',
+        targetCenterPP: isOpening ? 27 : avgActiveGridPP,
+      })
+    );
+  }
+  for (let i = 0; i < vagabondCount; i++) {
+    generated.push(createWorldHuman(career, rng, { tierBias: 'vagabond' }));
   }
 
   const pool = [...existingFree, ...generated];
-  // Sort by price desc so Top 3 go to the Auction!
   pool.sort((a, b) => calculateHumanPrice(b) - calculateHumanPrice(a));
 
-  const auctionCount = Math.min(BALANCE_CONFIG.market.auctionTopCount, pool.length);
-  const listings: MarketListing[] = pool.map((h, idx) => ({
+  const listings: MarketListing[] = pool.map((h) => ({
     humanId: h.id,
     basePrice: calculateHumanPrice(h),
-    isAuction: idx < auctionCount,
+    isAuction: h.id === rareHuman.id,
     sold: false,
     boughtByTeamId: null,
   }));
 
   career.marketListings = listings;
-  const auctionIds = listings.filter((l) => l.isAuction).map((l) => l.humanId);
 
-  if (auctionIds.length > 0) {
-    const firstPrice = listings[0].basePrice;
-    career.auction = {
-      activeListingIndex: 0,
-      humanIds: auctionIds,
-      currentBid: Math.round(firstPrice * 0.75 / 50) * 50,
-      highestBidderTeamId: null,
-      passedTeamIds: [],
-      playerPassed: false,
-      round: 1,
-      log: [
-        `🔨 Leilão Top ${auctionIds.length} aberto! Lance inicial de ₵${Math.round(firstPrice * 0.75 / 50) * 50} por ${career.worldHumans[auctionIds[0]].profile.name} (PP ${career.worldHumans[auctionIds[0]].pp}).`,
-      ],
-      finished: false,
-    };
-  } else {
-    career.auction = null;
-  }
+  const rarePrice = calculateHumanPrice(rareHuman);
+  const startBid = Math.max(400, Math.round((rarePrice * 0.75) / 50) * 50);
+  const firstLot: AuctionLot = {
+    humanId: rareHuman.id,
+    sellerTeamId: null,
+    sellerLabel: 'Safra Galáctica (Fenômeno Raro)',
+    isRareFenomeno: true,
+    startingBid: startBid,
+  };
+
+  career.auction = {
+    stage: 'rare_rookie',
+    activeLot: firstLot,
+    aiOfferQueue: [],
+    playerAuctionedHumanIds: [],
+    currentBid: startBid,
+    highestBidderTeamId: null,
+    passedTeamIds: [],
+    playerPassed: false,
+    lotFinished: false,
+    lotResult: 'pending',
+    lastWinnerName: null,
+    round: 1,
+    log: [
+      `✨ FASE 1 — FENÔMENO RARO DA SAFRA: ${rareHuman.profile.name} (PP ${rareHuman.pp} • ${rareHuman.profile.trait} [${rareHuman.profile.rarity}] • média do grid ${avgActiveGridPP}) — lance inicial ₵${startBid}!`,
+    ],
+    finished: false,
+  };
+
+  return { totalSpawned: generated.length, avgActiveGridPP, rareHuman };
 }
 
 function releaseAiHumanToMarket(career: CareerState, team: CareerTeamState, human: WorldHumanRecord): void {
@@ -694,67 +815,174 @@ function optimizeAiRoster(career: CareerState, team: CareerTeamState, allowEmerg
   }
 }
 
-function getAiMaxBidForHuman(career: CareerState, team: CareerTeamState, human: WorldHumanRecord): number {
+function deterministicInterestRoll(seed: number, season: number, teamId: string, humanId: string): number {
+  let h = (seed ^ (season * 2654435761)) >>> 0;
+  for (let i = 0; i < teamId.length; i++) h = Math.imul(h ^ teamId.charCodeAt(i), 16777619) >>> 0;
+  for (let i = 0; i < humanId.length; i++) h = Math.imul(h ^ humanId.charCodeAt(i), 16777619) >>> 0;
+  return ((h >>> 0) % 1000) / 1000;
+}
+
+/**
+ * STRICT REAL AI INTEREST FILTER:
+ * - Never bids on own human.
+ * - Never bids blindly just to outbid the player!
+ * - Only interested if:
+ *   (a) team needs an empty seat / has emergency driver_mechanic AND exposed human beats its best free reserve by +4 PP (or has no reserve), OR
+ *   (b) exposed human is strictly better than BOTH weakest starter (+6 PP) AND best reserve (+4 PP)!
+ * - Respects housing cap & cash safety reserve!
+ */
+export function getAiMaxBidForHuman(
+  career: CareerState,
+  team: CareerTeamState,
+  human: WorldHumanRecord,
+  sellerTeamId: string | null = null
+): number {
+  if (team.teamId === sellerTeamId) return 0;
+  if (!human.alive) return 0;
+
+  // Reject severely malnourished humans unless truly desperate
   const living = getTeamHumans(career, team.teamId, true);
   const pureDrivers = living.filter((h) => h.role === 'driver');
+  const reserves = living.filter((h) => h.role === 'reserve');
   const hasEmergencyDual = living.some((h) => h.role === 'driver_mechanic');
-  const weakestDriverPP =
-    pureDrivers.length > 0 ? Math.min(...pureDrivers.map((d) => d.pp)) : 0;
 
   const needsEmptySeat = pureDrivers.length < team.carSlots || hasEmergencyDual;
-  const isClearUpgrade = pureDrivers.length > 0 && human.pp >= weakestDriverPP + 7;
+  const weakestStarterPP = pureDrivers.length > 0 ? Math.min(...pureDrivers.map((d) => d.pp)) : 0;
+  const bestReservePP = reserves.length > 0 ? Math.max(...reserves.map((r) => r.pp)) : 0;
 
-  // Don't waste money on someone who isn't an empty-seat fill OR a meaningful +7 PP upgrade!
-  if (!needsEmptySeat && !isClearUpgrade) return 0;
+  if (human.malnutritionStage >= 2 && !(needsEmptySeat && team.cash < 1800)) return 0;
+
+  // STRICT INTEREST CHECK (checks BOTH starters AND reserves!)
+  if (!needsEmptySeat) {
+    if (human.pp < weakestStarterPP + 6) return 0;
+    if (bestReservePP > 0 && human.pp < bestReservePP + 4) return 0;
+  } else if (bestReservePP > 0 && human.pp < bestReservePP + 4) {
+    // Already has an equal/better Reserve on the bench who can step into the car for FREE!
+    return 0;
+  }
+
+  // Housing slot check: if full, only bid if we have a weaker reserve we can replace OR can afford housing upgrade
+  const slotCap = getTeamHumanSlotLimit(team);
+  if (living.length >= slotCap) {
+    const hasWeakerReserve = reserves.some((r) => r.pp + 4 <= human.pp);
+    const nextH = BALANCE_CONFIG.housing.find((h) => h.level === team.housingLevel + 1);
+    const canUpgradeHousing = Boolean(nextH && team.cash >= nextH.upgradeCost + 4500);
+    if (!hasWeakerReserve && !canUpgradeHousing) return 0;
+  }
 
   // Always maintain a sensible cash reserve (cars needed + operating cushion!)
   const carsNeeded = Math.max(0, team.carSlots - team.cars.length);
   const carReserve = carsNeeded * BALANCE_CONFIG.cars.basePrices.standard;
-  const operatingReserve = team.level <= 3 ? 2500 : 1400;
+  const operatingReserve = team.level <= 3 ? 2600 : 1500;
   const spendable = Math.max(0, team.cash - carReserve - operatingReserve);
   if (spendable < BALANCE_CONFIG.market.minHumanPrice) return 0;
+
+  // Organic deterministic personality variance so not every rival wants every driver!
+  const roll = deterministicInterestRoll(career.seed, career.seasonNumber, team.teamId, human.id);
+  if (!needsEmptySeat && roll < 0.22) {
+    return 0; // Simply not interested this window
+  }
 
   const maxByCash = Math.floor(spendable * BALANCE_CONFIG.ai.bidMaxCashFraction);
   const marketVal = calculateHumanPrice(human);
   const alien = career.aliens[team.ownerAlienId];
-  let affinity = needsEmptySeat ? 1.15 : 1.08;
+  let affinity = (needsEmptySeat ? 1.05 : 0.98) + (roll - 0.5) * 0.24;
   if (alien?.personality === 'media' && (human.profile.skills.carisma >= 50 || human.profile.skills.fama >= 20)) {
-    affinity += 0.18;
-  } else if (alien?.personality === 'warlord' && (human.profile.trait === 'Psicopata' || human.profile.skills.ataque >= 50)) {
     affinity += 0.16;
+  } else if (alien?.personality === 'warlord' && (human.profile.trait === 'Psicopata' || human.profile.skills.ataque >= 50)) {
+    affinity += 0.14;
   } else if (alien?.personality === 'bureaucrat') {
-    affinity -= 0.06;
+    affinity -= 0.08;
   }
-  if (human.pp >= weakestDriverPP + 15) {
-    affinity += 0.15; // Really wants a franchise star!
+  if (human.pp >= Math.max(weakestStarterPP, bestReservePP) + 14) {
+    affinity += 0.14; // Genuine franchise star upgrade!
+  }
+  if (human.malnutritionStage === 1) {
+    affinity *= 0.85;
   }
 
-  return Math.min(maxByCash, Math.round(marketVal * affinity));
+  const ceiling = Math.min(maxByCash, Math.round((marketVal * affinity) / 50) * 50);
+  return ceiling >= BALANCE_CONFIG.market.minHumanPrice ? ceiling : 0;
 }
 
-function settleCurrentAuctionLot(career: CareerState): void {
+function buildAiSellerQueue(career: CareerState): AuctionLot[] {
+  const rng = nextRng(career);
+  const lots: AuctionLot[] = [];
+  const rivals = rng.shuffle(career.teams.filter((t) => !t.isPlayer));
+
+  for (const team of rivals) {
+    if (lots.length >= 2) break;
+    const living = getTeamHumans(career, team.teamId, true);
+    if (living.length < 2) continue;
+
+    const reserves = living.filter((h) => h.role === 'reserve').sort((a, b) => b.pp - a.pp);
+    const drivers = living.filter((h) => h.role === 'driver').sort((a, b) => a.pp - b.pp);
+    const slotCap = getTeamHumanSlotLimit(team);
+
+    let candidate: WorldHumanRecord | null = null;
+    let reason = '';
+
+    // Case A: Tight on cash -> sell a valuable reserve or 2nd driver to stay solvent!
+    if (team.cash < 2600) {
+      candidate = reserves[0] ?? (drivers.length >= 2 ? drivers[0] : null);
+      reason = 'precisando de caixa';
+    }
+    // Case B: Surplus reserve in crowded housing -> cash out trained talent!
+    else if (reserves.length > 0 && (living.length >= slotCap || reserves[0].pp >= 22)) {
+      candidate = reserves[0];
+      reason = 'desovando reserva';
+    }
+
+    if (candidate) {
+      const mPrice = calculateHumanPrice(candidate);
+      const startBid = Math.max(350, Math.round((mPrice * 0.8) / 50) * 50);
+      lots.push({
+        humanId: candidate.id,
+        sellerTeamId: team.teamId,
+        sellerLabel: `${team.hudName} (${team.code}) — ${reason}`,
+        isRareFenomeno: false,
+        startingBid: startBid,
+      });
+    }
+  }
+  return lots;
+}
+
+function settleActiveLotInternal(career: CareerState): void {
   const auc = career.auction;
-  if (!auc || auc.finished) return;
+  if (!auc || !auc.activeLot || auc.lotFinished) return;
 
-  const humanId = auc.humanIds[auc.activeListingIndex];
-  const human = career.worldHumans[humanId];
-  const listing = career.marketListings.find((l) => l.humanId === humanId);
+  const lot = auc.activeLot;
+  const human = career.worldHumans[lot.humanId];
+  const listing = career.marketListings.find((l) => l.humanId === lot.humanId);
+  const seller = lot.sellerTeamId ? career.teams.find((t) => t.teamId === lot.sellerTeamId) ?? null : null;
 
-  if (auc.highestBidderTeamId && human && listing) {
+  if (auc.highestBidderTeamId && human) {
     const winner = career.teams.find((t) => t.teamId === auc.highestBidderTeamId);
     if (winner) {
       winner.cash -= auc.currentBid;
+      if (seller) {
+        // Seller gets 100% of winning auction bid (NO -30% direct sale penalty!)
+        seller.cash += auc.currentBid;
+        human.assignedCarId = null;
+        human.role = null;
+      }
+
       const openCar = winner.cars.find(
-        (c) => !getTeamHumans(career, winner.teamId, true).some((h) => h.assignedCarId === c.id)
+        (c) => !c.needsRebuild && !getTeamHumans(career, winner.teamId, true).some((h) => h.assignedCarId === c.id)
       );
       bindHumanToTeam(human, winner, openCar ? 'driver' : 'reserve', openCar?.id ?? null);
+      if (openCar) human.profile.archetype = openCar.archetype;
+
       human.history.push(
-        `T${career.seasonNumber}: Arrematado no Leilão pela ${winner.code} por ₵${auc.currentBid}.`
+        seller
+          ? `T${career.seasonNumber}: Comprado no Leilão pela ${winner.code} (ex-${seller.code}) por ₵${auc.currentBid}.`
+          : `T${career.seasonNumber}: Arrematado no Leilão pela ${winner.code} por ₵${auc.currentBid}.`
       );
+
       if (winner.isPlayer) {
         human.exPlayerDriver = true;
       } else if (winner.cars.length > 0) {
-        // AI immediately promotes the new star into the seat & trims excess if over housing cap!
         optimizeAiRoster(career, winner, true);
         const cap = getTeamHumanSlotLimit(winner);
         const livingAfter = getTeamHumans(career, winner.teamId, true);
@@ -771,67 +999,261 @@ function settleCurrentAuctionLot(career: CareerState): void {
           }
         }
       }
-      listing.sold = true;
-      listing.boughtByTeamId = winner.teamId;
-      auc.log.push(`✅ MARTELO BATIDO! ${winner.hudName} (${winner.code}) levou ${human.profile.name} por ₵${auc.currentBid}!`);
+
+      if (listing) {
+        listing.sold = true;
+        listing.isAuction = false;
+        listing.boughtByTeamId = winner.teamId;
+      }
+
+      auc.lotFinished = true;
+      auc.lotResult = 'sold';
+      auc.lastWinnerName = `${winner.hudName} (${winner.code})`;
+      auc.log.push(
+        seller
+          ? `✅ VENDIDO! ${winner.code} arrematou ${human.profile.name} da ${seller.code} por ₵${auc.currentBid} (100% líquido)!`
+          : `✅ MARTELO BATIDO! ${winner.hudName} (${winner.code}) levou ${human.profile.name} por ₵${auc.currentBid}!`
+      );
+      pushLeagueNews(
+        career,
+        `🔨 T${career.seasonNumber}: ${winner.code} arrematou ${human.profile.name} (PP ${human.pp}) no Leilão por ₵${auc.currentBid}!`
+      );
+      return;
     }
-  } else if (human && listing) {
-    // Nobody bid -> drops to Direct Buy market!
-    listing.isAuction = false;
-    auc.log.push(`📉 Sem lances por ${human.profile.name} — foi para o Mercado Direto.`);
   }
 
-  // Advance to next Top-3 lot
-  const nextIdx = auc.activeListingIndex + 1;
-  if (nextIdx >= auc.humanIds.length) {
-    auc.finished = true;
-    auc.log.push('🏁 Leilão Top 3 encerrado! Restante disponível no Mercado Direto.');
-  } else {
-    const nextH = career.worldHumans[auc.humanIds[nextIdx]];
-    const nextList = career.marketListings.find((l) => l.humanId === auc.humanIds[nextIdx]);
-    const startBid = Math.round(((nextList?.basePrice ?? 800) * 0.75) / 50) * 50;
-    auc.activeListingIndex = nextIdx;
-    auc.currentBid = startBid;
-    auc.highestBidderTeamId = null;
-    auc.passedTeamIds = [];
-    auc.playerPassed = false;
-    auc.round = 1;
-    auc.log.push(
-      `🔨 Lote ${nextIdx + 1}/${auc.humanIds.length}: ${nextH.profile.name} (PP ${nextH.pp}, Fama ${nextH.profile.skills.fama}) — lance inicial ₵${startBid}.`
-    );
+  // FAILED AUCTION (Nobody bid before hammer!)
+  auc.lotFinished = true;
+  auc.lotResult = 'failed';
+  auc.lastWinnerName = null;
+  if (human) {
+    if (seller) {
+      auc.log.push(
+        seller.isPlayer
+          ? `📉 LEILÃO FRACASSADO! Nenhuma equipe quis pagar ₵${lot.startingBid} por ${human.profile.name} — ele voltou pro seu elenco (ainda pode vender no Mercado Direto com -30%).`
+          : `📉 LEILÃO FRACASSADO! Ninguém deu lance por ${human.profile.name} — permaneceu na ${seller.code}.`
+      );
+    } else {
+      if (listing) listing.isAuction = false;
+      auc.log.push(
+        `📉 LEILÃO FRACASSADO! Nenhuma equipe teve interesse em ${human.profile.name} por ₵${lot.startingBid} — ele foi disponibilizado no Mercado Direto!`
+      );
+    }
   }
 }
 
-function runAiAuctionResponses(career: CareerState): void {
-  const auc = career.auction;
-  if (!auc || auc.finished) return;
-  const rng = nextRng(career);
-  const human = career.worldHumans[auc.humanIds[auc.activeListingIndex]];
-  if (!human) return;
+/**
+ * Single organic AI bidding tick (called by live 25s auction timer every ~1.35s).
+ * Returns whether an AI placed a bid and whether all rivals have now passed!
+ */
+export function tickAiAuctionBid(
+  career: CareerState
+): { career: CareerState; didBid: boolean; allAiPassed: boolean } {
+  const next = cloneCareer(career);
+  const auc = next.auction;
+  if (!auc || auc.finished || !auc.activeLot || auc.lotFinished) {
+    return { career: next, didBid: false, allAiPassed: true };
+  }
 
-  const rivals = career.teams.filter((t) => !t.isPlayer && !auc.passedTeamIds.includes(t.teamId));
-  let anyBid = false;
+  const rng = nextRng(next);
+  const lot = auc.activeLot;
+  const human = next.worldHumans[lot.humanId];
+  if (!human) return { career: next, didBid: false, allAiPassed: true };
 
+  const rivals = next.teams.filter(
+    (t) =>
+      !t.isPlayer &&
+      t.teamId !== lot.sellerTeamId &&
+      !auc.passedTeamIds.includes(t.teamId) &&
+      t.teamId !== auc.highestBidderTeamId
+  );
+
+  const nextMin = auc.highestBidderTeamId
+    ? auc.currentBid + BALANCE_CONFIG.market.auctionMinIncrement
+    : auc.currentBid;
+
+  let didBid = false;
   for (const rival of rng.shuffle([...rivals])) {
-    if (auc.highestBidderTeamId === rival.teamId) continue;
-    const maxBid = getAiMaxBidForHuman(career, rival, human);
-    const nextMin = auc.highestBidderTeamId ? auc.currentBid + BALANCE_CONFIG.market.auctionMinIncrement : auc.currentBid;
+    const maxBid = getAiMaxBidForHuman(next, rival, human, lot.sellerTeamId);
     if (maxBid >= nextMin) {
       auc.currentBid = nextMin;
       auc.highestBidderTeamId = rival.teamId;
-      auc.log.push(`📢 ${rival.code} (${career.aliens[rival.ownerAlienId]?.name ?? rival.hudName}) deu lance de ₵${nextMin}!`);
-      anyBid = true;
-      break; // One AI response per turn so player can react!
+      auc.round += 1;
+      auc.log.push(
+        `📢 ${rival.code} (${next.aliens[rival.ownerAlienId]?.name ?? rival.hudName}) cobriu para ₵${nextMin}!`
+      );
+      didBid = true;
+      break; // Only 1 AI bids per timer tick so player can read & react!
     } else {
       auc.passedTeamIds.push(rival.teamId);
     }
   }
 
-  auc.round += 1;
-  if (!anyBid && auc.highestBidderTeamId) {
-    // All remaining AI passed -> current highest bidder wins immediately!
-    settleCurrentAuctionLot(career);
+  const remainingActiveRivals = next.teams.filter(
+    (t) =>
+      !t.isPlayer &&
+      t.teamId !== lot.sellerTeamId &&
+      !auc.passedTeamIds.includes(t.teamId) &&
+      t.teamId !== auc.highestBidderTeamId
+  );
+  const allAiPassed = !didBid && remainingActiveRivals.length === 0;
+  return { career: next, didBid, allAiPassed };
+}
+
+export function closeCurrentAuctionLot(career: CareerState): CareerState {
+  const next = cloneCareer(career);
+  settleActiveLotInternal(next);
+  return next;
+}
+
+export function fastForwardCurrentAuctionLot(career: CareerState): CareerState {
+  let next = cloneCareer(career);
+  const auc = next.auction;
+  if (!auc || auc.finished || !auc.activeLot || auc.lotFinished) return next;
+  const player = getPlayerTeam(next);
+  if (auc.activeLot.sellerTeamId !== player.teamId && !auc.playerPassed) {
+    auc.playerPassed = true;
+    auc.log.push('⏭ Você acelerou/passou este lote. Verificando interesse final dos rivais...');
   }
+
+  let guard = 0;
+  while (next.auction && !next.auction.lotFinished && guard < 25) {
+    const res = tickAiAuctionBid(next);
+    next = res.career;
+    if (!res.didBid) break;
+    guard++;
+  }
+  settleActiveLotInternal(next);
+  return next;
+}
+
+export function startPlayerHumanAuction(
+  career: CareerState,
+  humanId: string,
+  askMultiplier: 0.8 | 1.0 | 1.2 = 1.0
+): CareerState {
+  const next = cloneCareer(career);
+  const auc = next.auction;
+  const player = getPlayerTeam(next);
+  if (!auc || auc.finished || auc.stage !== 'player_offer') return next;
+  if (auc.activeLot && !auc.lotFinished) return next;
+  if (auc.playerAuctionedHumanIds.includes(humanId)) return next;
+
+  const human = next.worldHumans[humanId];
+  if (!human || !human.alive || human.currentTeamId !== player.teamId) return next;
+
+  const marketVal = calculateHumanPrice(human);
+  const startBid = Math.max(300, Math.round((marketVal * askMultiplier) / 50) * 50);
+
+  auc.playerAuctionedHumanIds.push(humanId);
+  auc.activeLot = {
+    humanId,
+    sellerTeamId: player.teamId,
+    sellerLabel: `Sua Oferta (${player.code})`,
+    isRareFenomeno: false,
+    startingBid: startBid,
+  };
+  auc.currentBid = startBid;
+  auc.highestBidderTeamId = null;
+  auc.passedTeamIds = [];
+  auc.playerPassed = true; // Player is the seller, cannot bid on own lot
+  auc.lotFinished = false;
+  auc.lotResult = 'pending';
+  auc.lastWinnerName = null;
+  auc.round = 1;
+  auc.log.push(
+    `🏷️ FASE 2 — VOCÊ OFERTOU ${human.profile.name} (PP ${human.pp}) no Leilão com lance inicial ₵${startBid}!`
+  );
+  return next;
+}
+
+export function advanceAuctionStage(career: CareerState): CareerState {
+  let next = cloneCareer(career);
+  const auc = next.auction;
+  if (!auc || auc.finished) return next;
+
+  // If a lot is still open, fast-forward and settle it cleanly first
+  if (auc.activeLot && !auc.lotFinished) {
+    next = fastForwardCurrentAuctionLot(next);
+  }
+  const a = next.auction!;
+
+  if (a.stage === 'rare_rookie') {
+    if (next.phase === 'opening_setup') {
+      a.stage = 'done';
+      a.activeLot = null;
+      a.finished = true;
+      a.log.push('🏁 Leilão de Abertura encerrado! Mercado Direto aberto para montar seu elenco.');
+      return next;
+    }
+    a.stage = 'player_offer';
+    a.activeLot = null;
+    a.lotFinished = false;
+    a.lotResult = 'pending';
+    a.passedTeamIds = [];
+    a.playerPassed = false;
+    a.log.push(
+      '💼 FASE 2 — SUAS OFERTAS: Quer fazer caixa sem perder -30%? Coloque algum humano seu no martelo (ou avance para as ofertas das empresas rivais).'
+    );
+    return next;
+  }
+
+  if (a.stage === 'player_offer') {
+    const queue = buildAiSellerQueue(next);
+    a.stage = 'ai_offers';
+    a.aiOfferQueue = queue;
+    if (queue.length === 0) {
+      a.stage = 'done';
+      a.activeLot = null;
+      a.finished = true;
+      a.log.push('🏁 Nenhuma empresa rival colocou humanos à venda neste ano. Leilão encerrado!');
+      return next;
+    }
+    const first = queue.shift()!;
+    const h = next.worldHumans[first.humanId];
+    a.activeLot = first;
+    a.currentBid = first.startingBid;
+    a.highestBidderTeamId = null;
+    a.passedTeamIds = [];
+    a.playerPassed = false;
+    a.lotFinished = false;
+    a.lotResult = 'pending';
+    a.lastWinnerName = null;
+    a.round = 1;
+    a.log.push(
+      `🏢 FASE 3 — OFERTA RIVAL (${first.sellerLabel}): ${h?.profile.name ?? 'Humano'} (PP ${h?.pp ?? '?'}) no martelo por ₵${first.startingBid}!`
+    );
+    return next;
+  }
+
+  if (a.stage === 'ai_offers') {
+    if (a.aiOfferQueue.length > 0) {
+      const nxtLot = a.aiOfferQueue.shift()!;
+      const h = next.worldHumans[nxtLot.humanId];
+      a.activeLot = nxtLot;
+      a.currentBid = nxtLot.startingBid;
+      a.highestBidderTeamId = null;
+      a.passedTeamIds = [];
+      a.playerPassed = false;
+      a.lotFinished = false;
+      a.lotResult = 'pending';
+      a.lastWinnerName = null;
+      a.round = 1;
+      a.log.push(
+        `🏢 PRÓXIMA OFERTA RIVAL (${nxtLot.sellerLabel}): ${h?.profile.name ?? 'Humano'} (PP ${h?.pp ?? '?'}) — lance inicial ₵${nxtLot.startingBid}!`
+      );
+      return next;
+    }
+    a.stage = 'done';
+    a.activeLot = null;
+    a.finished = true;
+    a.log.push('🏁 Todas as 3 Fases do Leilão foram concluídas! Restante disponível no Mercado Direto.');
+    return next;
+  }
+
+  a.stage = 'done';
+  a.finished = true;
+  return next;
 }
 
 // ============================================================================
@@ -928,7 +1350,8 @@ export function createCareer(options: CreateCareerOptions): CareerState {
     lastPostRaceReport: null,
     lastOffseasonLog: null,
     lastSeasonSummary: null,
-    leagueNews: ['📺 Temporada 1 prestes a começar! O Leilão de Humanos está aberto.'],
+    gameOverReason: null,
+    leagueNews: ['📺 Temporada 1 prestes a começar! O Leilão do Fenômeno Raro está aberto.'],
     nextHumanCounter: 1,
     nextCarCounter: 1,
   };
@@ -945,47 +1368,34 @@ export function getPlayerTeam(career: CareerState): CareerTeamState {
 export function placePlayerAuctionBid(career: CareerState, increment: number): CareerState {
   const next = cloneCareer(career);
   const auc = next.auction;
-  if (!auc || auc.finished || auc.playerPassed) return next;
+  if (!auc || auc.finished || !auc.activeLot || auc.lotFinished || auc.playerPassed) return next;
   const player = getPlayerTeam(next);
+  if (auc.activeLot.sellerTeamId === player.teamId) return next;
+  if (auc.highestBidderTeamId === player.teamId) return next;
   if (getTeamHumans(next, player.teamId, true).length >= getTeamHumanSlotLimit(player)) return next;
+
   const bidAmount = auc.highestBidderTeamId ? auc.currentBid + increment : auc.currentBid;
   if (player.cash < bidAmount) return next;
 
   auc.currentBid = bidAmount;
   auc.highestBidderTeamId = player.teamId;
+  auc.round += 1;
   auc.log.push(`🙋 VOCÊ (${player.code}) deu lance de ₵${bidAmount}!`);
-  runAiAuctionResponses(next);
   return next;
 }
 
 export function passPlayerAuctionLot(career: CareerState): CareerState {
-  const next = cloneCareer(career);
-  const auc = next.auction;
-  if (!auc || auc.finished) return next;
-  auc.playerPassed = true;
-  auc.log.push('⏭ Você desistiu deste lote. Rivais disputam até o martelo...');
-
-  // Resolve remaining AI bidding on this lot
-  let guard = 0;
-  const currentIdx = auc.activeListingIndex;
-  while (!auc.finished && auc.activeListingIndex === currentIdx && guard < 25) {
-    const prevBid = auc.currentBid;
-    const prevHolder = auc.highestBidderTeamId;
-    runAiAuctionResponses(next);
-    if (auc.activeListingIndex === currentIdx && auc.currentBid === prevBid && auc.highestBidderTeamId === prevHolder) {
-      settleCurrentAuctionLot(next);
-      break;
-    }
-    guard++;
-  }
-  return next;
+  return fastForwardCurrentAuctionLot(career);
 }
 
 export function skipEntireAuction(career: CareerState): CareerState {
   let next = cloneCareer(career);
   let guard = 0;
-  while (next.auction && !next.auction.finished && guard < 10) {
-    next = passPlayerAuctionLot(next);
+  while (next.auction && !next.auction.finished && guard < 12) {
+    if (next.auction.activeLot && !next.auction.lotFinished) {
+      next = fastForwardCurrentAuctionLot(next);
+    }
+    next = advanceAuctionStage(next);
     guard++;
   }
   return next;
@@ -1238,6 +1648,61 @@ export function repairOrRebuildCar(career: CareerState, carId: string, desiredTa
     mech.human.mecanica = clamp(mech.human.mecanica + BALANCE_CONFIG.mechanics.xpPerRebuildBonus, 0, 100);
     mech.human.pp = computeHumanPP(mech.human.profile.skills, mech.human.mecanica);
   }
+  return next;
+}
+
+export function getHousingDowngradeCost(housingLevel: number): number {
+  if (housingLevel <= 1) return 0;
+  const curTier = BALANCE_CONFIG.housing.find((h) => h.level === housingLevel);
+  if (!curTier || curTier.upgradeCost <= 0) return 0;
+  return Math.max(100, Math.round((curTier.upgradeCost * BALANCE_CONFIG.downgrade.demolitionFeeRatio) / 50) * 50);
+}
+
+export function downgradeTeamHousing(career: CareerState): CareerState {
+  const next = cloneCareer(career);
+  const player = getPlayerTeam(next);
+  if (player.housingLevel <= 1) return next;
+  const lowerTier = BALANCE_CONFIG.housing.find((h) => h.level === player.housingLevel - 1);
+  if (!lowerTier) return next;
+  const living = getTeamHumans(next, player.teamId, true).length;
+  if (living > lowerTier.humanSlots) return next; // Must fit living roster inside smaller housing!
+  const fee = getHousingDowngradeCost(player.housingLevel);
+  if (player.cash < fee) return next; // Demolition must be paid upfront (no debt demolition!)
+
+  player.cash -= fee;
+  player.housingLevel = lowerTier.level;
+  pushLeagueNews(
+    next,
+    `🧨 T${next.seasonNumber}: ${player.code} demoliu parte do Alojamento para ${lowerTier.name} (taxa ₵${fee}) para cortar custos fixos.`
+  );
+  return next;
+}
+
+export function getFacilityDowngradeCost(key: FacilityKey, currentLevel: number): number {
+  if (currentLevel <= 0) return 0;
+  const spec = BALANCE_CONFIG.facilities[key];
+  const buildCost = (spec.costs as readonly number[])[currentLevel - 1] ?? 0;
+  return Math.max(150, Math.round((buildCost * BALANCE_CONFIG.downgrade.demolitionFeeRatio) / 50) * 50);
+}
+
+export function downgradeTeamFacility(career: CareerState, key: FacilityKey): CareerState {
+  const next = cloneCareer(career);
+  const player = getPlayerTeam(next);
+  if (!player.facilities) {
+    player.facilities = { training: 0, marketing: 0, aesthetics: 0, giftshop: 0 };
+  }
+  const curLvl = player.facilities[key] ?? 0;
+  if (curLvl <= 0) return next;
+  const fee = getFacilityDowngradeCost(key, curLvl);
+  if (player.cash < fee) return next; // Upfront demolition fee!
+
+  const spec = BALANCE_CONFIG.facilities[key];
+  player.cash -= fee;
+  player.facilities[key] = (curLvl - 1) as 0 | 1 | 2 | 3;
+  pushLeagueNews(
+    next,
+    `🧨 T${next.seasonNumber}: ${player.code} reduziu ${spec.name} para Nv ${curLvl - 1} (demolição ₵${fee}) para cortar manutenção.`
+  );
   return next;
 }
 
@@ -1812,8 +2277,39 @@ function ensureAiTeamPreparedForSeason(career: CareerState, team: CareerTeamStat
   // Final roster optimization (now allowing emergency driver_mechanic ONLY if a seat is still genuinely empty!)
   optimizeAiRoster(career, team, true);
 
-  // 7. Smart Rations + Sponsor renewal
-  team.rationLevel = team.cash < 1800 ? 'cheap' : team.cash > 13000 ? 'premium' : 'standard';
+  // 7. Smart Rations (protects roster from 3-season lethal malnutrition unless truly desperate!) + Crisis Downsizing
+  const teamLivingAfterOpt = getTeamHumans(career, team.teamId, true);
+  const maxMalnutrition = teamLivingAfterOpt.reduce((m, h) => Math.max(m, h.malnutritionStage ?? 0), 0);
+  if (team.cash > 13000) {
+    team.rationLevel = 'premium';
+  } else if (team.cash < 1400 && maxMalnutrition < 2) {
+    // Only use cheap rations in crisis — pull back to standard before Stage 2 kills the roster (unless deep in debt)!
+    team.rationLevel = 'cheap';
+  } else if (team.cash < -1000) {
+    team.rationLevel = 'cheap';
+  } else {
+    team.rationLevel = 'standard';
+  }
+
+  // AI Crisis Downsizing: if tight on cash & paying heavy facility upkeep, demolish 1 facility (upfront fee)
+  if (team.cash < 1800) {
+    const facDemoOrder: FacilityKey[] = ['training', 'aesthetics', 'marketing', 'giftshop'];
+    for (const fKey of facDemoOrder) {
+      const curLvl = team.facilities[fKey] ?? 0;
+      if (curLvl <= 0) continue;
+      const fee = getFacilityDowngradeCost(fKey, curLvl);
+      if (team.cash >= fee + 250) {
+        team.cash -= fee;
+        team.facilities[fKey] = (curLvl - 1) as 0 | 1 | 2 | 3;
+        pushLeagueNews(
+          career,
+          `🧨 T${career.seasonNumber}: ${team.code} em crise demoliu ${BALANCE_CONFIG.facilities[fKey].name} para Nv ${curLvl - 1}!`
+        );
+        break;
+      }
+    }
+  }
+
   if (!team.sponsor) {
     const unlocked = getUnlockedSponsors(team.fame);
     if (unlocked.length > 0) {
@@ -1897,9 +2393,10 @@ function handleAiBankruptcyIfNeeded(career: CareerState, team: CareerTeamState, 
   const assignedDrivers = getTeamHumans(career, team.teamId, true).filter(
     (h) => (h.role === 'driver' || h.role === 'driver_mechanic') && h.assignedCarId
   );
-  if (usableCars.length > 0 && assignedDrivers.length > 0) return;
+  const deeplyInDebt = team.cash <= BALANCE_CONFIG.economy.aiBankruptcyDebtLimit;
+  if (usableCars.length > 0 && assignedDrivers.length > 0 && !deeplyInDebt) return;
 
-  // Bankrupt rival -> Oust old owner, appoint 1 of the 10 Backup Aliens!
+  // Bankrupt rival -> Oust old owner (Mafia Debt Collection or Insolvent!), appoint 1 of the 10 Backup Aliens!
   const rng = nextRng(career);
   const availableBackups = BACKUP_ALIENS.filter((b) => !career.usedBackupAlienIds.includes(b.id));
   const newAlien = availableBackups.length > 0 ? rng.pick(availableBackups) : rng.pick(BACKUP_ALIENS);
@@ -1909,11 +2406,12 @@ function handleAiBankruptcyIfNeeded(career: CareerState, team: CareerTeamState, 
   const oldAlienName = career.aliens[team.ownerAlienId]?.name ?? 'Ex-Dono';
   team.ownerAlienId = newAlien.id;
   team.cash = Math.max(team.cash, 0) + BALANCE_CONFIG.ai.bankruptcyNewOwnerCash;
-  team.ownerHistory.push(`T${career.seasonNumber}: ${oldAlienName} faliu; ${newAlien.name} assumiu a franquia!`);
-  logs.push(`💼 FALÊNCIA RIVAL: ${oldAlienName} quebrou na ${team.hudName} (${team.code}) — ${newAlien.name} assumiu o controle!`);
+  const reasonTag = deeplyInDebt ? 'foi levado pelos agiotas por dívida' : 'faliu';
+  team.ownerHistory.push(`T${career.seasonNumber}: ${oldAlienName} ${reasonTag}; ${newAlien.name} assumiu a franquia!`);
+  logs.push(`💼 FALÊNCIA RIVAL: ${oldAlienName} ${reasonTag} na ${team.hudName} (${team.code}) — ${newAlien.name} assumiu o controle!`);
   pushLeagueNews(
     career,
-    `💼 T${career.seasonNumber}: ${oldAlienName} faliu na ${team.code} — novo magnata ${newAlien.name} assumiu!`
+    `💼 T${career.seasonNumber}: ${oldAlienName} ${reasonTag} na ${team.code} — novo magnata ${newAlien.name} assumiu!`
   );
 
   // Emergency garage + rookie so the classic franchise stays alive
@@ -1925,16 +2423,24 @@ function handleAiBankruptcyIfNeeded(career: CareerState, team: CareerTeamState, 
     team.cars[0].hpCapRatio = 1.0;
     team.cars[0].currentHp = team.cars[0].maxHp;
   }
-  const emergency = createWorldHuman(career, rng, { tierBias: 'cheap', teamId: team.teamId });
-  bindHumanToTeam(emergency, team, 'driver', team.cars[0].id);
-  emergency.profile.archetype = team.cars[0].archetype;
-  emergency.history.push(`T${career.seasonNumber}: Contratado na emergência pelo novo dono ${newAlien.name} (${team.code}).`);
+  if (assignedDrivers.length === 0) {
+    const emergency = createWorldHuman(career, rng, { tierBias: 'vagabond', teamId: team.teamId });
+    bindHumanToTeam(emergency, team, 'driver', team.cars[0].id);
+    emergency.profile.archetype = team.cars[0].archetype;
+    emergency.history.push(`T${career.seasonNumber}: Contratado na emergência pelo novo dono ${newAlien.name} (${team.code}).`);
+  }
 }
 
 export function canPlayerStartSeason(career: CareerState): { ok: boolean; reason: string | null } {
   const player = getPlayerTeam(career);
   if (career.auction && !career.auction.finished) {
-    return { ok: false, reason: 'Finalize ou pule o Leilão Top 3 antes de iniciar.' };
+    return { ok: false, reason: 'Finalize ou pule as fases do Leilão antes de iniciar.' };
+  }
+  if (player.cash <= BALANCE_CONFIG.economy.bankruptcyDebtLimit) {
+    return {
+      ok: false,
+      reason: `DÍVIDA CRÍTICA COM A MÁFIA (≤ -₵${Math.abs(BALANCE_CONFIG.economy.bankruptcyDebtLimit).toLocaleString('pt-BR')})! Venda pilotos/carros para ficar acima desse limite ou Don Kragg-404 virá te buscar!`,
+    };
   }
   const usableCars = player.cars.filter((c) => !c.needsRebuild);
   if (usableCars.length === 0) {
@@ -1949,13 +2455,12 @@ export function canPlayerStartSeason(career: CareerState): { ok: boolean; reason
   return { ok: true, reason: null };
 }
 
-export function checkPlayerIrreversibleGameOver(career: CareerState): boolean {
+export function getPlayerIrreversibleGameOverReason(career: CareerState): GameOverReason | null {
   const player = getPlayerTeam(career);
   const living = getTeamHumans(career, player.teamId, true);
   const usableCars = player.cars.filter((c) => !c.needsRebuild);
-  if (living.length > 0 && usableCars.length > 0) return false;
 
-  // Estimate max liquid cash if player sold extra humans/cars
+  // Estimate max liquid cash if player liquidated ALL cars & humans
   const sellableCarsCash = player.cars.reduce(
     (acc, c) => acc + Math.round(BALANCE_CONFIG.cars.basePrices[c.archetype] * BALANCE_CONFIG.cars.carSellMultiplier),
     0
@@ -1963,6 +2468,8 @@ export function checkPlayerIrreversibleGameOver(career: CareerState): boolean {
   const sellableHumansCash = living.reduce((acc, h) => acc + calculateHumanSellPrice(h, player.housingLevel), 0);
   const maxCash = player.cash + sellableCarsCash + sellableHumansCash;
 
+  // 1. Alien Mafia Loan Shark Foreclosure!
+  // If even liquidating surplus assets cannot lift debt above -₵10.000 (while keeping at least 1 car + 1 human)
   const cheapestMarketHuman = Math.min(
     BALANCE_CONFIG.market.minHumanPrice,
     ...career.marketListings.filter((l) => !l.sold).map((l) => l.basePrice)
@@ -1972,10 +2479,41 @@ export function checkPlayerIrreversibleGameOver(career: CareerState): boolean {
     usableCars.length > 0
       ? 0
       : player.cars.length > 0
-        ? Math.min(...player.cars.map((c) => Math.round(BALANCE_CONFIG.cars.basePrices[c.archetype] * BALANCE_CONFIG.cars.rebuildCostRatio)))
+        ? Math.min(
+            ...player.cars.map((c) =>
+              Math.round(BALANCE_CONFIG.cars.basePrices[c.archetype] * BALANCE_CONFIG.cars.rebuildCostRatio)
+            )
+          )
         : BALANCE_CONFIG.cars.basePrices.standard;
 
-  return maxCash < needHumanCost + cheapestCarNeed;
+  if (player.cash <= BALANCE_CONFIG.economy.bankruptcyDebtLimit) {
+    // Check if player could survive above debt limit even selling everything except 1 cheap human + 1 standard car
+    const minKeepAssetValue =
+      (living.length > 0 ? Math.min(...living.map((h) => calculateHumanSellPrice(h, player.housingLevel))) : 0) +
+      (player.cars.length > 0
+        ? Math.min(...player.cars.map((c) => Math.round(BALANCE_CONFIG.cars.basePrices[c.archetype] * BALANCE_CONFIG.cars.carSellMultiplier)))
+        : 0);
+    if (maxCash - minKeepAssetValue <= BALANCE_CONFIG.economy.bankruptcyDebtLimit) {
+      return 'mafia_debt';
+    }
+  }
+
+  if (living.length > 0 && usableCars.length > 0) return null;
+  if (maxCash < needHumanCost + cheapestCarNeed) {
+    return player.cash <= BALANCE_CONFIG.economy.mafiaDangerThreshold ? 'mafia_debt' : 'no_assets';
+  }
+  return null;
+}
+
+export function checkPlayerIrreversibleGameOver(career: CareerState): boolean {
+  return getPlayerIrreversibleGameOverReason(career) !== null;
+}
+
+export function surrenderToMafiaDebt(career: CareerState): CareerState {
+  const next = cloneCareer(career);
+  next.phase = 'game_over';
+  next.gameOverReason = 'mafia_debt';
+  return next;
 }
 
 export function finalizeSetupAndStartSeason(career: CareerState): CareerState {
@@ -1991,11 +2529,13 @@ export function finalizeSetupAndStartSeason(career: CareerState): CareerState {
     Object.assign(next, settled);
   }
 
-  // Check if player is totally bankrupt and cannot field a team
+  // Check if player is totally bankrupt or caught by Mafia Loan Sharks
   const check = canPlayerStartSeason(next);
   if (!check.ok) {
-    if (checkPlayerIrreversibleGameOver(next)) {
+    const goReason = getPlayerIrreversibleGameOverReason(next);
+    if (goReason) {
       next.phase = 'game_over';
+      next.gameOverReason = goReason;
       return next;
     }
     return next;
@@ -2077,6 +2617,25 @@ export function buildCareerRaceConfig(career: CareerState): RaceConfig | null {
       const car = team.cars.find((c) => c.id === h.assignedCarId && !c.needsRebuild);
       if (!car) continue;
 
+      const malPen =
+        h.malnutritionStage >= 3
+          ? BALANCE_CONFIG.malnutrition.stage3SkillPenalty
+          : h.malnutritionStage === 2
+            ? BALANCE_CONFIG.malnutrition.stage2SkillPenalty
+            : h.malnutritionStage === 1
+              ? BALANCE_CONFIG.malnutrition.stage1SkillPenalty
+              : 0;
+      const raceSkills = { ...h.profile.skills };
+      if (malPen > 0) {
+        raceSkills.velocidade = clamp(raceSkills.velocidade - malPen, 3, 100);
+        raceSkills.curvas = clamp(raceSkills.curvas - malPen, 3, 100);
+        raceSkills.precisao = clamp(raceSkills.precisao - malPen, 3, 100);
+        raceSkills.estamina = clamp(raceSkills.estamina - malPen, 3, 100);
+        if (h.malnutritionStage >= 2) {
+          raceSkills.sobrevivencia = clamp(raceSkills.sobrevivencia - malPen, 3, 100);
+        }
+      }
+
       const profile: DriverProfile = {
         ...h.profile,
         teamId: team.teamId,
@@ -2085,7 +2644,7 @@ export function buildCareerRaceConfig(career: CareerState): RaceConfig | null {
         primaryColor: team.primaryColor,
         accentColor: team.accentColor,
         archetype: car.archetype,
-        skills: { ...h.profile.skills },
+        skills: raceSkills,
         perks: [...h.profile.perks],
       };
 
@@ -2491,6 +3050,65 @@ export function applyCareerRaceResult(career: CareerState, raceState: RaceState)
     const livingTeamHumans = getTeamHumans(next, team.teamId, true);
     const mech = getTeamChiefMechanic(next, team.teamId);
     const fac = team.facilities ?? { training: 0, marketing: 0, aesthetics: 0, giftshop: 0 };
+
+    // Progressive 3-Season Cheap Ration Malnutrition Tracker (for EVERY living human in the team!)
+    const malCfg = BALANCE_CONFIG.malnutrition;
+    for (const lh of livingTeamHumans) {
+      const prevStage = lh.malnutritionStage ?? 0;
+      if (team.rationLevel === 'cheap') {
+        lh.cheapRationRaces = (lh.cheapRationRaces ?? 0) + malCfg.cheapRaceGain;
+      } else if (team.rationLevel === 'standard') {
+        lh.cheapRationRaces = Math.max(0, (lh.cheapRationRaces ?? 0) - malCfg.standardRaceRecovery);
+      } else {
+        lh.cheapRationRaces = Math.max(0, (lh.cheapRationRaces ?? 0) - malCfg.premiumRaceRecovery);
+      }
+      const nextStage = computeMalnutritionStage(lh.cheapRationRaces);
+      lh.malnutritionStage = nextStage;
+
+      if (nextStage > prevStage) {
+        if (nextStage === 1) {
+          lh.history.push(`🥫 T${next.seasonNumber} E${raceMeta.raceNumber}: Ficou DESNUTRIDO comendo Ração Industrial (Lixo)!`);
+          if (!lh.profile.temporaryTrait && rng.next() < 0.4) {
+            lh.profile.temporaryTrait = 'Medroso';
+            lh.profile.temporaryTraitRaces = 2;
+          }
+          if (team.isPlayer) {
+            pushLeagueNews(next, `🥫 T${next.seasonNumber}: ${lh.profile.name} (${team.code}) ficou DESNUTRIDO pela Ração Industrial!`);
+          }
+        } else if (nextStage === 2) {
+          lh.history.push(`💀 T${next.seasonNumber} E${raceMeta.raceNumber}: Estado DEBILITADO após 2 temporadas de Ração Industrial!`);
+          if (team.isPlayer) {
+            pushLeagueNews(next, `💀 T${next.seasonNumber}: ${lh.profile.name} (${team.code}) está DEBILITADO por desnutrição severa!`);
+          }
+        } else if (nextStage === 3) {
+          lh.history.push(`⚰️ T${next.seasonNumber} E${raceMeta.raceNumber}: INANIÇÃO CRÍTICA! Risco iminente de ir pra horizontal!`);
+          pushLeagueNews(next, `⚰️ T${next.seasonNumber}: ${lh.profile.name} (${team.code}) entrou em INANIÇÃO CRÍTICA!`);
+        }
+      } else if (nextStage < prevStage && nextStage === 0) {
+        lh.history.push(`🥗 T${next.seasonNumber} E${raceMeta.raceNumber}: Recuperou-se da desnutrição!`);
+      }
+
+      // Stage 3 on cheap rations mid-season -> 35% chance per race to collapse right after the race!
+      if (nextStage >= 3 && team.rationLevel === 'cheap' && rng.next() < malCfg.stage3RaceCollapseChance) {
+        lh.alive = false;
+        lh.status = 'dead';
+        lh.role = null;
+        lh.assignedCarId = null;
+        lh.deathSeason = next.seasonNumber;
+        lh.deathRace = raceMeta.raceNumber;
+        lh.deathCause = 'Foi pra horizontal de inanição (3 temporadas de Ração Industrial)';
+        lh.history.push(`⚰️ T${next.seasonNumber} E${raceMeta.raceNumber}: Foi pra horizontal de inanição por Ração Industrial!`);
+        team.seasonDriversLost += 1;
+        team.allTimeDriversLost += 1;
+        if (team.isPlayer) {
+          fallenPlayerHumanIds.push(lh.id);
+        }
+        pushLeagueNews(
+          next,
+          `⚰️ T${next.seasonNumber} E${raceMeta.raceNumber}: ${lh.profile.name} (${team.code}) caiu duro na garagem de inanição (Ração Lixo)!`
+        );
+      }
+    }
 
     // Mechanic auto-XP: ALL dedicated mechanics evolve! Dual-role gets +1.
     if (participated) {
@@ -3085,9 +3703,13 @@ export function enterOffseason(career: CareerState): CareerState {
     }
   }
 
-  // 2. Aging (+1 year for EVERY living human!) & Natural Old-Age Mortality (80..110)
+  // 2. Aging (+1 year for EVERY living human!), Natural Old-Age Mortality (80..110) & Year-End Malnutrition Check!
   const oldAgeDeaths: string[] = [];
-  let deathsThisYear = awards.deaths;
+  const malnutritionDeaths: string[] = [];
+  let deathsThisYear = Object.values(next.worldHumans).filter(
+    (h) => !h.alive && h.deathSeason === next.seasonNumber
+  ).length;
+  const malCfg = BALANCE_CONFIG.malnutrition;
 
   for (const human of Object.values(next.worldHumans)) {
     if (!human.alive) continue;
@@ -3096,6 +3718,56 @@ export function enterOffseason(career: CareerState): CareerState {
       human.profile.seasonsSurvived += 1;
       if (human.profile.seasonsSurvived >= 3 && human.profile.trait !== 'Veterano') {
         human.history.push(`★ T${next.seasonNumber}: Sobreviveu a ${human.profile.seasonsSurvived} temporadas — ganhou status de Veterano!`);
+      }
+    }
+
+    // Progressive Year-End Malnutrition Consequences (1T bad status, 2T debilitated + 15% death, 3T 85% lethal!)
+    const mStage = human.malnutritionStage ?? 0;
+    if (mStage === 1) {
+      human.profile.skills.estamina = clamp(human.profile.skills.estamina - 1, 4, 100);
+      human.pp = computeHumanPP(human.profile.skills, human.mecanica);
+    } else if (mStage === 2) {
+      human.profile.skills.estamina = clamp(human.profile.skills.estamina - 2, 4, 100);
+      human.pp = computeHumanPP(human.profile.skills, human.mecanica);
+      if (rng.next() < malCfg.stage2YearEndDeathChance) {
+        human.alive = false;
+        human.status = 'dead';
+        human.role = null;
+        human.assignedCarId = null;
+        human.deathSeason = next.seasonNumber;
+        human.deathRace = null;
+        human.deathCause = 'Colapso orgânico após 2 temporadas de Ração Industrial (Lixo)';
+        human.history.push(`💀 T${next.seasonNumber}: Morreu de desnutrição severa (2 temporadas de Ração Lixo)!`);
+        malnutritionDeaths.push(`${human.profile.name} (${human.profile.teamCode} • 2T Lixo)`);
+        const tRef = next.teams.find((t) => t.teamId === human.currentTeamId);
+        if (tRef) {
+          tRef.seasonDriversLost += 1;
+          tRef.allTimeDriversLost += 1;
+        }
+        deathsThisYear += 1;
+        continue;
+      }
+    } else if (mStage >= 3) {
+      if (rng.next() < malCfg.stage3YearEndDeathChance) {
+        human.alive = false;
+        human.status = 'dead';
+        human.role = null;
+        human.assignedCarId = null;
+        human.deathSeason = next.seasonNumber;
+        human.deathRace = null;
+        human.deathCause = 'Foi pra horizontal de inanição após 3 temporadas de Ração Industrial (Lixo)';
+        human.history.push(`⚰️ T${next.seasonNumber}: Foi pra horizontal de inanição após 3 temporadas à base de Ração Lixo!`);
+        malnutritionDeaths.push(`${human.profile.name} (${human.profile.teamCode} • 3T Inanição)`);
+        const tRef = next.teams.find((t) => t.teamId === human.currentTeamId);
+        if (tRef) {
+          tRef.seasonDriversLost += 1;
+          tRef.allTimeDriversLost += 1;
+        }
+        deathsThisYear += 1;
+        continue;
+      } else {
+        human.profile.skills.estamina = clamp(human.profile.skills.estamina - 4, 3, 100);
+        human.pp = computeHumanPP(human.profile.skills, human.mecanica);
       }
     }
 
@@ -3263,11 +3935,11 @@ export function enterOffseason(career: CareerState): CareerState {
     next.pendingBet = null;
   }
 
-  // 4. Advance season counter & open fresh scarce Offseason Market (strictly deaths + 2!)
+  // 4. Advance season counter & open fresh exact-death Offseason Market (deaths -> exact same count, min 4; 1 Rare + Vagabonds!)
   const endedSeason = next.seasonNumber;
   next.seasonNumber += 1;
-  const newRookiesCount = Math.max(3, deathsThisYear + BALANCE_CONFIG.market.extraHumansBuffer);
-  openMarketAndAuction(next, newRookiesCount);
+  const cropInfo = openMarketAndAuction(next, deathsThisYear);
+  const newRookiesCount = cropInfo.totalSpawned;
 
   // Phase 3C — Detect distressed/bankrupt rival franchise and send it to Buyout Auction!
   const offseasonBankruptcies: string[] = [];
@@ -3279,6 +3951,7 @@ export function enterOffseason(career: CareerState): CareerState {
     const livingCount = getTeamHumans(next, t.teamId, true).length;
     const readyCars = t.cars.filter((c) => !c.needsRebuild).length;
     return (
+      t.cash <= BALANCE_CONFIG.economy.aiBankruptcyDebtLimit ||
       t.cash < 700 ||
       (livingCount === 0 && t.cash < BALANCE_CONFIG.market.minHumanPrice + 700) ||
       (readyCars === 0 && t.cash < BALANCE_CONFIG.cars.basePrices.standard + 700)
@@ -3309,14 +3982,19 @@ export function enterOffseason(career: CareerState): CareerState {
 
   pushLeagueNews(
     next,
-    `🏆 Fim da T${endedSeason}: Campeão ${awards.championshipChampion?.profile.name ?? 'Nenhum'} • Equipe ${awards.teamChampion?.code ?? '-'} • ${newRookiesCount} novos humanos no mercado.`
+    `🏆 Fim da T${endedSeason}: Campeão ${awards.championshipChampion?.profile.name ?? 'Nenhum'} • Equipe ${awards.teamChampion?.code ?? '-'} • ${deathsThisYear} morte(s) → ${newRookiesCount} novos humanos (Raro: ${cropInfo.rareHuman?.profile.name ?? '-'} PP ${cropInfo.rareHuman?.pp ?? '-'}).`
   );
 
   next.lastOffseasonLog = {
     seasonEnded: endedSeason,
     oldAgeDeaths,
+    malnutritionDeaths,
     bankruptcies: offseasonBankruptcies,
     newRookiesCount,
+    deathsTotal: deathsThisYear,
+    avgActiveGridPP: cropInfo.avgActiveGridPP,
+    rareHumanName: cropInfo.rareHuman?.profile.name ?? null,
+    rareHumanPP: cropInfo.rareHuman?.pp ?? null,
     championName: awards.championshipChampion?.profile.name ?? null,
     teamChampionName: awards.teamChampion?.hudName ?? null,
   };
@@ -3325,12 +4003,20 @@ export function enterOffseason(career: CareerState): CareerState {
   const withAiTitles = autoAssignCareerTitles(next, true);
   Object.assign(next, withAiTitles);
 
-  // 5. Check irreversible Player Game Over
-  if (checkPlayerIrreversibleGameOver(next)) {
+  // 5. Enter Cinematic Season Transition (Time-Passage Screen) before Opening Offseason Window!
+  next.phase = 'season_transition';
+  return next;
+}
+
+export function advanceFromSeasonTransition(career: CareerState): CareerState {
+  const next = cloneCareer(career);
+  if (next.phase !== 'season_transition') return next;
+  const goReason = getPlayerIrreversibleGameOverReason(next);
+  if (goReason) {
     next.phase = 'game_over';
+    next.gameOverReason = goReason;
   } else {
     next.phase = 'offseason';
   }
-
   return next;
 }

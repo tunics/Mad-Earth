@@ -444,6 +444,19 @@ export const NPC_ALIENS = {
       'Quer marcas milionárias tipo Deforeston, FaceStonks ou Opaque AI? Sobe a Fama da equipe!',
     ],
   },
+  mafiaBoss: {
+    id: 'npc_mafia_boss',
+    name: 'Don Kragg-404',
+    title: 'Chefão do Sindicato Agiota Galáctico',
+    portraitSeed: 9066,
+    skinColor: '#4c1d95',
+    accentColor: '#ef4444',
+    lines: [
+      'Bela garagem, patrão. Seria uma pena se meus capangas precisassem "visitar" você por causa dessa dívida...',
+      'Juros compostos intergalácticos não perdoam! Chegou em -₵10.000, a Família Zorgone passa pra te buscar pessoalmente.',
+      'Acabou o prazo, caloteiro! Bota o casaco espacial que vamos dar um passeio só de ida até o Cinturão de Sucata.',
+    ],
+  },
 };
 
 export function buildInitialAliensMap(): Record<string, AlienExecutive> {

@@ -74,6 +74,88 @@ function migrateCareerSave(parsed: CareerState): CareerState {
   if (parsed.lastSeasonSummary === undefined) {
     parsed.lastSeasonSummary = null;
   }
+  if (parsed.gameOverReason === undefined) {
+    parsed.gameOverReason = null;
+  }
+  if (parsed.lastOffseasonLog) {
+    if (!Array.isArray(parsed.lastOffseasonLog.malnutritionDeaths)) {
+      parsed.lastOffseasonLog.malnutritionDeaths = [];
+    }
+    if (typeof parsed.lastOffseasonLog.deathsTotal !== 'number') {
+      parsed.lastOffseasonLog.deathsTotal = parsed.lastOffseasonLog.newRookiesCount ?? 0;
+    }
+    if (typeof parsed.lastOffseasonLog.avgActiveGridPP !== 'number') {
+      parsed.lastOffseasonLog.avgActiveGridPP = 28;
+    }
+    if (parsed.lastOffseasonLog.rareHumanName === undefined) {
+      parsed.lastOffseasonLog.rareHumanName = null;
+    }
+    if (parsed.lastOffseasonLog.rareHumanPP === undefined) {
+      parsed.lastOffseasonLog.rareHumanPP = null;
+    }
+  }
+  // Migrate legacy Top-3 AuctionState to new 3-Phase AuctionState cleanly!
+  if (parsed.auction && !('stage' in parsed.auction)) {
+    const legacy = parsed.auction as unknown as {
+      finished?: boolean;
+      humanIds?: string[];
+      activeListingIndex?: number;
+      currentBid?: number;
+      highestBidderTeamId?: string | null;
+      passedTeamIds?: string[];
+      playerPassed?: boolean;
+      log?: string[];
+    };
+    const firstId = legacy.humanIds?.[legacy.activeListingIndex ?? 0];
+    const h = firstId ? parsed.worldHumans[firstId] : null;
+    if (legacy.finished || !firstId || !h) {
+      parsed.auction = {
+        stage: 'done',
+        activeLot: null,
+        aiOfferQueue: [],
+        playerAuctionedHumanIds: [],
+        currentBid: 0,
+        highestBidderTeamId: null,
+        passedTeamIds: [],
+        playerPassed: false,
+        lotFinished: true,
+        lotResult: 'failed',
+        lastWinnerName: null,
+        round: 1,
+        log: legacy.log ?? [],
+        finished: true,
+      };
+    } else {
+      parsed.auction = {
+        stage: 'rare_rookie',
+        activeLot: {
+          humanId: firstId,
+          sellerTeamId: null,
+          sellerLabel: 'Safra Galáctica (Fenômeno Raro)',
+          isRareFenomeno: true,
+          startingBid: legacy.currentBid ?? 800,
+        },
+        aiOfferQueue: [],
+        playerAuctionedHumanIds: [],
+        currentBid: legacy.currentBid ?? 800,
+        highestBidderTeamId: legacy.highestBidderTeamId ?? null,
+        passedTeamIds: legacy.passedTeamIds ?? [],
+        playerPassed: legacy.playerPassed ?? false,
+        lotFinished: false,
+        lotResult: 'pending',
+        lastWinnerName: null,
+        round: 1,
+        log: legacy.log ?? [],
+        finished: false,
+      };
+      // Unmark other legacy auction listings so they appear in direct market
+      for (const l of parsed.marketListings) {
+        if (l.isAuction && l.humanId !== firstId) {
+          l.isAuction = false;
+        }
+      }
+    }
+  }
   for (const t of parsed.teams) {
     if (!t.facilities) {
       t.facilities = { training: 0, marketing: 0, aesthetics: 0, giftshop: 0 };
@@ -85,6 +167,12 @@ function migrateCareerSave(parsed: CareerState): CareerState {
     }
     if (h.bestPosition === undefined) {
       h.bestPosition = h.wins > 0 ? 1 : h.podiums > 0 ? 3 : null;
+    }
+    if (typeof h.cheapRationRaces !== 'number') {
+      h.cheapRationRaces = 0;
+    }
+    if (h.malnutritionStage === undefined) {
+      h.malnutritionStage = 0;
     }
   }
   return parsed;

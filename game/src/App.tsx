@@ -38,6 +38,8 @@ import {
   type SeasonState,
 } from './sim/seasonEngine';
 import {
+  advanceAuctionStage,
+  advanceFromSeasonTransition,
   allocateHumanXp,
   applyCareerRaceResult,
   assignCareerEarnedTitle,
@@ -49,12 +51,15 @@ import {
   buyMarketHuman,
   cancelSponsor,
   clearCareerBet,
+  closeCurrentAuctionLot,
   computeBetOddsForGrid,
   createCareer,
+  downgradeTeamFacility,
+  downgradeTeamHousing,
+  fastForwardCurrentAuctionLot,
   finalizeSetupAndStartSeason,
   getPlayerTeam,
   passFranchiseAuction,
-  passPlayerAuctionLot,
   placeCareerBet,
   placeFranchiseAuctionBid,
   placePlayerAuctionBid,
@@ -67,6 +72,9 @@ import {
   signSponsor,
   simulateNextCareerRaceHeadless,
   skipEntireAuction,
+  startPlayerHumanAuction,
+  surrenderToMafiaDebt,
+  tickAiAuctionBid,
   unlockSecondCarSlot,
   upgradeTeamFacility,
   upgradeTeamHousing,
@@ -103,14 +111,27 @@ export const App: React.FC = () => {
   // Top-level Phase 3 navigation: Title Screen <-> Career Manager <-> Sandbox/Lab <-> Live 3D Race
   const [screenMode, setScreenMode] = useState<'title' | 'career' | 'sandbox'>('title');
   const [career, setCareer] = useState<CareerState | null>(() => loadCareerFromLocalStorage());
+  const careerRef = useRef<CareerState | null>(career);
+  careerRef.current = career;
 
   const updateCareer = useCallback((updater: (prev: CareerState) => CareerState) => {
     setCareer((prev) => {
       if (!prev) return prev;
       const next = updater(prev);
+      careerRef.current = next;
       saveCareerToLocalStorage(next);
       return next;
     });
+  }, []);
+
+  const handleTickAiAuction = useCallback((): { didBid: boolean; allAiPassed: boolean } => {
+    const cur = careerRef.current;
+    if (!cur) return { didBid: false, allAiPassed: true };
+    const res = tickAiAuctionBid(cur);
+    careerRef.current = res.career;
+    saveCareerToLocalStorage(res.career);
+    setCareer(res.career);
+    return { didBid: res.didBid, allAiPassed: res.allAiPassed };
   }, []);
 
   // Phase 2 Sandbox Season state
@@ -252,7 +273,12 @@ export const App: React.FC = () => {
   const handleSimulateCareerRestOfSeason = async () => {
     if (!career || simulatingLabel) return;
     let current = career;
-    while (!current.seasonCompleted && current.phase !== 'offseason' && current.phase !== 'game_over') {
+    while (
+      !current.seasonCompleted &&
+      current.phase !== 'season_transition' &&
+      current.phase !== 'offseason' &&
+      current.phase !== 'game_over'
+    ) {
       const raceMeta = current.races[current.currentRaceIndex];
       if (!raceMeta) break;
       setSimulatingLabel(`Simulando T${current.seasonNumber} E${raceMeta.raceNumber}/8 — ${raceMeta.trackName}...`);
@@ -504,7 +530,11 @@ export const App: React.FC = () => {
           onSimulateStage={handleSimulateCareerStage}
           onSimulateRestOfSeason={handleSimulateCareerRestOfSeason}
           onBid={(inc) => updateCareer((prev) => placePlayerAuctionBid(prev, inc))}
-          onPassLot={() => updateCareer((prev) => passPlayerAuctionLot(prev))}
+          onTickAiAuction={handleTickAiAuction}
+          onCloseAuctionLot={() => updateCareer((prev) => closeCurrentAuctionLot(prev))}
+          onFastForwardAuctionLot={() => updateCareer((prev) => fastForwardCurrentAuctionLot(prev))}
+          onStartPlayerAuction={(hId, mult) => updateCareer((prev) => startPlayerHumanAuction(prev, hId, mult))}
+          onAdvanceAuctionStage={() => updateCareer((prev) => advanceAuctionStage(prev))}
           onSkipAuction={() => updateCareer((prev) => skipEntireAuction(prev))}
           onBuyHuman={(id) => updateCareer((prev) => buyMarketHuman(prev, id))}
           onSellHuman={(id) => updateCareer((prev) => sellTeamHuman(prev, id))}
@@ -515,7 +545,9 @@ export const App: React.FC = () => {
           onRepairCar={(carId, targetHp) => updateCareer((prev) => repairOrRebuildCar(prev, carId, targetHp))}
           onAssignRole={(hId, role, carId) => updateCareer((prev) => assignHumanRole(prev, hId, role, carId))}
           onUpgradeHousing={() => updateCareer((prev) => upgradeTeamHousing(prev))}
+          onDowngradeHousing={() => updateCareer((prev) => downgradeTeamHousing(prev))}
           onUpgradeFacility={(fKey) => updateCareer((prev) => upgradeTeamFacility(prev, fKey))}
+          onDowngradeFacility={(fKey) => updateCareer((prev) => downgradeTeamFacility(prev, fKey))}
           onSetRation={(lvl) => updateCareer((prev) => setTeamRationLevel(prev, lvl))}
           onBuyConsumable={(hId, cid) => updateCareer((prev) => buyHumanConsumable(prev, hId, cid))}
           onSignSponsor={(bId) => updateCareer((prev) => signSponsor(prev, bId))}
@@ -525,6 +557,8 @@ export const App: React.FC = () => {
           onClearBet={() => updateCareer((prev) => clearCareerBet(prev))}
           onBidFranchise={() => updateCareer((prev) => placeFranchiseAuctionBid(prev))}
           onPassFranchise={() => updateCareer((prev) => passFranchiseAuction(prev))}
+          onAdvanceSeasonTransition={() => updateCareer((prev) => advanceFromSeasonTransition(prev))}
+          onSurrenderMafia={() => updateCareer((prev) => surrenderToMafiaDebt(prev))}
           onFinalizeSeasonStart={() => updateCareer((prev) => finalizeSetupAndStartSeason(prev))}
           onAllocateXp={(hId, sk) => updateCareer((prev) => allocateHumanXp(prev, hId, sk))}
           onPickTitle={(hId, title) => updateCareer((prev) => assignCareerEarnedTitle(prev, hId, title))}

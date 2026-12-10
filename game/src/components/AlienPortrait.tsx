@@ -5,6 +5,7 @@ interface AlienPortraitProps {
   skinColor?: string;
   accentColor?: string;
   mood?: 'normal' | 'mocking' | 'furious' | 'smug';
+  mafiaHat?: boolean;
   size?: number;
   className?: string;
 }
@@ -20,6 +21,7 @@ export const AlienPortrait: React.FC<AlienPortraitProps> = ({
   skinColor = '#4ade80',
   accentColor = '#facc15',
   mood = 'normal',
+  mafiaHat = false,
   size = 64,
   className = '',
 }) => {
@@ -79,9 +81,24 @@ export const AlienPortrait: React.FC<AlienPortraitProps> = ({
         <ellipse cx="50" cy="46" rx="23" ry="30" fill={skinColor} stroke="#090a0f" strokeWidth="2" />
       )}
 
-      {/* Crown for extraKind 1 */}
-      {extraKind === 1 && (
+      {/* Crown for extraKind 1 (hidden when wearing Mafia Fedora) */}
+      {extraKind === 1 && !mafiaHat && (
         <polygon points="34,22 38,10 45,18 50,8 55,18 62,10 66,22" fill={accentColor} stroke="#090a0f" strokeWidth="1.5" />
+      )}
+
+      {/* Alien Mafia Loan Shark Fedora + Pinstripe + Glowing Red Cigar */}
+      {mafiaHat && (
+        <g>
+          {/* Fedora Crown & Brim */}
+          <ellipse cx="50" cy="24" rx="34" ry="6" fill="#0f0f14" stroke="#ef4444" strokeWidth="1.5" />
+          <path d="M26,23 L32,6 Q50,2 68,6 L74,23 Z" fill="#18181f" stroke="#090a0f" strokeWidth="1.5" />
+          <rect x="29" y="18" width="42" height="4.5" fill="#dc2626" />
+          {/* Pinstripes on suit */}
+          <line x1="25" y1="78" x2="22" y2="98" stroke="#52525b" strokeWidth="1" />
+          <line x1="33" y1="76" x2="31" y2="98" stroke="#52525b" strokeWidth="1" />
+          <line x1="67" y1="76" x2="69" y2="98" stroke="#52525b" strokeWidth="1" />
+          <line x1="75" y1="78" x2="78" y2="98" stroke="#52525b" strokeWidth="1" />
+        </g>
       )}
 
       {/* Eyes */}
@@ -132,6 +149,16 @@ export const AlienPortrait: React.FC<AlienPortraitProps> = ({
         <path d="M36,59 Q50,72 65,57 Q50,64 36,59 Z" fill="#090a0f" stroke="#f8fafc" strokeWidth="1.2" />
       ) : (
         <path d="M39,62 Q50,67 61,61" fill="none" stroke="#090a0f" strokeWidth="2.8" strokeLinecap="round" />
+      )}
+
+      {/* Glowing Mafia Cigar */}
+      {mafiaHat && (
+        <g>
+          <line x1="58" y1="63" x2="82" y2="68" stroke="#78350f" strokeWidth="4" strokeLinecap="round" />
+          <circle cx="83" cy="68" r="2.6" fill="#ef4444" />
+          <circle cx="84" cy="68" r="1.2" fill="#fde047" />
+          <path d="M84,63 Q89,55 84,48 Q91,42 86,35" fill="none" stroke="#a1a1aa" strokeWidth="1.4" opacity="0.65" />
+        </g>
       )}
     </svg>
   );
