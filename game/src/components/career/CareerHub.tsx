@@ -24,9 +24,16 @@ import {
   Wrench,
   Zap,
 } from 'lucide-react';
-import { BALANCE_CONFIG, type ConsumableSpec, type RationLevelId, type UpgradeKey } from '../../sim/balanceConfig';
+import {
+  BALANCE_CONFIG,
+  type ConsumableSpec,
+  type FacilityKey,
+  type RationLevelId,
+  type UpgradeKey,
+} from '../../sim/balanceConfig';
 import { SPONSOR_BRANDS, getSponsorBrandById, getSponsorClauseById } from '../../sim/sponsors';
 import {
+  computeBetOddsForGrid,
   getCarRepairCost,
   getMechanicTier,
   getPlayerTeam,
@@ -63,11 +70,16 @@ interface CareerHubProps {
   onRepairCar: (carId: string, targetHp?: number) => void;
   onAssignRole: (humanId: string, role: HumanRole, carId: string | null) => void;
   onUpgradeHousing: () => void;
+  onUpgradeFacility: (key: FacilityKey) => void;
   onSetRation: (level: RationLevelId) => void;
   onBuyConsumable: (humanId: string, cid: ConsumableSpec['id']) => void;
   onSignSponsor: (brandId: string) => void;
   onCancelSponsor: () => void;
   onSelectClause: (clauseId: string) => void;
+  onPlaceBet: (racerId: string, betKind: 'win' | 'podium', stake: number) => void;
+  onClearBet: () => void;
+  onBidFranchise: () => void;
+  onPassFranchise: () => void;
   onFinalizeSeasonStart: () => void;
   onAllocateXp: (humanId: string, skill: TrainableSkillKey) => void;
   onPickTitle: (humanId: string, title: string) => void;
@@ -102,6 +114,9 @@ export const CareerHub: React.FC<CareerHubProps> = (props) => {
   const [repairSliders, setRepairSliders] = useState<Record<string, number>>({});
   const [damageWarnPending, setDamageWarnPending] = useState<'live' | 'sim' | null>(null);
   const [dontShowDamageWarnAgain, setDontShowDamageWarnAgain] = useState<boolean>(false);
+  const [betRacerId, setBetRacerId] = useState<string>('');
+  const [betKind, setBetKind] = useState<'win' | 'podium'>('podium');
+  const [betStake, setBetStake] = useState<number>(250);
   const [musicOn, setMusicOn] = useState<boolean>(musicEngine.isPlaying());
   const [trackId, setTrackId] = useState<MusicTrackId>(musicEngine.getTrackId());
 
@@ -360,6 +375,8 @@ export const CareerHub: React.FC<CareerHubProps> = (props) => {
             onAssignRole={props.onAssignRole}
             onSignSponsor={props.onSignSponsor}
             onCancelSponsor={props.onCancelSponsor}
+            onBidFranchise={props.onBidFranchise}
+            onPassFranchise={props.onPassFranchise}
             onFinalizeSeasonStart={props.onFinalizeSeasonStart}
           />
         )}
@@ -566,6 +583,115 @@ export const CareerHub: React.FC<CareerHubProps> = (props) => {
               </div>
             )}
 
+            {/* Phase 3C — Lap-1 Galactic Betting Strip */}
+            {(() => {
+              const gridOdds = computeBetOddsForGrid(career);
+              const selectedOdd =
+                gridOdds.find((o) => o.racerId === betRacerId) ?? gridOdds[0] ?? null;
+              const activeOddVal = selectedOdd
+                ? betKind === 'win'
+                  ? selectedOdd.winOdds
+                  : selectedOdd.podiumOdds
+                : 2.0;
+
+              return (
+                <div className="p-3.5 rounded-xl bg-[#110e19] border border-amber-500/40 space-y-2.5 text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="text-[11px] font-black uppercase text-amber-300">
+                      🎲 BANCA DE APOSTAS GALÁCTICAS (PRÉ-CORRIDA OU AO VIVO NA VOLTA 1!)
+                    </div>
+                    <span className="text-[10px] text-zinc-400">
+                      Aposte em qualquer humano do grid antes das armas liberarem na Volta 2.
+                    </span>
+                  </div>
+
+                  {career.pendingBet ? (
+                    <div className="p-2.5 rounded-lg bg-emerald-950/40 border border-emerald-500/50 flex flex-wrap items-center justify-between gap-2">
+                      <div className="text-emerald-200">
+                        ✅ Aposta confirmada: <strong>{career.pendingBet.racerName}</strong> ({career.pendingBet.teamCode}) —{' '}
+                        <strong>{career.pendingBet.betKind === 'win' ? 'Vitória (1º)' : 'Pódio (Top 3)'}</strong> • Odd{' '}
+                        <strong className="text-yellow-300">{career.pendingBet.odds}x</strong> • Valor{' '}
+                        <strong>₵{career.pendingBet.stake}</strong> → Retorno potencial{' '}
+                        <strong className="text-emerald-300">
+                          ₵{Math.round(career.pendingBet.stake * career.pendingBet.odds).toLocaleString('pt-BR')}
+                        </strong>
+                      </div>
+                      <button
+                        onClick={() => {
+                          musicEngine.playMenuBlip();
+                          props.onClearBet();
+                        }}
+                        className="px-2.5 py-1 rounded bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-300 text-[10px] font-bold cursor-pointer"
+                      >
+                        Cancelar (Reembolso)
+                      </button>
+                    </div>
+                  ) : gridOdds.length > 0 ? (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <select
+                        value={selectedOdd?.racerId ?? ''}
+                        onChange={(e) => setBetRacerId(e.target.value)}
+                        className="px-2.5 py-1.5 rounded bg-zinc-950 border border-zinc-700 text-white text-xs cursor-pointer"
+                      >
+                        {gridOdds.map((o) => (
+                          <option key={o.racerId} value={o.racerId}>
+                            {o.racerName} ({o.teamCode}) • PP {o.pp} • Vit {o.winOdds}x / Pódio {o.podiumOdds}x
+                          </option>
+                        ))}
+                      </select>
+
+                      <div className="flex rounded overflow-hidden border border-zinc-700">
+                        <button
+                          onClick={() => setBetKind('podium')}
+                          className={`px-2.5 py-1.5 text-[11px] font-bold cursor-pointer ${
+                            betKind === 'podium' ? 'bg-amber-500 text-black' : 'bg-zinc-900 text-zinc-400'
+                          }`}
+                        >
+                          Pódio ({selectedOdd?.podiumOdds}x)
+                        </button>
+                        <button
+                          onClick={() => setBetKind('win')}
+                          className={`px-2.5 py-1.5 text-[11px] font-bold cursor-pointer ${
+                            betKind === 'win' ? 'bg-amber-500 text-black' : 'bg-zinc-900 text-zinc-400'
+                          }`}
+                        >
+                          Vitória ({selectedOdd?.winOdds}x)
+                        </button>
+                      </div>
+
+                      <div className="flex gap-1">
+                        {BALANCE_CONFIG.betting.stakeOptions.map((st) => (
+                          <button
+                            key={st}
+                            onClick={() => setBetStake(st)}
+                            className={`px-2 py-1.5 rounded border text-[10px] font-bold cursor-pointer ${
+                              betStake === st
+                                ? 'bg-cyan-500/25 border-cyan-400 text-cyan-200'
+                                : 'bg-zinc-950 border-zinc-800 text-zinc-400'
+                            }`}
+                          >
+                            ₵{st}
+                          </button>
+                        ))}
+                      </div>
+
+                      <button
+                        onClick={() => {
+                          if (!selectedOdd) return;
+                          musicEngine.playCashRegister();
+                          props.onPlaceBet(selectedOdd.racerId, betKind, betStake);
+                        }}
+                        disabled={!selectedOdd || player.cash < betStake}
+                        className="px-3.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 disabled:bg-zinc-800 disabled:text-zinc-500 text-black font-black uppercase text-[11px] cursor-pointer"
+                      >
+                        Apostar ₵{betStake} → ₵{Math.round(betStake * activeOddVal)}
+                      </button>
+                    </div>
+                  ) : null}
+                </div>
+              );
+            })()}
+
             {/* Collapsible Points & Fame Formula Explainer (#9) */}
             {showRulesHelp && (
               <div className="p-4 rounded-xl bg-cyan-950/25 border border-cyan-500/45 text-[11px] text-zinc-200 space-y-1.5">
@@ -579,10 +705,10 @@ export const CareerHub: React.FC<CareerHubProps> = (props) => {
                   • <strong>Fama do Piloto:</strong> sobe organicamente com <code>floor(Audiência / 240) + Kills×2 + (Vitória ? 3 : 0)</code>.
                 </div>
                 <div>
-                  • <strong>Fama da Equipe:</strong> sobe com <code>floor(AudiênciaEquipe / 650) + Kills + (Vitória ? 3 : 0)</code> (cai 2 por pós-temporada). Desbloqueia patrocinadores de Tier 2 (Fama 35+) e Tier 3 (Fama 70+).
+                  • <strong>Fama da Equipe:</strong> sobe com <code>floor(AudiênciaEquipe / {BALANCE_CONFIG.economy.teamFameGainFromAudienceDivisor}) + Kills×{BALANCE_CONFIG.economy.teamFameGainPerKill} + (Vitória ? {BALANCE_CONFIG.economy.teamFameGainPerWin} : 0)</code> (cai {BALANCE_CONFIG.economy.teamFameDecayOffseason} por pós-temporada; turbinada por Publicidade &amp; Marketing!).
                 </div>
                 <div>
-                  • <strong>Cota de TV (₵):</strong> <code>₵260 + FamaEquipe × ₵24 + Audiência × ₵0,42</code>.
+                  • <strong>Cota de TV (₵):</strong> <code>₵{BALANCE_CONFIG.economy.tvQuotaBase} + FamaEquipe × ₵{BALANCE_CONFIG.economy.tvQuotaPerTeamFame} + Audiência × ₵{BALANCE_CONFIG.economy.tvQuotaPerAudienceM.toFixed(2)}</code>.
                 </div>
               </div>
             )}
@@ -1152,6 +1278,61 @@ export const CareerHub: React.FC<CareerHubProps> = (props) => {
                 </div>
               </div>
             </div>
+
+            {/* Phase 3C — Extra HQ Facilities (Training, Marketing, Aesthetics, Gift Shop) */}
+            <div className="p-4 rounded-xl bg-[#0d0f17] border border-purple-500/40 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="text-sm font-black text-white uppercase flex items-center gap-2">
+                  🏗️ ESTRUTURAS EXTRAS DA SEDE (IMPÉRIO GALÁCTICO)
+                </div>
+                <span className="text-[10px] text-zinc-400">
+                  Evolução permanente da franquia (Nv 0 → 3) • aumenta receita, Fama e treino dos Reservas!
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+                {(['training', 'marketing', 'aesthetics', 'giftshop'] as FacilityKey[]).map((fKey) => {
+                  const spec = BALANCE_CONFIG.facilities[fKey];
+                  const curLvl = player.facilities?.[fKey] ?? 0;
+                  const maxed = curLvl >= 3;
+                  const nextCost = !maxed ? ((spec.costs as readonly number[])[curLvl] ?? 0) : 0;
+                  const curUpkeep = (spec.upkeepPerRace as readonly number[])[curLvl] ?? 0;
+                  const nextUpkeep = !maxed ? ((spec.upkeepPerRace as readonly number[])[curLvl + 1] ?? curUpkeep) : curUpkeep;
+                  return (
+                    <div
+                      key={fKey}
+                      className="p-3 rounded-xl bg-zinc-950 border border-zinc-800 flex flex-col justify-between gap-2.5"
+                    >
+                      <div className="space-y-1">
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="font-black text-white text-xs">{spec.name}</span>
+                          <span className="px-1.5 py-0.5 rounded bg-purple-500/20 border border-purple-400/40 text-purple-300 text-[10px] font-bold">
+                            Nv {curLvl}/3
+                          </span>
+                        </div>
+                        <div className="text-[10px] text-emerald-300 leading-snug">{spec.shortDesc}</div>
+                        <div className="text-[10px] text-amber-300/90">
+                          Manutenção: ₵{curUpkeep}/etapa {!maxed && `→ ₵${nextUpkeep}`}
+                        </div>
+                      </div>
+
+                      <button
+                        onClick={() => {
+                          musicEngine.playCashRegister();
+                          props.onUpgradeFacility(fKey);
+                        }}
+                        disabled={maxed || player.cash < nextCost}
+                        className="w-full py-2 rounded-lg bg-purple-600 hover:bg-purple-500 disabled:bg-zinc-800 disabled:text-zinc-500 text-white font-black uppercase text-[10px] cursor-pointer"
+                      >
+                        {maxed
+                          ? '✓ NÍVEL MÁXIMO'
+                          : `Construir Nv ${curLvl + 1} (₵${nextCost.toLocaleString('pt-BR')})`}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
           </div>
         )}
 
@@ -1390,7 +1571,7 @@ export const CareerHub: React.FC<CareerHubProps> = (props) => {
                         style={{ backgroundColor: t.primaryColor, border: `1px solid ${t.accentColor}` }}
                       />
                       <span className="font-bold text-white truncate">
-                        {t.hudName} ({t.code}) {t.isPlayer ? '★' : ''}
+                        {t.hudName} ({t.code}) {t.isPlayer ? '★' : t.parentTeamId === player.teamId ? '🏛️ FILIAL' : ''}
                       </span>
                     </div>
                     <div className="text-[10px] text-zinc-400 shrink-0">
@@ -1421,6 +1602,11 @@ export const CareerHub: React.FC<CareerHubProps> = (props) => {
                         <div>
                           <div className="text-lg font-black text-white">
                             {target.name} ({target.code}) — Nível {target.level}
+                            {target.parentTeamId === player.teamId && (
+                              <span className="ml-2 px-2 py-0.5 rounded bg-purple-600/30 border border-purple-400 text-purple-200 text-[10px] align-middle">
+                                ★ SUA FILIAL (+35% DIVIDENDOS)
+                              </span>
+                            )}
                           </div>
                           <div className="text-[11px] text-orange-300">
                             Dono Atual: {alien?.name ?? 'Alien'} • Patrocínio: {brand?.name ?? 'Nenhum'}

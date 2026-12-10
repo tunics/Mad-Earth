@@ -286,6 +286,36 @@ export const PostRaceCareerView: React.FC<PostRaceCareerViewProps> = ({
               <span className="text-emerald-400 font-bold">+₵{report.tvQuotaIncome.toLocaleString('pt-BR')}</span>
             </div>
 
+            {report.giftShopIncome > 0 && (
+              <div className="flex justify-between px-2.5 py-1.5 rounded bg-zinc-950 border border-cyan-500/35">
+                <span className="text-cyan-200">🎁 Loja de Gifts & Merch</span>
+                <span className="text-emerald-400 font-bold">+₵{report.giftShopIncome.toLocaleString('pt-BR')}</span>
+              </div>
+            )}
+
+            {report.satelliteDividendIncome > 0 && (
+              <div className="flex justify-between px-2.5 py-1.5 rounded bg-purple-950/35 border border-purple-500/45">
+                <span className="text-purple-200">🏛️ Dividendos de Equipe-Filial (35%)</span>
+                <span className="text-emerald-400 font-bold">
+                  +₵{report.satelliteDividendIncome.toLocaleString('pt-BR')}
+                </span>
+              </div>
+            )}
+
+            {report.betStake > 0 && (
+              <div className="p-2.5 rounded bg-zinc-950 border border-amber-500/40 space-y-1">
+                <div className="flex justify-between">
+                  <span className="text-amber-200 font-bold">🎲 Aposta Galáctica da Volta 1</span>
+                  <span className={report.betPayout > 0 ? 'text-emerald-400 font-black' : 'text-red-400 font-bold'}>
+                    {report.betPayout > 0
+                      ? `+₵${(report.betPayout - report.betStake).toLocaleString('pt-BR')} líq.`
+                      : `-₵${report.betStake.toLocaleString('pt-BR')}`}
+                  </span>
+                </div>
+                {report.betSummary && <div className="text-[10px] text-zinc-300">{report.betSummary}</div>}
+              </div>
+            )}
+
             <div className="p-2.5 rounded bg-zinc-950 border border-zinc-800 space-y-1">
               <div className="flex justify-between">
                 <span className="text-zinc-300 flex items-center gap-1">
@@ -319,6 +349,12 @@ export const PostRaceCareerView: React.FC<PostRaceCareerViewProps> = ({
               <span>🛏️ Manutenção do Alojamento (Nv {player.housingLevel})</span>
               <span>-₵{report.housingUpkeepCost.toLocaleString('pt-BR')}</span>
             </div>
+            {report.facilitiesUpkeepCost > 0 && (
+              <div className="flex justify-between px-2.5 py-1 rounded bg-zinc-950/60 text-red-300/90">
+                <span>🏗️ Manutenção de Estruturas da Sede</span>
+                <span>-₵{report.facilitiesUpkeepCost.toLocaleString('pt-BR')}</span>
+              </div>
+            )}
           </div>
 
           <div className="pt-2 border-t border-zinc-800 space-y-1">

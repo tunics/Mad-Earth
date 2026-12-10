@@ -257,7 +257,7 @@ export const SPONSOR_BRANDS: SponsorBrand[] = [
         id: 'smolks_6',
         brandId: 'smolksgarden',
         title: 'Fumaça no Holofote',
-        description: 'Gerar 1.000M+ de audiência na etapa (+₵1.600).',
+        description: 'Gerar 2.200M+ de audiência na etapa (+₵1.500).',
         riskTag: 'ARRISCADA',
       },
     ],
@@ -363,7 +363,7 @@ export const SPONSOR_BRANDS: SponsorBrand[] = [
         id: 'tiger_4',
         brandId: 'little_tiger',
         title: 'All-In na Audiência',
-        description: 'Bater 1.600M+ de audiência na etapa: +₵3.800 (senão ₵0!).',
+        description: 'Bater 3.400M+ de audiência na etapa: +₵3.200 (senão ₵0!).',
         riskTag: 'ARRISCADA',
       },
       {
@@ -495,7 +495,7 @@ export const SPONSOR_BRANDS: SponsorBrand[] = [
         id: 'ave_6',
         brandId: 'avestruz_senior',
         title: 'Monumento Sangrento',
-        description: '1.300M+ de audiência + pelo menos 1 kill (+₵3.000).',
+        description: '2.600M+ de audiência + pelo menos 1 kill (+₵2.600).',
         riskTag: 'TÁTICA',
       },
     ],
@@ -510,7 +510,7 @@ export const SPONSOR_BRANDS: SponsorBrand[] = [
     tier: 3,
     minFame: 70,
     durationRaces: 8,
-    signingBonus: 4500,
+    signingBonus: 2800,
     cancelFeePerRace: 1400,
     identityTag: 'SLA de Vitórias & Logística Prime',
     primaryColor: '#0284c7',
@@ -521,42 +521,42 @@ export const SPONSOR_BRANDS: SponsorBrand[] = [
         id: 'def_1',
         brandId: 'deforeston',
         title: 'SLA 99,9%',
-        description: 'Terminar no Top 3 (+₵4.200).',
+        description: 'Terminar no Top 3 (+₵3.000).',
         riskTag: 'TÁTICA',
       },
       {
         id: 'def_2',
         brandId: 'deforeston',
         title: 'Entrega Prime',
-        description: 'Vencer a corrida em 1º lugar (+₵6.000).',
+        description: 'Vencer a corrida em 1º lugar (+₵4.400).',
         riskTag: 'ARRISCADA',
       },
       {
         id: 'def_3',
         brandId: 'deforeston',
         title: 'Servidor Estável',
-        description: 'Top 5 mantendo > 60% HP (+₵3.800).',
+        description: 'Top 5 mantendo > 60% HP (+₵2.800).',
         riskTag: 'SEGURA',
       },
       {
         id: 'def_4',
         brandId: 'deforeston',
         title: 'Drone da Nuvem',
-        description: 'Receber Sponsor Drop (+₵5.000) OU desviar de 4+ perigos vivo (+₵2.800).',
+        description: 'Receber Sponsor Drop (+₵3.800) OU desviar de 4+ perigos vivo (+₵2.100).',
         riskTag: 'TÁTICA',
       },
       {
         id: 'def_5',
         brandId: 'deforeston',
         title: 'Data Center Quente',
-        description: 'Causar 130+ de dano e terminar no Top 4 (+₵4.500).',
+        description: 'Causar 130+ de dano e terminar no Top 4 (+₵3.300).',
         riskTag: 'ARRISCADA',
       },
       {
         id: 'def_6',
         brandId: 'deforeston',
         title: 'Otimização de Frota',
-        description: '+₵1.400 por kill + ₵2.000 se toda a equipe sobreviver.',
+        description: '+₵1.000 por kill + ₵1.400 se toda a equipe sobreviver.',
         riskTag: 'SEGURA',
       },
     ],
@@ -569,7 +569,7 @@ export const SPONSOR_BRANDS: SponsorBrand[] = [
     tier: 3,
     minFame: 75,
     durationRaces: 8,
-    signingBonus: 5000,
+    signingBonus: 3000,
     cancelFeePerRace: 1500,
     identityTag: 'Mega-Audiência & Showman',
     primaryColor: '#2563eb',
@@ -580,42 +580,42 @@ export const SPONSOR_BRANDS: SponsorBrand[] = [
         id: 'face_1',
         brandId: 'facestonks',
         title: 'Trend Mundial',
-        description: 'Bater 2.000M+ de audiência na etapa (+₵5.800).',
+        description: 'Bater 4.800M+ de audiência na etapa (+₵4.200).',
         riskTag: 'ARRISCADA',
       },
       {
         id: 'face_2',
         brandId: 'facestonks',
         title: 'Criador de Conteúdo',
-        description: 'Ativar traço Showman ao final da corrida (+₵4.600).',
+        description: 'Ativar traço Showman ao final da corrida (+₵3.400).',
         riskTag: 'TÁTICA',
       },
       {
         id: 'face_3',
         brandId: 'facestonks',
         title: 'Cancelamento ao Vivo',
-        description: 'Eliminar um Piloto Famoso (+₵5.500).',
+        description: 'Eliminar um Piloto Famoso (+₵4.000).',
         riskTag: 'ARRISCADA',
       },
       {
         id: 'face_4',
         brandId: 'facestonks',
         title: 'Engajamento Máximo',
-        description: '7s+ de drift e 1.400M+ de audiência (+₵4.800).',
+        description: '7s+ de drift e 3.600M+ de audiência (+₵3.600).',
         riskTag: 'TÁTICA',
       },
       {
         id: 'face_5',
         brandId: 'facestonks',
         title: 'Cotação em Tempo Real',
-        description: '+₵2,2 por cada 1M de audiência gerada pela equipe!',
+        description: '+₵0,55 por cada 1M de audiência gerada pela equipe (máx. ₵4.200)!',
         riskTag: 'SEGURA',
       },
       {
         id: 'face_6',
         brandId: 'facestonks',
         title: 'Close no Pódio',
-        description: 'Top 3 usando Showcar ou upgrade de Estética (+₵5.200).',
+        description: 'Top 3 usando Showcar ou upgrade de Estética (+₵3.800).',
         riskTag: 'TÁTICA',
       },
     ],
@@ -628,7 +628,7 @@ export const SPONSOR_BRANDS: SponsorBrand[] = [
     tier: 3,
     minFame: 85,
     durationRaces: 4,
-    signingBonus: 4200,
+    signingBonus: 2600,
     cancelFeePerRace: 1600,
     identityTag: 'Domínio Supremo & Caixa-Preta',
     primaryColor: '#10b981',
@@ -639,14 +639,14 @@ export const SPONSOR_BRANDS: SponsorBrand[] = [
         id: 'opaque_1',
         brandId: 'opaque_ai',
         title: 'Alinhamento Supremo',
-        description: 'Vencer em 1º lugar fazendo 1+ kill (+₵7.500!).',
+        description: 'Vencer em 1º lugar fazendo 1+ kill (+₵5.500!).',
         riskTag: 'ARRISCADA',
       },
       {
         id: 'opaque_2',
         brandId: 'opaque_ai',
         title: 'Treinamento Multimodal',
-        description: 'Usar Míssil + Mina + 250+ Balas e chegar vivo (+₵5.200).',
+        description: 'Usar Míssil + Mina + 250+ Balas e chegar vivo (+₵3.800).',
         riskTag: 'TÁTICA',
       },
       {
@@ -854,9 +854,9 @@ export function evaluateSponsorClause(
         ? pay(1300, `Soltou ${totalMines} minas e sobreviveu!`)
         : pay(0, 'Faltou 2+ minas vivo.');
     case 'smolks_6':
-      return ctx.teamAudience >= 1000
-        ? pay(1600, `${ctx.teamAudience}M de audiência gerada!`)
-        : pay(0, `Audiência ${ctx.teamAudience}M / 1.000M.`);
+      return ctx.teamAudience >= 2200
+        ? pay(1500, `${ctx.teamAudience}M de audiência gerada!`)
+        : pay(0, `Audiência ${ctx.teamAudience}M / 2.200M.`);
 
     // ---- AMERICONTAS ----
     case 'ameri_1':
@@ -894,9 +894,9 @@ export function evaluateSponsorClause(
         ? pay(ctx.totalRaceDeaths * 450, `Chegou vivo em meio a ${ctx.totalRaceDeaths} morte(s)!`)
         : pay(0, 'Morreu ou não houve mortes no grid.');
     case 'tiger_4':
-      return ctx.teamAudience >= 1600
-        ? pay(3800, `All-In vencido: ${ctx.teamAudience}M de audiência!`)
-        : pay(0, `Audiência ${ctx.teamAudience}M / 1.600M.`);
+      return ctx.teamAudience >= 3400
+        ? pay(3200, `All-In vencido: ${ctx.teamAudience}M de audiência!`)
+        : pay(0, `Audiência ${ctx.teamAudience}M / 3.400M.`);
     case 'tiger_5':
       return totalKills >= 2
         ? pay(4200, `Dobradinha da Casa (${totalKills} kills)!`)
@@ -958,30 +958,30 @@ export function evaluateSponsorClause(
         : pay(0, 'Sobrou bala demais ou morreu.');
     }
     case 'ave_6':
-      return ctx.teamAudience >= 1300 && totalKills >= 1
-        ? pay(3000, `${ctx.teamAudience}M aud. + ${totalKills} kill(s)!`)
-        : pay(0, 'Faltou 1.300M audiência ou 1 kill.');
+      return ctx.teamAudience >= 2600 && totalKills >= 1
+        ? pay(2600, `${ctx.teamAudience}M aud. + ${totalKills} kill(s)!`)
+        : pay(0, 'Faltou 2.600M audiência ou 1 kill.');
 
     // ---- DEFORESTON ----
     case 'def_1':
-      return bestPos <= 3 ? pay(4200, `SLA cumprido: ${bestPos}º lugar!`) : pay(0, 'Fora do Top 3.');
+      return bestPos <= 3 ? pay(3000, `SLA cumprido: ${bestPos}º lugar!`) : pay(0, 'Fora do Top 3.');
     case 'def_2':
-      return bestPos === 1 ? pay(6000, 'Entrega Prime em 1º lugar!') : pay(0, 'Não venceu a corrida.');
+      return bestPos === 1 ? pay(4400, 'Entrega Prime em 1º lugar!') : pay(0, 'Não venceu a corrida.');
     case 'def_3':
       return bestPos <= 5 && living.some((r) => r.hp > r.maxHp * 0.6)
-        ? pay(3800, 'Servidor estável: Top 5 com > 60% HP!')
+        ? pay(2800, 'Servidor estável: Top 5 com > 60% HP!')
         : pay(0, 'Não manteve > 60% HP no Top 5.');
     case 'def_4':
-      if (totalDrops > 0) return pay(5000, 'Drone da Nuvem entregue!');
+      if (totalDrops > 0) return pay(3800, 'Drone da Nuvem entregue!');
       return anyAlive && totalEvaded >= 4
-        ? pay(2800, `Desviou de ${totalEvaded} perigos vivo!`)
+        ? pay(2100, `Desviou de ${totalEvaded} perigos vivo!`)
         : pay(0, 'Sem Drop e menos de 4 desvios.');
     case 'def_5':
       return totalDamage >= 130 && bestPos <= 4
-        ? pay(4500, `${totalDamage} de dano + ${bestPos}º lugar!`)
+        ? pay(3300, `${totalDamage} de dano + ${bestPos}º lugar!`)
         : pay(0, 'Precisava 130+ dano e Top 4.');
     case 'def_6': {
-      const amt = totalKills * 1400 + (allAlive ? 2000 : 0);
+      const amt = totalKills * 1000 + (allAlive ? 1400 : 0);
       return amt > 0
         ? pay(amt, `${totalKills} kill(s) ${allAlive ? '+ frota 100% viva' : ''}`)
         : pay(0, 'Sem kills e sofreu baixa.');
@@ -989,39 +989,39 @@ export function evaluateSponsorClause(
 
     // ---- FACESTONKS ----
     case 'face_1':
-      return ctx.teamAudience >= 2000
-        ? pay(5800, `Trend Mundial: ${ctx.teamAudience}M de audiência!`)
-        : pay(0, `Audiência ${ctx.teamAudience}M / 2.000M.`);
+      return ctx.teamAudience >= 4800
+        ? pay(4200, `Trend Mundial: ${ctx.teamAudience}M de audiência!`)
+        : pay(0, `Audiência ${ctx.teamAudience}M / 4.800M.`);
     case 'face_2':
       return rows.some((r) => r.nextTemporaryTrait === 'Showman')
-        ? pay(4600, 'Piloto viralizou como Showman!')
+        ? pay(3400, 'Piloto viralizou como Showman!')
         : pay(0, 'Não ativou Showman.');
     case 'face_3':
       return totalFamousKills >= 1
-        ? pay(5500, 'Cancelou um Piloto Famoso ao vivo!')
+        ? pay(4000, 'Cancelou um Piloto Famoso ao vivo!')
         : pay(0, 'Nenhum piloto famoso eliminado.');
     case 'face_4':
-      return totalDrift >= 7 && ctx.teamAudience >= 1400
-        ? pay(4800, `${totalDrift.toFixed(1)}s drift + ${ctx.teamAudience}M aud.!`)
-        : pay(0, 'Precisava 7s+ drift e 1.400M audiência.');
+      return totalDrift >= 7 && ctx.teamAudience >= 3600
+        ? pay(3600, `${totalDrift.toFixed(1)}s drift + ${ctx.teamAudience}M aud.!`)
+        : pay(0, 'Precisava 7s+ drift e 3.600M audiência.');
     case 'face_5':
       return pay(
-        Math.round(ctx.teamAudience * 2.2),
-        `Cotação ao vivo: ${ctx.teamAudience}M × ₵2,2.`
+        Math.min(4200, Math.round(ctx.teamAudience * 0.55)),
+        `Cotação ao vivo: ${ctx.teamAudience}M × ₵0,55 (teto ₵4.200).`
       );
     case 'face_6':
       return bestPos <= 3 && ctx.hasStyleUpgradeOrShowcar
-        ? pay(5200, 'Close no Pódio com Showcar/Estética!')
+        ? pay(3800, 'Close no Pódio com Showcar/Estética!')
         : pay(0, 'Precisava Top 3 com Showcar ou Estética.');
 
     // ---- OPAQUE AI ----
     case 'opaque_1':
       return bestPos === 1 && totalKills >= 1
-        ? pay(7500, 'ALINHAMENTO SUPREMO: Vitória + Kill!')
+        ? pay(5500, 'ALINHAMENTO SUPREMO: Vitória + Kill!')
         : pay(0, 'Precisava 1º lugar com 1+ kill.');
     case 'opaque_2':
       return anyAlive && totalMissiles >= 1 && totalMines >= 1 && totalBullets >= 250
-        ? pay(5200, 'Treinamento Multimodal completo vivo!')
+        ? pay(3800, 'Treinamento Multimodal completo vivo!')
         : pay(0, 'Precisava usar Míssil + Mina + 250 balas vivo.');
     case 'opaque_3':
       return bestPos <= 4 && totalEvaded >= 4

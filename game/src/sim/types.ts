@@ -259,6 +259,10 @@ export interface RacerState {
   lastAttackerId: string | null;
   lockTargetId: string | null;
   lockProgress: number; // 0..1
+  // Phase 3C — Camarote 2.0 Stimuli (limited point-in-time shocks, zero direct steering!)
+  stimCharges: number;
+  adrenalineTimer: number;
+  neuralShockTimer: number;
 
   // Telemetry & stats
   kills: number;
@@ -372,6 +376,7 @@ export type RaceEventKind =
   | 'drop'
   | 'oil'
   | 'wreck_hit'
+  | 'camarote'
   | 'race';
 
 export interface RaceEvent {
@@ -408,6 +413,7 @@ export interface RaceConfig {
   trackId: string;
   customDrivers?: DriverProfile[];
   carOverrides?: Record<string, RacerCarOverride>;
+  alliedTeamPairs?: Array<[string, string]>;
 }
 
 export interface PostRaceSummaryRow {

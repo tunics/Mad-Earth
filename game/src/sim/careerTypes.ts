@@ -4,7 +4,7 @@ import type {
   PostRaceSummaryRow,
   TrainableSkillKey,
 } from './types';
-import type { ConsumableSpec, RationLevelId, UpgradeKey } from './balanceConfig';
+import type { ConsumableSpec, FacilityKey, RationLevelId, UpgradeKey } from './balanceConfig';
 import type { PendingTitleChoice, SeasonAwards, SeasonRaceRecord, SeasonEndReason } from './seasonEngine';
 
 export type HumanRole = 'driver' | 'mechanic' | 'reserve' | 'driver_mechanic' | null;
@@ -142,6 +142,7 @@ export interface CareerTeamState {
   fame: number;
   carSlots: 1 | 2;
   housingLevel: 1 | 2 | 3 | 4;
+  facilities: Record<FacilityKey, 0 | 1 | 2 | 3>;
   rationLevel: RationLevelId;
   sponsor: ActiveSponsorContract | null;
   cars: GarageCar[];
@@ -194,10 +195,35 @@ export interface PostRaceRivalTaunt {
   message: string;
 }
 
+export interface RaceBet {
+  racerId: string;
+  racerName: string;
+  teamCode: string;
+  betKind: 'win' | 'podium';
+  stake: number;
+  odds: number;
+}
+
+export interface FranchiseAuctionState {
+  targetTeamId: string;
+  targetTeamName: string;
+  targetTeamCode: string;
+  currentBid: number;
+  highestBidderTeamId: string | null;
+  playerPassed: boolean;
+  finished: boolean;
+  log: string[];
+}
+
 export interface PostRaceFinanceReport {
   raceNumber: number;
   trackName: string;
   tvQuotaIncome: number;
+  giftShopIncome: number;
+  satelliteDividendIncome: number;
+  betStake: number;
+  betPayout: number;
+  betSummary: string | null;
   sponsorBrandName: string | null;
   sponsorClauseTitle: string | null;
   sponsorClauseSucceeded: boolean;
@@ -207,6 +233,7 @@ export interface PostRaceFinanceReport {
   ammoCost: number;
   mechanicSalaryCost: number;
   housingUpkeepCost: number;
+  facilitiesUpkeepCost: number;
   netDelta: number;
   cashAfter: number;
   playerDriverRows: PostRaceSummaryRow[];
@@ -261,9 +288,11 @@ export interface CareerState {
   usedTitles: string[];
   pendingTitleChoices: PendingTitleChoice[];
 
-  // Active market / auction state during opening_setup or offseason
+  // Active market / auction / failed franchise auction & pending Lap-1 bet
   marketListings: MarketListing[];
   auction: AuctionState | null;
+  franchiseAuction: FranchiseAuctionState | null;
+  pendingBet: RaceBet | null;
 
   // Latest post-race breakdown, league news feed & offseason chronicle
   lastPostRaceReport: PostRaceFinanceReport | null;

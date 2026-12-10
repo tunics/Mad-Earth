@@ -136,6 +136,9 @@ export function computeDriverControls(
   if (inSlipstream) {
     catchUpMul += 0.085;
   }
+  if (racer.adrenalineTimer > 0) {
+    catchUpMul += 0.14;
+  }
 
   // 1. Evaluate 7 lateral lanes using virtual sensors (wrecks, mines, oil, slower cars)
   const detectDist = clamp(26 + (sobEff * 0.65 + preEff * 0.35) * 0.44 + agg.hazardCaution * 16, 20, 68);
@@ -336,7 +339,8 @@ export function computeDriverControls(
   const isDriftLover =
     racer.driver.temporaryTrait === 'Showman' ||
     racer.car.id === 'showcar' ||
-    agg.driftBonus >= 0.12;
+    agg.driftBonus >= 0.12 ||
+    racer.adrenalineTimer > 0;
   const wantsDrift =
     !avoiding &&
     !nearWall &&

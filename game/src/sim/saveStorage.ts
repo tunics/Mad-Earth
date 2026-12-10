@@ -65,6 +65,17 @@ function migrateCareerSave(parsed: CareerState): CareerState {
   if (!Array.isArray(parsed.leagueNews)) {
     parsed.leagueNews = [];
   }
+  if (parsed.franchiseAuction === undefined) {
+    parsed.franchiseAuction = null;
+  }
+  if (parsed.pendingBet === undefined) {
+    parsed.pendingBet = null;
+  }
+  for (const t of parsed.teams) {
+    if (!t.facilities) {
+      t.facilities = { training: 0, marketing: 0, aesthetics: 0, giftshop: 0 };
+    }
+  }
   for (const h of Object.values(parsed.worldHumans)) {
     if (typeof h.roleLockedUntilNextRace !== 'boolean') {
       h.roleLockedUntilNextRace = false;

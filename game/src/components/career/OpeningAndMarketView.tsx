@@ -49,6 +49,8 @@ interface OpeningAndMarketViewProps {
   onAssignRole: (humanId: string, role: HumanRole, carId: string | null) => void;
   onSignSponsor: (brandId: string) => void;
   onCancelSponsor: () => void;
+  onBidFranchise?: () => void;
+  onPassFranchise?: () => void;
   onFinalizeSeasonStart: () => void;
 }
 
@@ -71,6 +73,8 @@ export const OpeningAndMarketView: React.FC<OpeningAndMarketViewProps> = ({
   onAssignRole,
   onSignSponsor,
   onCancelSponsor,
+  onBidFranchise,
+  onPassFranchise,
   onFinalizeSeasonStart,
 }) => {
   const [tab, setTab] = useState<SetupTab>('market');
@@ -177,6 +181,78 @@ export const OpeningAndMarketView: React.FC<OpeningAndMarketViewProps> = ({
               </div>
             </div>
           )}
+        </div>
+      )}
+
+      {/* Phase 3C — Failed Franchise Buyout Auction (+1 Satellite Team Holding!) */}
+      {!isOpening && career.franchiseAuction && (
+        <div className="p-4 rounded-xl bg-gradient-to-r from-purple-950/65 via-[#181026] to-[#0f1620] border-2 border-purple-400/65 space-y-2.5 font-mono text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div className="text-[10px] uppercase tracking-widest text-purple-300 font-black">
+                🏛️ LEILÃO EXTRAORDINÁRIO DE FRANQUIA FALIDA (HOLDING MÁX. +1 FILIAL)
+              </div>
+              <div className="text-base font-black text-white mt-0.5">
+                {career.franchiseAuction.targetTeamName} ({career.franchiseAuction.targetTeamCode})
+              </div>
+              <div className="text-[11px] text-zinc-300">
+                Benefícios da Filial: <strong className="text-emerald-400">+35% de dividendos</strong> por etapa +{' '}
+                <strong className="text-cyan-300">Pacto de Não-Agressão</strong> na pista!
+              </div>
+            </div>
+
+            {!career.franchiseAuction.finished ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="px-3 py-1.5 rounded bg-zinc-950 border border-purple-400/50 text-right">
+                  <div className="text-[9px] text-zinc-400">LANCE ATUAL</div>
+                  <div className="text-sm font-black text-yellow-300">
+                    ₵{career.franchiseAuction.currentBid.toLocaleString('pt-BR')}
+                  </div>
+                </div>
+                {(() => {
+                  const nextBid = career.franchiseAuction.highestBidderTeamId
+                    ? career.franchiseAuction.currentBid + BALANCE_CONFIG.franchiseBuyout.bidIncrement
+                    : career.franchiseAuction.currentBid;
+                  const alreadyOwns = career.teams.some((t) => t.parentTeamId === player.teamId);
+                  return (
+                    <>
+                      <button
+                        onClick={() => {
+                          musicEngine.playCashRegister();
+                          onBidFranchise?.();
+                        }}
+                        disabled={alreadyOwns || career.franchiseAuction.playerPassed || player.cash < nextBid}
+                        className="px-4 py-2.5 rounded-lg bg-purple-600 hover:bg-purple-500 disabled:bg-zinc-800 disabled:text-zinc-500 text-white font-black uppercase cursor-pointer"
+                      >
+                        {alreadyOwns
+                          ? 'Já possui 1 filial'
+                          : `Dar Lance (₵${nextBid.toLocaleString('pt-BR')})`}
+                      </button>
+                      <button
+                        onClick={() => {
+                          musicEngine.playMenuBlip();
+                          onPassFranchise?.();
+                        }}
+                        className="px-3 py-2.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold cursor-pointer"
+                      >
+                        Passar
+                      </button>
+                    </>
+                  );
+                })()}
+              </div>
+            ) : (
+              <span className="px-3 py-1.5 rounded bg-emerald-950/60 border border-emerald-500/60 text-emerald-300 font-black">
+                ✓ LEILÃO ENCERRADO
+              </span>
+            )}
+          </div>
+
+          <div className="max-h-20 overflow-y-auto space-y-0.5 text-[11px] text-zinc-300 bg-zinc-950/70 p-2 rounded border border-purple-500/25">
+            {career.franchiseAuction.log.map((line, i) => (
+              <div key={i}>{line}</div>
+            ))}
+          </div>
         </div>
       )}
 

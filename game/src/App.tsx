@@ -4,6 +4,7 @@ import {
   Bomb,
   ChevronLeft,
   ChevronRight,
+  Clapperboard,
   Crosshair,
   Eye,
   Flame,
@@ -20,7 +21,9 @@ import {
   Tv,
   Volume2,
   VolumeX,
+  Zap,
 } from 'lucide-react';
+import { BALANCE_CONFIG } from './sim/balanceConfig';
 import { createRaceController, type RaceController } from './sim/raceEngine';
 import { getEffectiveSkill, TRAITS } from './sim/data';
 import type { DriverProfile, RacerCarOverride, RaceState, RacerState } from './sim/types';
@@ -45,9 +48,15 @@ import {
   buyHumanConsumable,
   buyMarketHuman,
   cancelSponsor,
+  clearCareerBet,
+  computeBetOddsForGrid,
   createCareer,
   finalizeSetupAndStartSeason,
+  getPlayerTeam,
+  passFranchiseAuction,
   passPlayerAuctionLot,
+  placeCareerBet,
+  placeFranchiseAuctionBid,
   placePlayerAuctionBid,
   proceedFromPostRace,
   repairOrRebuildCar,
@@ -59,6 +68,7 @@ import {
   simulateNextCareerRaceHeadless,
   skipEntireAuction,
   unlockSecondCarSlot,
+  upgradeTeamFacility,
   upgradeTeamHousing,
 } from './sim/careerEngine';
 import type { CareerState } from './sim/careerTypes';
@@ -84,6 +94,7 @@ interface ActiveRaceSetup {
   trackId: string;
   customDrivers?: DriverProfile[];
   carOverrides?: Record<string, RacerCarOverride>;
+  alliedTeamPairs?: Array<[string, string]>;
   focusTeamId?: string;
 }
 
@@ -117,6 +128,12 @@ export const App: React.FC = () => {
   const [simSpeed, setSimSpeed] = useState<number>(1);
   const [muted, setMuted] = useState<boolean>(false);
   const [showLabels, setShowLabels] = useState<boolean>(true);
+  const [tvReplayEnabled, setTvReplayEnabled] = useState<boolean>(true);
+  const [replayBannerText, setReplayBannerText] = useState<string | null>(null);
+  const [liveBetOpen, setLiveBetOpen] = useState<boolean>(false);
+  const [liveBetRacerId, setLiveBetRacerId] = useState<string>('');
+  const [liveBetKind, setLiveBetKind] = useState<'win' | 'podium'>('podium');
+  const [liveBetStake, setLiveBetStake] = useState<number>(250);
   const [standingsCollapsed, setStandingsCollapsed] = useState<boolean>(false);
   const [showSummaryModal, setShowSummaryModal] = useState<boolean>(false);
 
@@ -128,6 +145,17 @@ export const App: React.FC = () => {
   pausedRef.current = paused;
   const simSpeedRef = useRef(simSpeed);
   simSpeedRef.current = simSpeed;
+  const tvReplayEnabledRef = useRef(tvReplayEnabled);
+  tvReplayEnabledRef.current = tvReplayEnabled;
+  const followModeRef = useRef(followMode);
+  followModeRef.current = followMode;
+  const selectedRacerIdRef = useRef(selectedRacerId);
+  selectedRacerIdRef.current = selectedRacerId;
+  const replayStateRef = useRef<{
+    activeUntil: number;
+    restoreFollowId: string | null;
+    restoreFollow: boolean;
+  } | null>(null);
   const lastSoundEventIdRef = useRef<number>(0);
   const prevFinishedRef = useRef<boolean>(false);
   const prevWeaponsUnlockedRef = useRef<boolean>(false);
@@ -206,6 +234,7 @@ export const App: React.FC = () => {
       trackId: cfg.trackId,
       customDrivers: cfg.customDrivers,
       carOverrides: cfg.carOverrides,
+      alliedTeamPairs: cfg.alliedTeamPairs,
       focusTeamId: career.playerTeamId,
     });
   };
@@ -247,11 +276,15 @@ export const App: React.FC = () => {
       trackId: setup.trackId,
       customDrivers: setup.customDrivers,
       carOverrides: setup.carOverrides,
+      alliedTeamPairs: setup.alliedTeamPairs,
     });
     controllerRef.current = ctrl;
     lastSoundEventIdRef.current = ctrl.state.events[0]?.id ?? 0;
     prevFinishedRef.current = false;
     prevWeaponsUnlockedRef.current = false;
+    replayStateRef.current = null;
+    setReplayBannerText(null);
+    setLiveBetOpen(false);
 
     if (sceneRef.current) {
       sceneRef.current.clearDynamic();
@@ -299,8 +332,25 @@ export const App: React.FC = () => {
       const ctrl = controllerRef.current;
       if (!ctrl) return;
 
+      // TV Replay 8K slow-mo active timer management
+      let effectiveSpeed = simSpeedRef.current;
+      if (replayStateRef.current) {
+        if (now < replayStateRef.current.activeUntil && !ctrl.state.finished) {
+          effectiveSpeed = 0.35;
+        } else {
+          const restore = replayStateRef.current;
+          replayStateRef.current = null;
+          setReplayBannerText(null);
+          if (restore.restoreFollow && restore.restoreFollowId) {
+            raceScene.setFollowRacer(restore.restoreFollowId);
+          } else {
+            raceScene.setFollowRacer(null);
+          }
+        }
+      }
+
       if (!pausedRef.current) {
-        accumulator += rawDt * simSpeedRef.current;
+        accumulator += rawDt * effectiveSpeed;
         let steps = 0;
         while (accumulator >= FIXED_DT && steps < 10) {
           ctrl.step(FIXED_DT);
@@ -314,11 +364,29 @@ export const App: React.FC = () => {
         lastSoundEventIdRef.current = latestEvent.id;
         if (latestEvent.kind === 'kill' || latestEvent.kind === 'famous_kill') {
           soundEngine.playExplosion(true);
+          if (tvReplayEnabledRef.current && !ctrl.state.finished) {
+            if (!replayStateRef.current) {
+              replayStateRef.current = {
+                activeUntil: now + 1650,
+                restoreFollowId: selectedRacerIdRef.current,
+                restoreFollow: followModeRef.current,
+              };
+            } else {
+              replayStateRef.current.activeUntil = now + 1650;
+            }
+            if (latestEvent.focusX !== undefined && latestEvent.focusZ !== undefined) {
+              raceScene.setFollowRacer(null);
+              raceScene.focusPoint(latestEvent.focusX, latestEvent.focusZ);
+            } else if (latestEvent.focusRacerId) {
+              raceScene.setFollowRacer(latestEvent.focusRacerId);
+            }
+            setReplayBannerText(latestEvent.text);
+          }
         } else if (latestEvent.kind === 'mine') {
           soundEngine.playExplosion(false);
         } else if (latestEvent.kind === 'missile') {
           soundEngine.playMissileLaunch();
-        } else if (latestEvent.kind === 'drop') {
+        } else if (latestEvent.kind === 'drop' || latestEvent.kind === 'camarote') {
           soundEngine.playSponsorDrop();
         } else if (latestEvent.kind === 'lucky_save') {
           soundEngine.playLuckySave();
@@ -327,15 +395,18 @@ export const App: React.FC = () => {
 
       if (ctrl.state.weaponsUnlocked && !prevWeaponsUnlockedRef.current) {
         prevWeaponsUnlockedRef.current = true;
+        setLiveBetOpen(false);
         soundEngine.playWeaponsUnlocked();
       }
 
       if (ctrl.state.finished && !prevFinishedRef.current) {
         prevFinishedRef.current = true;
+        replayStateRef.current = null;
+        setReplayBannerText(null);
         setShowSummaryModal(true);
       }
 
-      raceScene.syncState(ctrl.state, pausedRef.current ? 0 : rawDt * Math.min(2, simSpeedRef.current));
+      raceScene.syncState(ctrl.state, pausedRef.current ? 0 : rawDt * Math.min(2, effectiveSpeed));
 
       uiTimer += rawDt;
       if (uiTimer >= 0.08) {
@@ -376,6 +447,16 @@ export const App: React.FC = () => {
         }
       } else if (e.key === '3') {
         if (ctrl.fireCamaroteWeapon('mine')) {
+          setTick((t) => t + 1);
+        }
+      } else if (e.key === '4') {
+        if (ctrl.triggerCamaroteStim('adrenaline')) {
+          soundEngine.playSponsorDrop();
+          setTick((t) => t + 1);
+        }
+      } else if (e.key === '5') {
+        if (ctrl.triggerCamaroteStim('neural_shock')) {
+          soundEngine.playLuckySave();
           setTick((t) => t + 1);
         }
       } else if (e.key.toLowerCase() === 'c') {
@@ -433,11 +514,16 @@ export const App: React.FC = () => {
           onRepairCar={(carId, targetHp) => updateCareer((prev) => repairOrRebuildCar(prev, carId, targetHp))}
           onAssignRole={(hId, role, carId) => updateCareer((prev) => assignHumanRole(prev, hId, role, carId))}
           onUpgradeHousing={() => updateCareer((prev) => upgradeTeamHousing(prev))}
+          onUpgradeFacility={(fKey) => updateCareer((prev) => upgradeTeamFacility(prev, fKey))}
           onSetRation={(lvl) => updateCareer((prev) => setTeamRationLevel(prev, lvl))}
           onBuyConsumable={(hId, cid) => updateCareer((prev) => buyHumanConsumable(prev, hId, cid))}
           onSignSponsor={(bId) => updateCareer((prev) => signSponsor(prev, bId))}
           onCancelSponsor={() => updateCareer((prev) => cancelSponsor(prev))}
           onSelectClause={(cId) => updateCareer((prev) => selectSponsorClause(prev, cId))}
+          onPlaceBet={(rId, kind, stake) => updateCareer((prev) => placeCareerBet(prev, rId, kind, stake))}
+          onClearBet={() => updateCareer((prev) => clearCareerBet(prev))}
+          onBidFranchise={() => updateCareer((prev) => placeFranchiseAuctionBid(prev))}
+          onPassFranchise={() => updateCareer((prev) => passFranchiseAuction(prev))}
           onFinalizeSeasonStart={() => updateCareer((prev) => finalizeSetupAndStartSeason(prev))}
           onAllocateXp={(hId, sk) => updateCareer((prev) => allocateHumanXp(prev, hId, sk))}
           onPickTitle={(hId, title) => updateCareer((prev) => assignCareerEarnedTitle(prev, hId, title))}
@@ -537,6 +623,16 @@ export const App: React.FC = () => {
     if (fired) {
       if (weapon === 'gun') soundEngine.playGunBurst();
       if (weapon === 'missile') soundEngine.playMissileLaunch();
+      setTick((t) => t + 1);
+    }
+  };
+
+  const handleCamaroteStim = (kind: 'adrenaline' | 'neural_shock') => {
+    if (!ctrl) return;
+    const triggered = ctrl.triggerCamaroteStim(kind);
+    if (triggered) {
+      if (kind === 'adrenaline') soundEngine.playSponsorDrop();
+      else soundEngine.playLuckySave();
       setTick((t) => t + 1);
     }
   };
@@ -653,6 +749,19 @@ export const App: React.FC = () => {
           </button>
 
           <button
+            onClick={() => setTvReplayEnabled((v) => !v)}
+            title="TV Replay 8K: câmera lenta (0.35x) automática em eliminações"
+            className={`px-2 py-1.5 rounded text-[11px] font-mono font-bold border flex items-center gap-1 cursor-pointer ${
+              tvReplayEnabled
+                ? 'bg-red-600/25 border-red-400/70 text-red-200'
+                : 'bg-zinc-950 border-zinc-800 text-zinc-500'
+            }`}
+          >
+            <Clapperboard className="w-3.5 h-3.5" />
+            <span className="hidden xl:inline">REPLAY</span>
+          </button>
+
+          <button
             onClick={handleToggleLabels}
             title="Exibir/ocultar tags dos carros no 3D"
             className={`p-1.5 rounded border cursor-pointer ${
@@ -737,6 +846,116 @@ export const App: React.FC = () => {
           )}
         </div>
       </header>
+
+      {/* TOP-CENTER TV REPLAY 8K SLOW-MO RIBBON */}
+      {replayBannerText && (
+        <div className="fixed top-15 left-1/2 -translate-x-1/2 z-40 px-4 py-1.5 rounded-full bg-red-600/95 border-2 border-yellow-300 text-white font-mono text-xs font-black uppercase tracking-wider shadow-[0_0_28px_rgba(239,68,68,0.8)] animate-pulse pointer-events-none flex items-center gap-2">
+          <Clapperboard className="w-4 h-4 text-yellow-300" />
+          <span>REPLAY 8K (0.35x)</span>
+          <span className="text-yellow-200 font-bold normal-case truncate max-w-[340px]">{replayBannerText}</span>
+        </div>
+      )}
+
+      {/* TOP-CENTER LIVE LAP-1 GALACTIC BETTING POPOVER (Career Mode, Lap 1 only!) */}
+      {activeRaceSetup.mode === 'career' && career && state && !state.weaponsUnlocked && !state.finished && !replayBannerText && (
+        <div className="fixed top-15 left-1/2 -translate-x-1/2 z-30 font-mono text-xs">
+          {career.pendingBet ? (
+            <div className="px-3.5 py-1.5 rounded-full bg-emerald-950/90 border border-emerald-400/70 text-emerald-200 shadow-lg flex items-center gap-2">
+              <span>
+                🎲 APOSTA VOLTA 1: <strong>{career.pendingBet.racerName}</strong> ({career.pendingBet.teamCode}) •{' '}
+                {career.pendingBet.betKind === 'win' ? 'VITÓRIA' : 'PÓDIO'}{' '}
+                <strong className="text-yellow-300">{career.pendingBet.odds}x</strong> (₵{career.pendingBet.stake})
+              </span>
+            </div>
+          ) : !liveBetOpen ? (
+            <button
+              onClick={() => setLiveBetOpen(true)}
+              className="px-3.5 py-1.5 rounded-full bg-amber-500/95 hover:bg-amber-400 text-black font-black uppercase shadow-[0_0_20px_rgba(245,158,11,0.5)] cursor-pointer"
+            >
+              🎲 Apostar na Volta 1 (fecha na V2!)
+            </button>
+          ) : (
+            (() => {
+              const gridOdds = computeBetOddsForGrid(career);
+              const pick = gridOdds.find((o) => o.racerId === liveBetRacerId) ?? gridOdds[0];
+              const pCash = getPlayerTeam(career).cash;
+              return (
+                <div className="p-3 rounded-xl bg-[#110e19]/95 backdrop-blur-md border-2 border-amber-400/80 shadow-2xl space-y-2 w-[380px] max-w-[92vw]">
+                  <div className="flex items-center justify-between text-[11px] font-black text-amber-300">
+                    <span>🎲 APOSTA AO VIVO — VOLTA 1</span>
+                    <button
+                      onClick={() => setLiveBetOpen(false)}
+                      className="text-zinc-400 hover:text-white cursor-pointer"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                  {pick && (
+                    <>
+                      <select
+                        value={pick.racerId}
+                        onChange={(e) => setLiveBetRacerId(e.target.value)}
+                        className="w-full px-2 py-1.5 rounded bg-zinc-950 border border-zinc-700 text-white text-[11px]"
+                      >
+                        {gridOdds.map((o) => (
+                          <option key={o.racerId} value={o.racerId}>
+                            {o.racerName} ({o.teamCode}) • Vit {o.winOdds}x / Pódio {o.podiumOdds}x
+                          </option>
+                        ))}
+                      </select>
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex rounded overflow-hidden border border-zinc-700">
+                          <button
+                            onClick={() => setLiveBetKind('podium')}
+                            className={`px-2 py-1 text-[10px] font-bold cursor-pointer ${
+                              liveBetKind === 'podium' ? 'bg-amber-500 text-black' : 'bg-zinc-900 text-zinc-400'
+                            }`}
+                          >
+                            Pódio {pick.podiumOdds}x
+                          </button>
+                          <button
+                            onClick={() => setLiveBetKind('win')}
+                            className={`px-2 py-1 text-[10px] font-bold cursor-pointer ${
+                              liveBetKind === 'win' ? 'bg-amber-500 text-black' : 'bg-zinc-900 text-zinc-400'
+                            }`}
+                          >
+                            Vitória {pick.winOdds}x
+                          </button>
+                        </div>
+                        <div className="flex gap-1">
+                          {BALANCE_CONFIG.betting.stakeOptions.map((st) => (
+                            <button
+                              key={st}
+                              onClick={() => setLiveBetStake(st)}
+                              className={`px-1.5 py-1 rounded border text-[10px] font-bold cursor-pointer ${
+                                liveBetStake === st
+                                  ? 'bg-cyan-500/30 border-cyan-400 text-cyan-200'
+                                  : 'bg-zinc-950 border-zinc-800 text-zinc-400'
+                              }`}
+                            >
+                              ₵{st}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                      <button
+                        onClick={() => {
+                          updateCareer((prev) => placeCareerBet(prev, pick.racerId, liveBetKind, liveBetStake));
+                          setLiveBetOpen(false);
+                        }}
+                        disabled={pCash < liveBetStake}
+                        className="w-full py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 disabled:bg-zinc-800 disabled:text-zinc-500 text-black font-black uppercase text-[11px] cursor-pointer"
+                      >
+                        Confirmar Aposta ₵{liveBetStake} (Caixa ₵{pCash.toLocaleString('pt-BR')})
+                      </button>
+                    </>
+                  )}
+                </div>
+              );
+            })()
+          )}
+        </div>
+      )}
 
       {/* LEFT STANDINGS TOWER */}
       <aside
@@ -1097,85 +1316,122 @@ export const App: React.FC = () => {
             <div className="py-3 text-center font-mono text-xs text-red-400 font-bold">
               ☠ SEU HUMANO FOI ELIMINADO ({camaroteRacer.deathCause}) — &quot;IT&apos;S ONLY HUMANS AFTER ALL.&quot;
             </div>
-          ) : !state.weaponsUnlocked ? (
-            <div className="py-3 px-2 text-center font-mono text-xs text-amber-300 font-bold bg-amber-500/10 rounded mt-2 border border-amber-500/30">
-              🔒 VOLTA 1 DE POSICIONAMENTO — ARMAS SERÃO LIBERADAS NA VOLTA 2!
-            </div>
           ) : (
             <>
-              <div className="my-2 px-2.5 py-1 rounded bg-zinc-900/90 border border-zinc-800 flex items-center justify-between text-[11px] font-mono">
-                {camaroteLockedTarget ? (
-                  <>
-                    <span className="text-red-400 font-bold flex items-center gap-1.5">
-                      <Crosshair className="w-3.5 h-3.5 animate-spin" />
-                      ALVO NA MIRA: {camaroteLockedTarget.driver.shortName} ({camaroteLockedTarget.driver.teamCode})
-                    </span>
-                    <span className="text-zinc-300">
-                      HP {Math.round(camaroteLockedTarget.hp)}/{camaroteLockedTarget.maxHp}
-                    </span>
-                  </>
-                ) : (
-                  <span className="text-zinc-500 flex items-center gap-1.5">
-                    <Gauge className="w-3.5 h-3.5" /> Aguardando seu humano alinhar um rival à frente...
-                  </span>
-                )}
-              </div>
-
-              <div className="grid grid-cols-3 gap-2">
-                <button
-                  onClick={() => handleFireCamarote('gun')}
-                  disabled={camaroteRacer.bullets <= 0 || camaroteRacer.gunCooldown > 0}
-                  className="py-2 px-2.5 rounded-lg font-mono text-xs font-bold uppercase border transition-all flex flex-col items-center justify-center gap-0.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed bg-amber-500/15 hover:bg-amber-500/30 border-amber-400/70 text-amber-300"
-                >
-                  <div className="flex items-center gap-1">
-                    <Flame className="w-3.5 h-3.5" /> [1] RAJADA
+              {!state.weaponsUnlocked ? (
+                <div className="py-2 px-2 text-center font-mono text-[11px] text-amber-300 font-bold bg-amber-500/10 rounded mt-2 border border-amber-500/30">
+                  🔒 VOLTA 1 — ARMAS LIBERAM NA VOLTA 2! (Estímulos do Camarote 2.0 já liberados abaixo!)
+                </div>
+              ) : (
+                <>
+                  <div className="my-2 px-2.5 py-1 rounded bg-zinc-900/90 border border-zinc-800 flex items-center justify-between text-[11px] font-mono">
+                    {camaroteLockedTarget ? (
+                      <>
+                        <span className="text-red-400 font-bold flex items-center gap-1.5">
+                          <Crosshair className="w-3.5 h-3.5 animate-spin" />
+                          ALVO NA MIRA: {camaroteLockedTarget.driver.shortName} ({camaroteLockedTarget.driver.teamCode})
+                        </span>
+                        <span className="text-zinc-300">
+                          HP {Math.round(camaroteLockedTarget.hp)}/{camaroteLockedTarget.maxHp}
+                        </span>
+                      </>
+                    ) : (
+                      <span className="text-zinc-500 flex items-center gap-1.5">
+                        <Gauge className="w-3.5 h-3.5" /> Aguardando seu humano alinhar um rival à frente...
+                      </span>
+                    )}
                   </div>
-                  <span className="text-[10px] text-zinc-300">
-                    {camaroteRacer.gunCooldown > 0
-                      ? `RECARGA ${camaroteRacer.gunCooldown.toFixed(1)}s`
-                      : `${camaroteRacer.bullets} balas`}
+
+                  <div className="grid grid-cols-3 gap-2">
+                    <button
+                      onClick={() => handleFireCamarote('gun')}
+                      disabled={camaroteRacer.bullets <= 0 || camaroteRacer.gunCooldown > 0}
+                      className="py-2 px-2.5 rounded-lg font-mono text-xs font-bold uppercase border transition-all flex flex-col items-center justify-center gap-0.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed bg-amber-500/15 hover:bg-amber-500/30 border-amber-400/70 text-amber-300"
+                    >
+                      <div className="flex items-center gap-1">
+                        <Flame className="w-3.5 h-3.5" /> [1] RAJADA
+                      </div>
+                      <span className="text-[10px] text-zinc-300">
+                        {camaroteRacer.gunCooldown > 0
+                          ? `RECARGA ${camaroteRacer.gunCooldown.toFixed(1)}s`
+                          : `${camaroteRacer.bullets} balas`}
+                      </span>
+                    </button>
+
+                    <button
+                      onClick={() => handleFireCamarote('missile')}
+                      disabled={
+                        camaroteRacer.missiles <= 0 ||
+                        camaroteRacer.missileCooldown > 0 ||
+                        !camaroteLockedTarget
+                      }
+                      className={`py-2 px-2.5 rounded-lg font-mono text-xs font-bold uppercase border transition-all flex flex-col items-center justify-center gap-0.5 cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed ${
+                        camaroteLockedTarget && camaroteRacer.missiles > 0 && camaroteRacer.missileCooldown <= 0
+                          ? 'bg-red-600 hover:bg-red-500 border-red-300 text-white shadow-[0_0_20px_rgba(239,68,68,0.55)] animate-pulse'
+                          : 'bg-red-500/15 border-red-500/50 text-red-300'
+                      }`}
+                    >
+                      <div className="flex items-center gap-1">
+                        <Rocket className="w-3.5 h-3.5" /> [2] MÍSSIL
+                      </div>
+                      <span className="text-[10px]">
+                        {camaroteRacer.missiles <= 0
+                          ? 'SEM MÍSSIL'
+                          : camaroteRacer.missileCooldown > 0
+                            ? `ARMANDO ${camaroteRacer.missileCooldown.toFixed(1)}s`
+                            : !camaroteLockedTarget
+                              ? 'SEM LOCK'
+                              : `${camaroteRacer.missiles} PRONTO!`}
+                      </span>
+                    </button>
+
+                    <button
+                      onClick={() => handleFireCamarote('mine')}
+                      disabled={camaroteRacer.mines <= 0 || camaroteRacer.mineCooldown > 0}
+                      className="py-2 px-2.5 rounded-lg font-mono text-xs font-bold uppercase border transition-all flex flex-col items-center justify-center gap-0.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed bg-orange-500/15 hover:bg-orange-500/30 border-orange-400/70 text-orange-300"
+                    >
+                      <div className="flex items-center gap-1">
+                        <Bomb className="w-3.5 h-3.5" /> [3] MINA
+                      </div>
+                      <span className="text-[10px] text-zinc-300">
+                        {camaroteRacer.mineCooldown > 0
+                          ? `AGUARDE ${camaroteRacer.mineCooldown.toFixed(1)}s`
+                          : `${camaroteRacer.mines} minas`}
+                      </span>
+                    </button>
+                  </div>
+                </>
+              )}
+
+              {/* Phase 3C — Camarote 2.0 Stimuli (Adrenaline & Neural Shock — 2 charges/race!) */}
+              <div className="grid grid-cols-2 gap-2 mt-2 pt-2 border-t border-zinc-800">
+                <button
+                  onClick={() => handleCamaroteStim('adrenaline')}
+                  disabled={camaroteRacer.stimCharges <= 0}
+                  className="py-1.5 px-2.5 rounded-lg font-mono text-[11px] font-bold uppercase border transition-all flex items-center justify-between cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed bg-cyan-500/15 hover:bg-cyan-500/30 border-cyan-400/70 text-cyan-200"
+                  title="Injeta adrenalina no cockpit (+14% ritmo & audiência; reação varia pelo traço do piloto!)"
+                >
+                  <span className="flex items-center gap-1">💉 [4] ADRENALINA</span>
+                  <span className="text-[10px] text-cyan-300">
+                    {camaroteRacer.adrenalineTimer > 0
+                      ? `ATIVO ${camaroteRacer.adrenalineTimer.toFixed(1)}s`
+                      : `${camaroteRacer.stimCharges}/2`}
                   </span>
                 </button>
 
                 <button
-                  onClick={() => handleFireCamarote('missile')}
-                  disabled={
-                    camaroteRacer.missiles <= 0 ||
-                    camaroteRacer.missileCooldown > 0 ||
-                    !camaroteLockedTarget
-                  }
-                  className={`py-2 px-2.5 rounded-lg font-mono text-xs font-bold uppercase border transition-all flex flex-col items-center justify-center gap-0.5 cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed ${
-                    camaroteLockedTarget && camaroteRacer.missiles > 0 && camaroteRacer.missileCooldown <= 0
-                      ? 'bg-red-600 hover:bg-red-500 border-red-300 text-white shadow-[0_0_20px_rgba(239,68,68,0.55)] animate-pulse'
-                      : 'bg-red-500/15 border-red-500/50 text-red-300'
-                  }`}
+                  onClick={() => handleCamaroteStim('neural_shock')}
+                  disabled={camaroteRacer.stimCharges <= 0}
+                  className="py-1.5 px-2.5 rounded-lg font-mono text-[11px] font-bold uppercase border transition-all flex items-center justify-between cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed bg-fuchsia-500/15 hover:bg-fuchsia-500/30 border-fuchsia-400/70 text-fuchsia-200"
+                  title="Choque neural no piloto (recarga 1.75x +22% dano armas; Medroso solta mina em pânico!)"
                 >
-                  <div className="flex items-center gap-1">
-                    <Rocket className="w-3.5 h-3.5" /> [2] MÍSSIL
-                  </div>
-                  <span className="text-[10px]">
-                    {camaroteRacer.missiles <= 0
-                      ? 'SEM MÍSSIL'
-                      : camaroteRacer.missileCooldown > 0
-                        ? `ARMANDO ${camaroteRacer.missileCooldown.toFixed(1)}s`
-                        : !camaroteLockedTarget
-                          ? 'SEM LOCK'
-                          : `${camaroteRacer.missiles} PRONTO!`}
+                  <span className="flex items-center gap-1">
+                    <Zap className="w-3.5 h-3.5" /> [5] CHOQUE NEURAL
                   </span>
-                </button>
-
-                <button
-                  onClick={() => handleFireCamarote('mine')}
-                  disabled={camaroteRacer.mines <= 0 || camaroteRacer.mineCooldown > 0}
-                  className="py-2 px-2.5 rounded-lg font-mono text-xs font-bold uppercase border transition-all flex flex-col items-center justify-center gap-0.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed bg-orange-500/15 hover:bg-orange-500/30 border-orange-400/70 text-orange-300"
-                >
-                  <div className="flex items-center gap-1">
-                    <Bomb className="w-3.5 h-3.5" /> [3] MINA
-                  </div>
-                  <span className="text-[10px] text-zinc-300">
-                    {camaroteRacer.mineCooldown > 0
-                      ? `AGUARDE ${camaroteRacer.mineCooldown.toFixed(1)}s`
-                      : `${camaroteRacer.mines} minas`}
+                  <span className="text-[10px] text-fuchsia-300">
+                    {camaroteRacer.neuralShockTimer > 0
+                      ? `ATIVO ${camaroteRacer.neuralShockTimer.toFixed(1)}s`
+                      : `${camaroteRacer.stimCharges}/2`}
                   </span>
                 </button>
               </div>

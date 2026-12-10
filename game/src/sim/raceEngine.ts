@@ -33,9 +33,20 @@ export interface RaceController {
   rng: SeededRng;
   step(dt: number): void;
   fireCamaroteWeapon(weapon: 'gun' | 'missile' | 'mine'): boolean;
+  triggerCamaroteStim(kind: 'adrenaline' | 'neural_shock'): boolean;
   setCamaroteRacer(racerId: string | null): void;
   setCamaroteAutoFire(enabled: boolean): void;
   getStandings(): RacerState[];
+}
+
+function areTeamsAllied(state: RaceState, teamA: string, teamB: string): boolean {
+  if (teamA === teamB) return true;
+  const pairs = state.config.alliedTeamPairs;
+  if (!pairs || pairs.length === 0) return false;
+  for (const [a, b] of pairs) {
+    if ((a === teamA && b === teamB) || (a === teamB && b === teamA)) return true;
+  }
+  return false;
 }
 
 export function createRaceController(config: RaceConfig): RaceController {
@@ -159,6 +170,9 @@ export function createRaceController(config: RaceConfig): RaceController {
       lastAttackerId: null,
       lockTargetId: null,
       lockProgress: 0,
+      stimCharges: 2,
+      adrenalineTimer: 0,
+      neuralShockTimer: 0,
 
       kills: 0,
       famousKills: 0,
@@ -229,6 +243,12 @@ export function createRaceController(config: RaceConfig): RaceController {
       if (weapon === 'gun') return tryFireGun(state, racer, rng, true);
       if (weapon === 'missile') return tryFireMissile(state, racer, rng, true);
       return tryDropMine(state, racer);
+    },
+    triggerCamaroteStim(kind: 'adrenaline' | 'neural_shock') {
+      if (!state.camaroteRacerId || state.finished) return false;
+      const racer = state.racers.find((r) => r.id === state.camaroteRacerId);
+      if (!racer || !racer.alive || racer.finished) return false;
+      return applyCamaroteStim(state, racer, kind);
     },
     setCamaroteRacer(racerId: string | null) {
       state.camaroteRacerId = racerId;
@@ -327,12 +347,18 @@ function stepRace(state: RaceState, physics: Physics2DEngine, rng: SeededRng, dt
   const controls = new Map<string, DriverControlOutput>();
   for (const r of state.racers) {
     if (!r.alive) continue;
-    r.gunCooldown = Math.max(0, r.gunCooldown - dt);
-    r.missileCooldown = Math.max(0, r.missileCooldown - dt);
-    r.mineCooldown = Math.max(0, r.mineCooldown - dt);
+    r.adrenalineTimer = Math.max(0, r.adrenalineTimer - dt);
+    r.neuralShockTimer = Math.max(0, r.neuralShockTimer - dt);
+    const cdRate = r.neuralShockTimer > 0 ? 1.75 : 1.0;
+    r.gunCooldown = Math.max(0, r.gunCooldown - dt * cdRate);
+    r.missileCooldown = Math.max(0, r.missileCooldown - dt * cdRate);
+    r.mineCooldown = Math.max(0, r.mineCooldown - dt * cdRate);
     r.oilCooldown = Math.max(0, r.oilCooldown - dt);
     r.wallCooldown = Math.max(0, r.wallCooldown - dt);
     r.wreckCooldown = Math.max(0, r.wreckCooldown - dt);
+    if (r.adrenalineTimer > 0 && !r.finished) {
+      r.audience += 4.5 * dt * r.car.styleMultiplier;
+    }
     controls.set(r.id, computeDriverControls(state, r, leaderDist, secondDist));
   }
 
@@ -518,8 +544,8 @@ function findBestTargetAhead(
 
   for (const other of state.racers) {
     if (other.id === racer.id || !other.alive || other.finished) continue;
-    // Teammates never target each other intentionally
-    if (other.driver.teamId === racer.driver.teamId) continue;
+    // Teammates and Holding/Satellite allied teams never target each other intentionally
+    if (areTeamsAllied(state, other.driver.teamId, racer.driver.teamId)) continue;
 
     const dx = other.x - racer.x;
     const dz = other.z - racer.z;
@@ -630,7 +656,7 @@ function updateTargetingAndCombat(
   if (racer.mines > 0 && racer.mineCooldown <= 0) {
     let pursuerClose = false;
     for (const other of state.racers) {
-      if (other.id === racer.id || !other.alive || other.driver.teamId === racer.driver.teamId) continue;
+      if (other.id === racer.id || !other.alive || areTeamsAllied(state, other.driver.teamId, racer.driver.teamId)) continue;
       const behind = forwardTrackDistance(other.distance, racer.distance, state.track.totalLength);
       if (behind > 5 && behind < 26) {
         pursuerClose = true;
@@ -700,7 +726,8 @@ function stepGunBurst(state: RaceState, racer: RacerState, rng: SeededRng, dt: n
   const muzzleZ = racer.z + fwdZ * 2.5 + rightZ * (racer.gunBarrelSide * 0.58);
 
   // Calibrated per-round minigun chip damage (0.18-0.33 raw) for intense tracers + ~2.5-3.5 deaths/race
-  const rawDamage = rng.range(0.18, 0.33) * (0.82 + atkEff / 220);
+  const shockMul = racer.neuralShockTimer > 0 ? 1.22 : 1.0;
+  const rawDamage = rng.range(0.18, 0.33) * (0.82 + atkEff / 220) * shockMul;
 
   state.projectiles.push({
     id: state.nextEntityId++,
@@ -750,7 +777,8 @@ function tryFireMissile(
 
   const atkEff = getEffectiveSkill(racer.driver, 'ataque');
   // Calibrated missile damage: 32-40 raw (ignores 50% base defense -> top finisher weapon!)
-  const rawDamage = rng.range(32, 40) * (0.88 + atkEff / 340);
+  const shockMul = racer.neuralShockTimer > 0 ? 1.22 : 1.0;
+  const rawDamage = rng.range(32, 40) * (0.88 + atkEff / 340) * shockMul;
   const angle = Math.atan2(target.x - racer.x, target.z - racer.z);
   const speed = 104;
 
@@ -966,7 +994,7 @@ function updateProjectiles(
     const hitRadius = p.kind === 'missile' ? 3.0 : 2.25;
     for (const target of state.racers) {
       if (!target.alive || target.finished || target.id === p.ownerId) continue;
-      if (target.driver.teamId === p.ownerTeamId) continue;
+      if (areTeamsAllied(state, target.driver.teamId, p.ownerTeamId)) continue;
 
       if (Math.hypot(p.x - target.x, p.z - target.z) < hitRadius) {
         const attacker = state.racers.find((r) => r.id === p.ownerId) ?? null;
@@ -1007,7 +1035,7 @@ function updateProjectiles(
           const missileSplashRadius = 8.0;
           for (const nearby of state.racers) {
             if (!nearby.alive || nearby.finished || nearby.id === target.id) continue;
-            if (attacker && nearby.driver.teamId === attacker.driver.teamId) continue;
+            if (attacker && areTeamsAllied(state, nearby.driver.teamId, attacker.driver.teamId)) continue;
             const bDist = Math.hypot(nearby.x - target.x, nearby.z - target.z);
             if (bDist < missileSplashRadius) {
               const falloff = 1 - bDist / missileSplashRadius;
@@ -1397,6 +1425,87 @@ function finalizeRace(state: RaceState): void {
 
   state.summary = summary;
   state.totalAudience = summary.reduce((acc, row) => acc + row.audience, 0);
+}
+
+function applyCamaroteStim(
+  state: RaceState,
+  racer: RacerState,
+  kind: 'adrenaline' | 'neural_shock'
+): boolean {
+  if (racer.stimCharges <= 0 || !racer.alive || racer.finished) return false;
+  racer.stimCharges -= 1;
+
+  const perm = racer.driver.trait;
+  const temp = racer.driver.temporaryTrait;
+
+  if (kind === 'adrenaline') {
+    let duration = 8.0;
+    let audienceGain = 40;
+    let msg = `💉 INJEÇÃO DE ADRENALINA! ${racer.driver.shortName} cravou o pé no assoalho (+14% ritmo por 8s)!`;
+
+    if (temp === 'Showman') {
+      duration = 8.5;
+      audienceGain = 78;
+      msg = `💉 ADRENALINA NO SHOWMAN ${racer.driver.shortName}! Drift em chamas — a arquibancada alienígena foi ao delírio!`;
+    } else if (temp === 'Medroso') {
+      duration = 5.5;
+      racer.oilOnTires = Math.min(1, racer.oilOnTires + 0.14);
+      audienceGain = 30;
+      msg = `💉 ADRENALINA EM ${racer.driver.shortName} (Medroso)! Entrou em pânico acelerando com as mãos tremendo!`;
+    } else if (temp === 'Destemido' || perm === 'Psicopata' || perm === 'Ambicioso') {
+      duration = 10.0;
+      audienceGain = 52;
+      msg = `💉 INJEÇÃO DE ADRENALINA! ${racer.driver.shortName} (${temp ?? perm}) arrancou em modo turbo por 10s!`;
+    }
+
+    racer.adrenalineTimer = Math.max(racer.adrenalineTimer, duration);
+    racer.audience += Math.round(audienceGain * racer.car.styleMultiplier);
+    spawnBurst(state, 'drop', racer.x, 1.5, racer.z, 4.6, '#22d3ee', 0.45);
+    pushEvent(state, racer.lap, 'camarote', msg, '#22d3ee', {
+      x: racer.x,
+      z: racer.z,
+      racerId: racer.id,
+    });
+    return true;
+  }
+
+  // kind === 'neural_shock'
+  let duration = 6.5;
+  let audienceGain = 36;
+  let msg = `⚡ CHOQUE NEURAL em ${racer.driver.shortName}! Recarga de armas 1.75x e +22% dano por 6.5s!`;
+
+  racer.gunCooldown = 0;
+  racer.missileCooldown = Math.min(racer.missileCooldown, 0.35);
+
+  if (temp === 'Medroso') {
+    duration = 4.5;
+    audienceGain = 42;
+    if (state.weaponsUnlocked && racer.mines > 0) {
+      racer.mineCooldown = 0;
+      tryDropMine(state, racer);
+      msg = `⚡ CHOQUE NEURAL em ${racer.driver.shortName} (Medroso)! Levou um susto e largou uma mina defensiva na hora!`;
+    } else {
+      msg = `⚡ CHOQUE NEURAL em ${racer.driver.shortName} (Medroso)! Reflexo de pânico liberou as armas mais rápido!`;
+    }
+  } else if (perm === 'Psicopata' || perm === 'Vingativo') {
+    duration = 8.5;
+    audienceGain = 55;
+    msg = `⚡ CHOQUE NEURAL! ${racer.driver.shortName} (${perm}) entrou em fúria sanguinária (+22% dano e recarga turbo por 8.5s)!`;
+  } else if (perm === 'Calculista' || perm === 'Veterano') {
+    racer.lockProgress = 1;
+    audienceGain = 40;
+    msg = `⚡ CHOQUE NEURAL em ${racer.driver.shortName} (${perm})! Mira travada 100% instantaneamente com sobrecarga de armas!`;
+  }
+
+  racer.neuralShockTimer = Math.max(racer.neuralShockTimer, duration);
+  racer.audience += Math.round(audienceGain * racer.car.styleMultiplier);
+  spawnBurst(state, 'lucky', racer.x, 1.6, racer.z, 4.8, '#e879f9', 0.45);
+  pushEvent(state, racer.lap, 'camarote', msg, '#e879f9', {
+    x: racer.x,
+    z: racer.z,
+    racerId: racer.id,
+  });
+  return true;
 }
 
 /**

@@ -1,6 +1,7 @@
 import type { CarArchetypeId, TraitRarity } from './types';
 
 export type RationLevelId = 'cheap' | 'standard' | 'premium';
+export type FacilityKey = 'training' | 'marketing' | 'aesthetics' | 'giftshop';
 export type UpgradeKey =
   | 'bullets'
   | 'armor'
@@ -118,10 +119,10 @@ export const BALANCE_CONFIG = {
     openingPoolMin: 15,
     auctionTopCount: 3,
     sellMultiplier: 0.7, // -30% shady market discount on resale!
-    baseHumanPrice: 260,
-    ppPriceMultiplier: 18,
-    ppExponentialFactor: 0.95, // Exponential premium for high PP (PP 20 ~₵650, PP 40 ~₵2.2k, PP 60 ~₵5.8k, PP 80 ~₵12k+)
-    famePriceMultiplier: 32,
+    baseHumanPrice: 220,
+    ppPriceMultiplier: 17,
+    ppExponentialFactor: 1.0, // Cheap rookies (PP 14-18) ~₵500-₵650; Elite (PP 50-80) ~₵2.8k-₵9.5k+
+    famePriceMultiplier: 34,
     titlePriceBonus: 750,
     perkPriceBonus: 280,
     traitRarityMultipliers: {
@@ -154,8 +155,8 @@ export const BALANCE_CONFIG = {
       tank: 2050,
     } as Record<CarArchetypeId, number>,
     carSellMultiplier: 0.55,
-    secondSlotUnlockCost: 7500,
-    repairCostPerHp: 14, // e.g., repairing 50 HP = ₵700
+    secondSlotUnlockCost: 6800,
+    repairCostPerHp: 13, // e.g., repairing 50 HP = ₵650
     rebuildCostRatio: 0.4, // 40% of car base price to salvage an exploded chassis
     // Permanent max recoverable HP cap after 0, 1, 2, 3, 4, 5, 6+ explosions in a season
     explosionRecoveryCaps: [1.0, 0.8, 0.6, 0.45, 0.3, 0.2, 0.1] as readonly number[],
@@ -173,8 +174,8 @@ export const BALANCE_CONFIG = {
     extraMechanicRepairDiscount: 0.2, // Each extra dedicated mechanic cuts repair cost by 20% (max 40%)
     maxRepairDiscount: 0.4,
     extraMechanicTradeoffBonus: 0.1, // +10% extra trade-off reduction per helper mechanic
-    salaryPerRaceBase: 60,
-    salaryPerMechanicSkill: 2.2,
+    salaryPerRaceBase: 75,
+    salaryPerMechanicSkill: 2.5,
   },
 
   // Upgrades (always with real trade-offs!)
@@ -270,16 +271,16 @@ export const BALANCE_CONFIG = {
     },
   } as Record<UpgradeKey, UpgradeSpec>,
 
-  // Per-race Economy (TV Quota driven by Team Fame + Audience; Fixed costs)
+  // Per-race Economy (TV Quota driven by Team Fame + Audience; Fixed costs — calibrated for Hardcore Dent Garage!)
   economy: {
-    tvQuotaBase: 260,
-    tvQuotaPerTeamFame: 24,
-    tvQuotaPerAudienceM: 0.42,
-    ammoRestockBasePerCar: 140,
+    tvQuotaBase: 270,
+    tvQuotaPerTeamFame: 13,
+    tvQuotaPerAudienceM: 0.11,
+    ammoRestockBasePerCar: 160,
     sponsorPayoutScale: 1.0,
-    seasonChampionPrizeCash: 2200,
-    teamChampionPrizeCash: 2500,
-    teamFameGainFromAudienceDivisor: 650,
+    seasonChampionPrizeCash: 2800,
+    teamChampionPrizeCash: 3200,
+    teamFameGainFromAudienceDivisor: 1450,
     teamFameGainPerWin: 3,
     teamFameGainPerKill: 1,
     teamFameDecayOffseason: 2,
@@ -290,7 +291,7 @@ export const BALANCE_CONFIG = {
     cheap: {
       id: 'cheap' as RationLevelId,
       name: 'Ração Industrial (Lixo)',
-      costPerHuman: 45,
+      costPerHuman: 50,
       staminaDrainMultiplier: 1.15,
       fearChanceMod: 0.12,
       desc: 'Baratíssima, mas cansa os humanos mais rápido.',
@@ -298,7 +299,7 @@ export const BALANCE_CONFIG = {
     standard: {
       id: 'standard' as RationLevelId,
       name: 'Ração Padrão da Liga',
-      costPerHuman: 130,
+      costPerHuman: 135,
       staminaDrainMultiplier: 1.0,
       fearChanceMod: 0.0,
       desc: 'Nutrição básica sintética sem penalidades.',
@@ -306,7 +307,7 @@ export const BALANCE_CONFIG = {
     premium: {
       id: 'premium' as RationLevelId,
       name: 'Dieta Terráquea Premium',
-      costPerHuman: 300,
+      costPerHuman: 290,
       staminaDrainMultiplier: 0.85,
       fearChanceMod: -0.15,
       desc: 'Comida real! Menos fadiga e moral blindada.',
@@ -320,7 +321,7 @@ export const BALANCE_CONFIG = {
       name: 'Jaula Metálica',
       humanSlots: 3,
       upgradeCost: 0,
-      upkeepPerRace: 40,
+      upkeepPerRace: 55,
       fearReduction: 0,
       resaleBonus: 0,
       desc: 'Máx. 3 humanos na equipe. Custo mínimo no ferro frio.',
@@ -329,8 +330,8 @@ export const BALANCE_CONFIG = {
       level: 2 as const,
       name: 'Beliche Simples',
       humanSlots: 4,
-      upgradeCost: 1400,
-      upkeepPerRace: 120,
+      upgradeCost: 1650,
+      upkeepPerRace: 165,
       fearReduction: 0.15,
       resaleBonus: 0.08,
       desc: 'Máx. 4 humanos • reduz trauma e valoriza revenda (+8%).',
@@ -339,8 +340,8 @@ export const BALANCE_CONFIG = {
       level: 3 as const,
       name: 'Dormitório Terráqueo',
       humanSlots: 5,
-      upgradeCost: 3400,
-      upkeepPerRace: 260,
+      upgradeCost: 4000,
+      upkeepPerRace: 330,
       fearReduction: 0.35,
       resaleBonus: 0.18,
       desc: 'Máx. 5 humanos • camas reais e +18% no valor de revenda.',
@@ -349,8 +350,8 @@ export const BALANCE_CONFIG = {
       level: 4 as const,
       name: 'Suíte VIP Holográfica',
       humanSlots: 6,
-      upgradeCost: 6800,
-      upkeepPerRace: 480,
+      upgradeCost: 7800,
+      upkeepPerRace: 580,
       fearReduction: 0.6,
       resaleBonus: 0.3,
       desc: 'Máx. 6 humanos • luxo de astros (+30% revenda, quase sem trauma).',
@@ -390,12 +391,62 @@ export const BALANCE_CONFIG = {
     },
   ] as readonly ConsumableSpec[],
 
+  // Extra HQ Facilities (Phase 3C: Training, Marketing, Aesthetics, Gift Shop)
+  facilities: {
+    training: {
+      key: 'training' as FacilityKey,
+      name: 'Centro de Treinamento',
+      shortDesc: 'Treina Reservas (+1/+2/+3 skill/corrida) e +1 XP extra no Nv 3',
+      costs: [2600, 5200, 8800],
+      upkeepPerRace: [0, 140, 290, 480],
+      reserveSkillGain: [0, 1, 2, 3],
+    },
+    marketing: {
+      key: 'marketing' as FacilityKey,
+      name: 'Publicidade & Marketing',
+      shortDesc: '+15%/+30%/+45% ganho de Fama da Equipe e mais Sponsor Drops',
+      costs: [2400, 4800, 8200],
+      upkeepPerRace: [0, 120, 250, 420],
+      fameGainMultiplier: [1.0, 1.15, 1.3, 1.45],
+    },
+    aesthetics: {
+      key: 'aesthetics' as FacilityKey,
+      name: 'Estética Automotiva',
+      shortDesc: '+10%/+20%/+30% Estilo/Audiência nos carros na pista',
+      costs: [2200, 4500, 7800],
+      upkeepPerRace: [0, 110, 230, 390],
+      carStyleBonus: [0, 0.1, 0.2, 0.3],
+    },
+    giftshop: {
+      key: 'giftshop' as FacilityKey,
+      name: 'Loja de Gifts & Merch',
+      shortDesc: 'Receita passiva por etapa baseada na Fama (₵5/₵10/₵16 × Fama)',
+      costs: [3200, 6400, 10800],
+      upkeepPerRace: [0, 120, 260, 440],
+      incomePerFame: [0, 5, 10, 16],
+    },
+  },
+
+  // Lap-1 Galactic Betting (bet on ANY pilot before weapons unlock!)
+  betting: {
+    stakeOptions: [100, 250, 500, 1000] as readonly number[],
+    minOdds: 1.8,
+    maxOdds: 9.5,
+  },
+
+  // Failed Franchise Buyout Auction (+1 Satellite Team max!)
+  franchiseBuyout: {
+    baseStartingBid: 6500,
+    bidIncrement: 750,
+    dividendRate: 0.35, // Parent holding earns 35% of satellite team's net TV+sponsor revenue
+  },
+
   // AI Economic Behavior for the 9 Rival Alien Owners
   ai: {
     bidMaxCashFraction: 0.55,
-    upgradeCashReserve: 1600,
+    upgradeCashReserve: 2200,
     repairTriggerRatio: 0.78,
-    buySecondSlotThreshold: 11500,
-    bankruptcyNewOwnerCash: 2400,
+    buySecondSlotThreshold: 14500,
+    bankruptcyNewOwnerCash: 2600,
   },
 } as const;
