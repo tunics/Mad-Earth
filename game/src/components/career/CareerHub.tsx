@@ -1714,11 +1714,52 @@ export const CareerHub: React.FC<CareerHubProps> = (props) => {
                           </div>
                           <div className="text-[11px] text-zinc-400 mt-0.5">
                             Caixa Est.: <strong className="text-emerald-400">₵{target.cash.toLocaleString('pt-BR')}</strong> • Fama:{' '}
-                            <strong className="text-cyan-300">{target.fame}</strong> • Alojamento Nv {target.housingLevel}
+                            <strong className="text-cyan-300">{target.fame}</strong> • Alojamento Nv {target.housingLevel}/4 ({getTeamHumanSlotLimit(target)} vagas) • Ração:{' '}
+                            <strong className="text-amber-300 uppercase">{target.rationLevel}</strong>
                           </div>
                         </div>
                       </div>
                     </div>
+
+                    {/* Spy HQ Structures & Chief Mechanic */}
+                    {(() => {
+                      const targetMech = getTeamChiefMechanic(career, target.teamId);
+                      const fac = target.facilities ?? { training: 0, marketing: 0, aesthetics: 0, giftshop: 0 };
+                      return (
+                        <div className="space-y-2">
+                          <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] text-zinc-400 uppercase font-bold">
+                            <span>🏗️ SEDE &amp; ESTRUTURAS RIVAIS:</span>
+                            <span className="text-orange-300 normal-case">
+                              Mecânico-Chefe:{' '}
+                              {targetMech.human
+                                ? `${targetMech.human.profile.shortName} (MEC ${targetMech.skill} • Tier ${targetMech.tier}${targetMech.isDualRole ? ' • Emerg.' : ''})`
+                                : 'Nenhum'}
+                            </span>
+                          </div>
+                          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[10px]">
+                            {(['training', 'marketing', 'aesthetics', 'giftshop'] as FacilityKey[]).map((fk) => {
+                              const spec = BALANCE_CONFIG.facilities[fk];
+                              const lvl = fac[fk] ?? 0;
+                              return (
+                                <div
+                                  key={fk}
+                                  className={`p-2 rounded-lg border ${
+                                    lvl > 0
+                                      ? 'bg-purple-950/30 border-purple-500/50 text-purple-200'
+                                      : 'bg-zinc-950 border-zinc-800 text-zinc-500'
+                                  }`}
+                                >
+                                  <div className="font-bold truncate">{spec.name}</div>
+                                  <div className={lvl > 0 ? 'text-emerald-300 font-black mt-0.5' : 'text-zinc-600 mt-0.5'}>
+                                    Nv {lvl}/3
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      );
+                    })()}
 
                     {/* Spy Cars & Upgrades */}
                     <div className="space-y-2">

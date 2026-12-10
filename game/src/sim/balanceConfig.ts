@@ -121,8 +121,8 @@ export const BALANCE_CONFIG = {
     sellMultiplier: 0.7, // -30% shady market discount on resale!
     baseHumanPrice: 220,
     ppPriceMultiplier: 17,
-    ppExponentialFactor: 1.0, // Cheap rookies (PP 14-18) ~₵500-₵650; Elite (PP 50-80) ~₵2.8k-₵9.5k+
-    famePriceMultiplier: 34,
+    ppExponentialFactor: 1.75, // Rookies (PP 14-18) ~₵500-₵650; PP 40 ~₵2.2k; PP 50 ~₵3.5k-₵4.8k; PP 70+ ~₵7.5k-₵13k+
+    famePriceMultiplier: 36,
     titlePriceBonus: 750,
     perkPriceBonus: 280,
     traitRarityMultipliers: {
@@ -443,10 +443,10 @@ export const BALANCE_CONFIG = {
 
   // AI Economic Behavior for the 9 Rival Alien Owners
   ai: {
-    bidMaxCashFraction: 0.55,
-    upgradeCashReserve: 2200,
-    repairTriggerRatio: 0.78,
-    buySecondSlotThreshold: 14500,
+    bidMaxCashFraction: 0.62,
+    upgradeCashReserve: 2400,
+    repairTriggerRatio: 0.84,
+    buySecondSlotThreshold: 10600,
     bankruptcyNewOwnerCash: 2600,
   },
 } as const;

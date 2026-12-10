@@ -605,27 +605,128 @@ function openMarketAndAuction(career: CareerState, newHumansCount: number): void
   }
 }
 
+function releaseAiHumanToMarket(career: CareerState, team: CareerTeamState, human: WorldHumanRecord): void {
+  const payout = calculateHumanSellPrice(human, team.housingLevel);
+  team.cash += payout;
+  human.currentTeamId = null;
+  human.status = 'free_agent';
+  human.role = null;
+  human.assignedCarId = null;
+  human.profile.teamId = 'free';
+  human.profile.teamCode = 'LIV';
+  human.profile.teamName = 'Agente Livre';
+  human.history.push(`T${career.seasonNumber}: Dispensado/vendido pela ${team.code} por ₵${payout}.`);
+
+  const existing = career.marketListings.find((l) => l.humanId === human.id);
+  if (!existing) {
+    career.marketListings.push({
+      humanId: human.id,
+      basePrice: calculateHumanPrice(human),
+      isAuction: false,
+      sold: false,
+      boughtByTeamId: null,
+    });
+  } else {
+    existing.sold = false;
+    existing.isAuction = false;
+    existing.boughtByTeamId = null;
+    existing.basePrice = calculateHumanPrice(human);
+  }
+}
+
+/**
+ * Smart AI Roster Optimizer:
+ * - Always keeps the best specialist Mechanic on the bench (`role = 'mechanic'`) so Tier 2/3 upgrades stay unlocked!
+ * - Always puts the highest-PP living humans into ready cars as pure `'driver'`.
+ * - Uses surplus roster slots as a 2nd Mechanic (if high mecanica) or trained Reserve.
+ * - Falls back to emergency `'driver_mechanic'` ONLY if a ready car still has no pure driver!
+ */
+function optimizeAiRoster(career: CareerState, team: CareerTeamState, allowEmergencyDualRole = true): void {
+  const living = getTeamHumans(career, team.teamId, true);
+  if (living.length === 0) return;
+
+  const readyCars = team.cars.filter((c) => !c.needsRebuild);
+  // Reset temporary assignments cleanly
+  for (const h of living) {
+    h.assignedCarId = null;
+    h.role = 'reserve';
+  }
+
+  // 1. Reserve 1 dedicated Chief Mechanic on the bench whenever we have more humans than ready cars!
+  let chiefMech: WorldHumanRecord | null = null;
+  if (living.length > readyCars.length) {
+    // Prefer a true specialist (high mecanica relative to driving PP, e.g. Maria Mendes PP 18 / MEC 62!)
+    const sortedForMech = [...living].sort(
+      (a, b) => b.mecanica - b.pp * 0.45 - (a.mecanica - a.pp * 0.45) || b.mecanica - a.mecanica
+    );
+    chiefMech = sortedForMech[0];
+    chiefMech.role = 'mechanic';
+    chiefMech.assignedCarId = null;
+  }
+
+  // 2. Assign highest-PP remaining humans into ready cars as pure drivers!
+  const driverCandidates = living
+    .filter((h) => h.id !== chiefMech?.id)
+    .sort((a, b) => b.pp - a.pp || b.profile.skills.fama - a.profile.skills.fama);
+
+  for (let i = 0; i < readyCars.length; i++) {
+    const car = readyCars[i];
+    const driver = driverCandidates[i];
+    if (driver) {
+      driver.role = 'driver';
+      driver.assignedCarId = car.id;
+      driver.profile.archetype = car.archetype;
+    } else if (allowEmergencyDualRole && chiefMech && !chiefMech.assignedCarId) {
+      chiefMech.role = 'driver_mechanic';
+      chiefMech.assignedCarId = car.id;
+      chiefMech.profile.archetype = car.archetype;
+    }
+  }
+
+  // 3. Extra unassigned humans: 2nd dedicated mechanic if high mecanica & rich, else Reserve (trained by Training HQ!)
+  const spares = living.filter((h) => h.id !== chiefMech?.id && !h.assignedCarId);
+  for (const sp of spares) {
+    if (team.cash >= 5000 && sp.mecanica >= 34 && sp.mecanica >= sp.pp) {
+      sp.role = 'mechanic';
+    } else {
+      sp.role = 'reserve';
+    }
+  }
+}
+
 function getAiMaxBidForHuman(career: CareerState, team: CareerTeamState, human: WorldHumanRecord): number {
-  const livingDrivers = getTeamHumans(career, team.teamId, true).filter(
-    (h) => h.role === 'driver' || h.role === 'driver_mechanic'
-  );
-  const needsDriver = livingDrivers.length < team.carSlots;
-  if (!needsDriver && team.cash < 5500) return 0;
+  const living = getTeamHumans(career, team.teamId, true);
+  const pureDrivers = living.filter((h) => h.role === 'driver');
+  const hasEmergencyDual = living.some((h) => h.role === 'driver_mechanic');
+  const weakestDriverPP =
+    pureDrivers.length > 0 ? Math.min(...pureDrivers.map((d) => d.pp)) : 0;
 
-  // Must keep enough cash for at least 1 car if team has no car yet!
-  const carReserve = team.cars.length < team.carSlots ? BALANCE_CONFIG.cars.basePrices.standard : 400;
-  const spendable = Math.max(0, team.cash - carReserve);
+  const needsEmptySeat = pureDrivers.length < team.carSlots || hasEmergencyDual;
+  const isClearUpgrade = pureDrivers.length > 0 && human.pp >= weakestDriverPP + 7;
+
+  // Don't waste money on someone who isn't an empty-seat fill OR a meaningful +7 PP upgrade!
+  if (!needsEmptySeat && !isClearUpgrade) return 0;
+
+  // Always maintain a sensible cash reserve (cars needed + operating cushion!)
+  const carsNeeded = Math.max(0, team.carSlots - team.cars.length);
+  const carReserve = carsNeeded * BALANCE_CONFIG.cars.basePrices.standard;
+  const operatingReserve = team.level <= 3 ? 2500 : 1400;
+  const spendable = Math.max(0, team.cash - carReserve - operatingReserve);
+  if (spendable < BALANCE_CONFIG.market.minHumanPrice) return 0;
+
   const maxByCash = Math.floor(spendable * BALANCE_CONFIG.ai.bidMaxCashFraction);
-
   const marketVal = calculateHumanPrice(human);
   const alien = career.aliens[team.ownerAlienId];
-  let affinity = 1.05;
+  let affinity = needsEmptySeat ? 1.15 : 1.08;
   if (alien?.personality === 'media' && (human.profile.skills.carisma >= 50 || human.profile.skills.fama >= 20)) {
-    affinity = 1.25;
+    affinity += 0.18;
   } else if (alien?.personality === 'warlord' && (human.profile.trait === 'Psicopata' || human.profile.skills.ataque >= 50)) {
-    affinity = 1.22;
+    affinity += 0.16;
   } else if (alien?.personality === 'bureaucrat') {
-    affinity = 0.95;
+    affinity -= 0.06;
+  }
+  if (human.pp >= weakestDriverPP + 15) {
+    affinity += 0.15; // Really wants a franchise star!
   }
 
   return Math.min(maxByCash, Math.round(marketVal * affinity));
@@ -650,7 +751,26 @@ function settleCurrentAuctionLot(career: CareerState): void {
       human.history.push(
         `T${career.seasonNumber}: Arrematado no Leilão pela ${winner.code} por ₵${auc.currentBid}.`
       );
-      if (winner.isPlayer) human.exPlayerDriver = true;
+      if (winner.isPlayer) {
+        human.exPlayerDriver = true;
+      } else if (winner.cars.length > 0) {
+        // AI immediately promotes the new star into the seat & trims excess if over housing cap!
+        optimizeAiRoster(career, winner, true);
+        const cap = getTeamHumanSlotLimit(winner);
+        const livingAfter = getTeamHumans(career, winner.teamId, true);
+        if (livingAfter.length > cap) {
+          const nextH = BALANCE_CONFIG.housing.find((h) => h.level === winner.housingLevel + 1);
+          if (nextH && winner.cash >= nextH.upgradeCost + 4500) {
+            winner.cash -= nextH.upgradeCost;
+            winner.housingLevel = nextH.level;
+          } else {
+            const expendable = livingAfter
+              .filter((h) => h.id !== human.id && h.role === 'reserve')
+              .sort((a, b) => a.pp - b.pp)[0];
+            if (expendable) releaseAiHumanToMarket(career, winner, expendable);
+          }
+        }
+      }
       listing.sold = true;
       listing.boughtByTeamId = winner.teamId;
       auc.log.push(`✅ MARTELO BATIDO! ${winner.hudName} (${winner.code}) levou ${human.profile.name} por ₵${auc.currentBid}!`);
@@ -1471,20 +1591,36 @@ export function passFranchiseAuction(career: CareerState): CareerState {
 function ensureAiTeamPreparedForSeason(career: CareerState, team: CareerTeamState): void {
   const rng = nextRng(career);
   const alien = career.aliens[team.ownerAlienId];
+  if (!team.facilities) {
+    team.facilities = { training: 0, marketing: 0, aesthetics: 0, giftshop: 0 };
+  }
 
-  // 1. Offseason fresh chassis repair / replace destroyed cars
+  // 0. Pull any emergency `driver_mechanic` back onto the Mechanic bench BEFORE shopping
+  //    so the team recognizes the empty seat AND restores its Tier 2/3 Mechanic!
+  for (const h of getTeamHumans(career, team.teamId, true)) {
+    if (h.role === 'driver_mechanic') {
+      h.role = 'mechanic';
+      h.assignedCarId = null;
+    }
+  }
+
+  // 1. Offseason fresh chassis repair / replace destroyed cars (honoring multi-mechanic discount!)
+  const mechPre = getTeamChiefMechanic(career, team.teamId);
+  const repDiscountMult = Math.max(0.4, 1 - mechPre.repairDiscount);
   for (const car of team.cars) {
     car.explosionsThisSeason = 0;
     car.hpCapRatio = 1.0;
     if (car.needsRebuild) {
-      const rebuildCost = Math.round(BALANCE_CONFIG.cars.basePrices[car.archetype] * BALANCE_CONFIG.cars.rebuildCostRatio);
+      const rebuildCost = Math.round(
+        BALANCE_CONFIG.cars.basePrices[car.archetype] * BALANCE_CONFIG.cars.rebuildCostRatio * repDiscountMult
+      );
       if (team.cash >= rebuildCost) {
         team.cash -= rebuildCost;
         car.needsRebuild = false;
         car.currentHp = car.maxHp;
       }
     } else if (car.currentHp < car.maxHp) {
-      const repCost = Math.round((car.maxHp - car.currentHp) * BALANCE_CONFIG.cars.repairCostPerHp);
+      const repCost = Math.round((car.maxHp - car.currentHp) * BALANCE_CONFIG.cars.repairCostPerHp * repDiscountMult);
       if (team.cash >= repCost) {
         team.cash -= repCost;
         car.currentHp = car.maxHp;
@@ -1495,16 +1631,41 @@ function ensureAiTeamPreparedForSeason(career: CareerState, team: CareerTeamStat
   // Remove cars still needing rebuild if team couldn't afford them
   team.cars = team.cars.filter((c) => !c.needsRebuild);
 
-  // 2. Possibly unlock 2nd slot if very rich
+  // 2. Upgrade Housing ONLY when actually needing beds (avoid burning ₵7.8k + ₵580/race on empty Nv4 suites!)
+  if (team.housingLevel < 4) {
+    const nextH = BALANCE_CONFIG.housing.find((h) => h.level === team.housingLevel + 1);
+    const livingNow = getTeamHumans(career, team.teamId, true).length;
+    const slotsNow = getTeamHumanSlotLimit(team);
+    const wantsBeds =
+      team.housingLevel === 1
+        ? livingNow >= slotsNow - 1 || team.carSlots >= 2
+        : team.housingLevel === 2
+          ? livingNow >= slotsNow
+          : livingNow >= slotsNow && team.cash >= (nextH?.upgradeCost ?? 99999) + 7500;
+    const minCushion = team.housingLevel >= 3 ? 7500 : 4200;
+    if (nextH && wantsBeds && team.cash >= nextH.upgradeCost + minCushion) {
+      team.cash -= nextH.upgradeCost;
+      team.housingLevel = nextH.level;
+      pushLeagueNews(
+        career,
+        `🏠 T${career.seasonNumber}: ${team.code} expandiu o Alojamento para ${nextH.name} (Nv ${nextH.level})!`
+      );
+    }
+  }
+
+  // 3. Unlock 2nd car slot when comfortably rich
   if (team.carSlots < 2 && team.cash >= BALANCE_CONFIG.ai.buySecondSlotThreshold) {
     team.cash -= BALANCE_CONFIG.cars.secondSlotUnlockCost;
     team.carSlots = 2;
-    pushLeagueNews(career, `🏗️ T${career.seasonNumber}: ${team.hudName} (${team.code}) expandiu a garagem para 2 carros!`);
+    pushLeagueNews(
+      career,
+      `🏗️ T${career.seasonNumber}: ${team.hudName} (${team.code}) expandiu a garagem para 2 carros!`
+    );
   }
 
-  // 3. Buy cars to fill slots
+  // 4. Buy cars to fill slots (prefer signature team archetypes!)
   const teamDef = TEAMS.find((t) => t.id === team.teamId);
-  const prefArchs: CarArchetypeId[] = teamDef ? [...teamDef.defaultCars, 'standard'] : ['standard'];
+  const prefArchs: CarArchetypeId[] = teamDef ? [...teamDef.defaultCars, 'showcar', 'tank', 'standard'] : ['standard'];
   while (team.cars.length < team.carSlots) {
     const desired = prefArchs[team.cars.length] ?? 'standard';
     const desiredPrice = BALANCE_CONFIG.cars.basePrices[desired];
@@ -1520,9 +1681,9 @@ function ensureAiTeamPreparedForSeason(career: CareerState, team: CareerTeamStat
     team.cars.push(createGarageCar(career, team.teamId, chosen));
   }
 
-  // 4. Ensure starter mechanic if team has >=1 car and no mechanic
-  const living = getTeamHumans(career, team.teamId, true);
-  if (team.cars.length > 0 && !living.some((h) => h.role === 'mechanic' || h.role === 'driver_mechanic')) {
+  // 5. Ensure at least 1 dedicated mechanic if team has >=1 car and no mechanic
+  const livingCheck = getTeamHumans(career, team.teamId, true);
+  if (team.cars.length > 0 && !livingCheck.some((h) => h.role === 'mechanic' || h.role === 'driver_mechanic')) {
     const mech = createWorldHuman(career, rng, {
       tierBias: 'mechanic',
       forcedMechanicSkill: BALANCE_CONFIG.starterMechanicSkillByLevel[team.level] ?? 22,
@@ -1531,12 +1692,25 @@ function ensureAiTeamPreparedForSeason(career: CareerState, team: CareerTeamStat
     bindHumanToTeam(mech, team, 'mechanic', null);
   }
 
-  // 5. Hire drivers from remaining Direct Buy market to fill empty cars
+  // Pre-optimize so any existing strong reserves fill open cars BEFORE shopping
+  optimizeAiRoster(career, team, false);
+
+  // 6. Hire best affordable drivers for ALL empty car seats!
+  const safetyReserve = team.level <= 3 ? 2500 : 1200;
   for (const car of team.cars) {
     const alreadyDriven = getTeamHumans(career, team.teamId, true).some((h) => h.assignedCarId === car.id);
     if (alreadyDriven) continue;
 
-    // Pick best affordable market human
+    const livingCount = getTeamHumans(career, team.teamId, true).length;
+    const slotCap = getTeamHumanSlotLimit(team);
+    if (livingCount >= slotCap) {
+      // Sell a weak reserve if cap reached and we need a starter
+      const weakRes = getTeamHumans(career, team.teamId, true)
+        .filter((h) => h.role === 'reserve')
+        .sort((a, b) => a.pp - b.pp)[0];
+      if (weakRes) releaseAiHumanToMarket(career, team, weakRes);
+    }
+
     const avail = career.marketListings
       .filter((l) => !l.sold)
       .map((l) => ({ listing: l, human: career.worldHumans[l.humanId] }))
@@ -1544,7 +1718,10 @@ function ensureAiTeamPreparedForSeason(career: CareerState, team: CareerTeamStat
       .sort((a, b) => b.human.pp - a.human.pp);
 
     if (avail.length > 0) {
-      const pick = alien?.personality === 'bureaucrat' ? avail[Math.min(1, avail.length - 1)] : avail[0];
+      // Rich teams prefer the best PP while keeping safety reserve if possible; desperate teams spend what they have!
+      const pick =
+        avail.find((x) => team.cash - x.listing.basePrice >= safetyReserve) ??
+        avail[0];
       team.cash -= pick.listing.basePrice;
       pick.listing.sold = true;
       pick.listing.boughtByTeamId = team.teamId;
@@ -1557,25 +1734,86 @@ function ensureAiTeamPreparedForSeason(career: CareerState, team: CareerTeamStat
         career,
         `✍️ T${career.seasonNumber}: ${team.code} contratou ${pick.human.profile.name} (PP ${pick.human.pp}) por ₵${pick.listing.basePrice}.`
       );
-    } else {
-      // Check if team has a mechanic or reserve who can drive
-      const spare = getTeamHumans(career, team.teamId, true).find((h) => !h.assignedCarId);
-      if (spare) {
-        const wasMech = spare.role === 'mechanic';
-        spare.role = wasMech ? 'driver_mechanic' : 'driver';
-        spare.assignedCarId = car.id;
-        spare.profile.archetype = car.archetype;
-        if (wasMech) {
-          pushLeagueNews(
-            career,
-            `🔧 T${career.seasonNumber}: Desespero na ${team.code}! Mecânico ${spare.profile.name} assumiu o volante!`
-          );
-        }
-      }
     }
   }
 
-  // 6. Pick sponsor if none active
+  // 6B. SMART ROSTER UPGRADE: Rich AI replaces weak drivers (+8 PP upgrade) while keeping cash reserve!
+  const upgradeReserve = team.level <= 3 ? 3200 : 2400;
+  for (let swapPass = 0; swapPass < team.cars.length; swapPass++) {
+    const curDrivers = getTeamHumans(career, team.teamId, true)
+      .filter((h) => h.role === 'driver' && h.assignedCarId)
+      .sort((a, b) => a.pp - b.pp);
+    const worstDriver = curDrivers[0];
+    if (!worstDriver) break;
+
+    const bestMarket = career.marketListings
+      .filter((l) => !l.sold)
+      .map((l) => ({ listing: l, human: career.worldHumans[l.humanId] }))
+      .filter(
+        (x) =>
+          x.human &&
+          x.human.alive &&
+          x.human.pp >= worstDriver.pp + 8 &&
+          team.cash - x.listing.basePrice >= upgradeReserve
+      )
+      .sort((a, b) => b.human.pp - a.human.pp)[0];
+
+    if (!bestMarket) break;
+
+    const targetCarId = worstDriver.assignedCarId!;
+    const targetCar = team.cars.find((c) => c.id === targetCarId);
+    team.cash -= bestMarket.listing.basePrice;
+    bestMarket.listing.sold = true;
+    bestMarket.listing.boughtByTeamId = team.teamId;
+    bindHumanToTeam(bestMarket.human, team, 'driver', targetCarId);
+    if (targetCar) bestMarket.human.profile.archetype = targetCar.archetype;
+    bestMarket.human.history.push(
+      `T${career.seasonNumber}: Contratado como reforço titular da ${team.code} por ₵${bestMarket.listing.basePrice}.`
+    );
+
+    // Demote old driver to Reserve if space allows, otherwise sell back to market!
+    const livingNow = getTeamHumans(career, team.teamId, true).length;
+    if (livingNow <= getTeamHumanSlotLimit(team)) {
+      worstDriver.role = 'reserve';
+      worstDriver.assignedCarId = null;
+    } else {
+      releaseAiHumanToMarket(career, team, worstDriver);
+    }
+    pushLeagueNews(
+      career,
+      `🔥 T${career.seasonNumber}: ${team.code} melhorou o cockpit com ${bestMarket.human.profile.name} (PP ${bestMarket.human.pp}, substituindo PP ${worstDriver.pp})!`
+    );
+  }
+
+  // 6C. Rich teams with spare housing slots hire 1 Reserve pilot (or 2nd mechanic) so deaths don't force Chief Mechanic into the car!
+  const livingAfterSwaps = getTeamHumans(career, team.teamId, true);
+  const hasReserve = livingAfterSwaps.some((h) => h.role === 'reserve');
+  if (
+    !hasReserve &&
+    livingAfterSwaps.length < getTeamHumanSlotLimit(team) &&
+    team.cash >= 6800
+  ) {
+    const reservePick = career.marketListings
+      .filter((l) => !l.sold)
+      .map((l) => ({ listing: l, human: career.worldHumans[l.humanId] }))
+      .filter((x) => x.human && x.human.alive && team.cash - x.listing.basePrice >= 4500)
+      .sort((a, b) => b.human.pp - a.human.pp)[0];
+    if (reservePick) {
+      team.cash -= reservePick.listing.basePrice;
+      reservePick.listing.sold = true;
+      reservePick.listing.boughtByTeamId = team.teamId;
+      bindHumanToTeam(reservePick.human, team, 'reserve', null);
+      reservePick.human.history.push(
+        `T${career.seasonNumber}: Contratado como Reserva/Desenvolvimento da ${team.code} por ₵${reservePick.listing.basePrice}.`
+      );
+    }
+  }
+
+  // Final roster optimization (now allowing emergency driver_mechanic ONLY if a seat is still genuinely empty!)
+  optimizeAiRoster(career, team, true);
+
+  // 7. Smart Rations + Sponsor renewal
+  team.rationLevel = team.cash < 1800 ? 'cheap' : team.cash > 13000 ? 'premium' : 'standard';
   if (!team.sponsor) {
     const unlocked = getUnlockedSponsors(team.fame);
     if (unlocked.length > 0) {
@@ -1592,35 +1830,63 @@ function ensureAiTeamPreparedForSeason(career: CareerState, team: CareerTeamStat
     }
   }
 
-  // 7. Buy upgrades if cash comfortably above reserve
+  // 8. Build / Upgrade Extra HQ Facilities (Training, Marketing, Aesthetics, Gift Shop!) while keeping reserve
+  const facOrder: FacilityKey[] =
+    alien?.personality === 'media'
+      ? ['aesthetics', 'marketing', 'giftshop', 'training']
+      : alien?.personality === 'warlord'
+        ? ['training', 'giftshop', 'aesthetics', 'marketing']
+        : ['giftshop', 'training', 'marketing', 'aesthetics'];
+  const facReserve = team.level <= 3 ? 4200 : 3400;
+  for (const fKey of facOrder) {
+    const curLvl = team.facilities[fKey] ?? 0;
+    if (curLvl >= 3) continue;
+    const spec = BALANCE_CONFIG.facilities[fKey];
+    const cost = (spec.costs as readonly number[])[curLvl] ?? 999999;
+    if (team.cash - cost >= facReserve) {
+      team.cash -= cost;
+      team.facilities[fKey] = (curLvl + 1) as 0 | 1 | 2 | 3;
+      pushLeagueNews(
+        career,
+        `🏛️ T${career.seasonNumber}: ${team.code} inaugurou ${spec.name} Nv ${curLvl + 1} na Sede!`
+      );
+      break; // Max 1 HQ structure upgrade per offseason so growth is steady and organic
+    }
+  }
+
+  // 9. Full 7-Upgrade Workshop (up to 2 upgrades per car per offseason, respecting Mechanic Tier!)
   const mech = getTeamChiefMechanic(career, team.teamId);
-  for (const car of team.cars) {
-    if (team.cash < BALANCE_CONFIG.ai.upgradeCashReserve) break;
+  if (mech.canInstallUpgrades) {
     const prefUpgrades: UpgradeKey[] =
       alien?.personality === 'media'
-        ? ['style', 'bullets', 'armor']
+        ? ['style', 'chassis', 'engine', 'armor', 'bullets', 'ergonomics', 'ordnance']
         : alien?.personality === 'warlord'
-          ? ['armor', 'ordnance', 'bullets']
-          : ['armor', 'bullets', 'chassis', 'engine'];
+          ? ['armor', 'ordnance', 'bullets', 'engine', 'chassis', 'ergonomics', 'style']
+          : ['armor', 'chassis', 'engine', 'ergonomics', 'bullets', 'style', 'ordnance'];
 
-    for (const uKey of prefUpgrades) {
-      const spec = BALANCE_CONFIG.upgrades[uKey];
-      const curLvl = car.upgrades[uKey] ?? 0;
-      if (curLvl >= spec.maxLevel) continue;
-      if (mech.tier < (spec.tierRequiredByLevel[curLvl] ?? 1)) continue;
-      const cost = spec.costs[curLvl];
-      if (team.cash - cost >= BALANCE_CONFIG.ai.upgradeCashReserve) {
-        team.cash -= cost;
-        car.upgrades[uKey] = curLvl + 1;
-        if (spec.maxHpPerLevel) {
-          car.maxHp += spec.maxHpPerLevel;
-          car.currentHp = car.maxHp;
+    for (const car of team.cars) {
+      let installedOnCar = 0;
+      const maxPerCar = team.cash >= 8000 ? 2 : 1;
+      for (const uKey of prefUpgrades) {
+        if (installedOnCar >= maxPerCar) break;
+        const spec = BALANCE_CONFIG.upgrades[uKey];
+        const curLvl = car.upgrades[uKey] ?? 0;
+        if (curLvl >= spec.maxLevel) continue;
+        if (mech.tier < (spec.tierRequiredByLevel[curLvl] ?? 1)) continue;
+        const cost = spec.costs[curLvl];
+        if (team.cash - cost >= BALANCE_CONFIG.ai.upgradeCashReserve) {
+          team.cash -= cost;
+          car.upgrades[uKey] = curLvl + 1;
+          if (spec.maxHpPerLevel) {
+            car.maxHp += spec.maxHpPerLevel;
+            car.currentHp = car.maxHp;
+          }
+          installedOnCar++;
+          pushLeagueNews(
+            career,
+            `⚙️ T${career.seasonNumber}: ${team.code} instalou ${spec.name} Nv ${curLvl + 1} no ${car.label}.`
+          );
         }
-        pushLeagueNews(
-          career,
-          `⚙️ T${career.seasonNumber}: ${team.code} instalou ${spec.name} Nv ${curLvl + 1} no ${car.label}.`
-        );
-        break;
       }
     }
   }
@@ -2423,17 +2689,27 @@ export function applyCareerRaceResult(career: CareerState, raceState: RaceState)
         teamRows,
       };
     } else {
-      // Quick AI between-race maintenance (repair damaged cars, renew sponsor, step in mechanic if pilot died)
+      // Smart AI between-race maintenance: prefer Reserves before touching Chief Mechanic, repair richer teams cleanly!
       for (const car of team.cars) {
         if (car.needsRebuild) {
-          const spare = getTeamHumans(next, team.teamId, true).find((h) => !h.assignedCarId);
-          const { targetHp, cost } = getCarRepairCost(car, spare?.role === 'mechanic', mech.repairDiscount);
+          const unassigned = getTeamHumans(next, team.teamId, true).filter((h) => !h.assignedCarId);
+          // ALWAYS pick a trained Reserve first (sorted by PP desc), then a 2nd mechanic, only LAST the Chief Mechanic!
+          const bestReserve = unassigned
+            .filter((h) => h.role === 'reserve')
+            .sort((a, b) => b.pp - a.pp)[0];
+          const spareMech = unassigned
+            .filter((h) => h.role === 'mechanic')
+            .sort((a, b) => a.mecanica - b.mecanica)[0];
+          const spare = bestReserve ?? spareMech;
+
+          const willBeDual = Boolean(spare && spare.role === 'mechanic' && mech.dedicatedMechanics.length <= 1);
+          const { targetHp, cost } = getCarRepairCost(car, willBeDual, mech.repairDiscount);
           if (spare && team.cash >= cost) {
             team.cash -= cost;
             car.needsRebuild = false;
             car.currentHp = targetHp;
             const wasMech = spare.role === 'mechanic';
-            spare.role = wasMech ? 'driver_mechanic' : 'driver';
+            spare.role = willBeDual ? 'driver_mechanic' : 'driver';
             spare.assignedCarId = car.id;
             spare.profile.archetype = car.archetype;
             if (wasMech) {
@@ -2441,13 +2717,21 @@ export function applyCareerRaceResult(career: CareerState, raceState: RaceState)
                 next,
                 `🚨 T${next.seasonNumber} E${raceMeta.raceNumber}: ${team.code} reconstruiu a sucata e botou o mecânico ${spare.profile.name} pra correr!`
               );
+            } else {
+              pushLeagueNews(
+                next,
+                `🏎️ T${next.seasonNumber} E${raceMeta.raceNumber}: ${team.code} reconstruiu o carro e promoveu o reserva ${spare.profile.name} (PP ${spare.pp})!`
+              );
             }
           }
-        } else if (car.currentHp < car.maxHp * BALANCE_CONFIG.ai.repairTriggerRatio) {
-          const { targetHp, cost } = getCarRepairCost(car, mech.isDualRole, mech.repairDiscount);
-          if (team.cash >= cost + 300) {
-            team.cash -= cost;
-            car.currentHp = targetHp;
+        } else {
+          const triggerRatio = team.cash >= 5000 ? 0.92 : BALANCE_CONFIG.ai.repairTriggerRatio;
+          if (car.currentHp < car.maxHp * triggerRatio) {
+            const { targetHp, cost } = getCarRepairCost(car, mech.isDualRole, mech.repairDiscount);
+            if (team.cash >= cost + 300 && targetHp > car.currentHp) {
+              team.cash -= cost;
+              car.currentHp = targetHp;
+            }
           }
         }
       }
