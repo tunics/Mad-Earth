@@ -36,6 +36,7 @@ interface SeasonHubProps {
   onAutoAssignTitles: () => void;
   onNewSeason: (gridSize: number, lapsPerRace: number, seed: number) => void;
   onOpenQuickRace: () => void;
+  onBackToTitle?: () => void;
 }
 
 type HubTab = 'calendar' | 'standings' | 'memorial' | 'lab';
@@ -69,6 +70,7 @@ export const SeasonHub: React.FC<SeasonHubProps> = ({
   onAutoAssignTitles,
   onNewSeason,
   onOpenQuickRace,
+  onBackToTitle,
 }) => {
   const [tab, setTab] = useState<HubTab>('calendar');
   const [driverFilter, setDriverFilter] = useState<'all' | 'alive' | 'dead'>('all');
@@ -213,6 +215,14 @@ export const SeasonHub: React.FC<SeasonHubProps> = ({
         </div>
 
         <div className="flex items-center gap-2 text-xs font-mono">
+          {onBackToTitle && (
+            <button
+              onClick={onBackToTitle}
+              className="px-3 py-1.5 rounded bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-orange-300 font-bold cursor-pointer"
+            >
+              ← Menu Principal
+            </button>
+          )}
           <button
             onClick={onOpenQuickRace}
             className="px-3 py-1.5 rounded bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-300 cursor-pointer"

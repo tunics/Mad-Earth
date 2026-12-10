@@ -63,7 +63,27 @@ export function createRaceController(config: RaceConfig): RaceController {
     .map((x) => x.d);
 
   const racers: RacerState[] = qualified.map((driver, idx) => {
-    const car = CAR_ARCHETYPES[driver.archetype];
+    const baseCar = CAR_ARCHETYPES[driver.archetype];
+    const ov = config.carOverrides?.[driver.id];
+    const car = ov
+      ? {
+          ...baseCar,
+          topSpeedKmh: Math.max(210, baseCar.topSpeedKmh + (ov.topSpeedKmhDelta ?? 0)),
+          acceleration: Math.max(15, baseCar.acceleration + (ov.accelDelta ?? 0)),
+          grip: Math.max(0.75, baseCar.grip + (ov.gripDelta ?? 0)),
+          maxHp: Math.max(40, Math.round(baseCar.maxHp + (ov.maxHpBonus ?? 0))),
+          defense: Math.max(1, baseCar.defense + (ov.defenseBonus ?? 0)),
+          bullets: Math.max(120, Math.round(baseCar.bullets + (ov.bulletsBonus ?? 0))),
+          mines: Math.max(1, Math.round(baseCar.mines + (ov.minesBonus ?? 0))),
+          missiles: Math.max(0, Math.round(baseCar.missiles + (ov.missilesBonus ?? 0))),
+          styleMultiplier: Math.max(
+            0.7,
+            (baseCar.styleMultiplier + (ov.styleBonus ?? 0)) * (ov.audienceMultiplier ?? 1)
+          ),
+        }
+      : baseCar;
+    const startHp =
+      ov?.startingHp !== undefined ? clamp(Math.round(ov.startingHp), 1, car.maxHp) : car.maxHp;
     const row = Math.floor(idx / 2);
     const col = idx % 2;
     const totalDistance = -7 - row * 10.5;
@@ -124,7 +144,7 @@ export function createRaceController(config: RaceConfig): RaceController {
       wallCooldown: 0,
       wreckCooldown: 0,
 
-      hp: car.maxHp,
+      hp: startHp,
       maxHp: car.maxHp,
       missiles: car.missiles,
       mines: car.mines,

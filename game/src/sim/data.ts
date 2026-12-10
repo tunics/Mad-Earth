@@ -447,18 +447,20 @@ export const PERMANENT_TRAIT_LIST: PermanentTraitId[] = [
   'Veterano',
 ];
 
-const FIRST_NAMES = [
+export const FIRST_NAMES = [
   'Maria', 'João', 'Alice', 'Danilo', 'Nina', 'Bruno', 'Caio', 'Lia', 'Rafa', 'Bia',
   'Otávio', 'Iris', 'Davi', 'Maya', 'Theo', 'Gael', 'Luna', 'Noah', 'Cora', 'Vitor',
   'Sofia', 'Igor', 'Taís', 'Nando', 'Jade', 'Enzo', 'Clara', 'Pietra', 'Hugo', 'Mila',
   'Akira', 'Amara', 'Erik', 'Freya', 'Hana', 'Jin', 'Kira', 'Malik', 'Nora', 'Samir',
   'Zeca', 'Yara', 'Tadeu', 'Renan', 'Olga', 'Breno', 'Ciro', 'Diego', 'Helena', 'Levi',
+  'Mário', 'Lúcia', 'Caetano', 'Vânia', 'Sérgio', 'Duda', 'Túlio', 'Lana', 'Kauan', 'Eva',
 ];
 
-const LAST_NAMES = [
+export const LAST_NAMES = [
   'Silva', 'Santos', 'Rocha', 'Mendes', 'Barros', 'Castro', 'Duarte', 'Valente', 'Navarro', 'Vargas',
   'Nakamura', 'Sato', 'Kim', 'Okafor', 'Volkov', 'Novak', 'Moreau', 'Rossi', 'Muller', 'Storm',
   'Costa', 'Ribeiro', 'Teixeira', 'Nunes', 'Campos', 'Borges', 'Farias', 'Moreira', 'Almeida', 'Lima',
+  'Pereira', 'Oliveira', 'Cardoso', 'Azevedo', 'Ferreira', 'Gomes', 'Macedo', 'Siqueira', 'Viana', 'Pinto',
 ];
 
 export const EARNED_TITLES_CATALOG = {

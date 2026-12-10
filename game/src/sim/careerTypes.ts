@@ -1,0 +1,281 @@
+import type {
+  CarArchetypeId,
+  DriverProfile,
+  PostRaceSummaryRow,
+  TrainableSkillKey,
+} from './types';
+import type { ConsumableSpec, RationLevelId, UpgradeKey } from './balanceConfig';
+import type { PendingTitleChoice, SeasonAwards, SeasonRaceRecord, SeasonEndReason } from './seasonEngine';
+
+export type HumanRole = 'driver' | 'mechanic' | 'reserve' | 'driver_mechanic' | null;
+export type HumanStatus = 'active' | 'free_agent' | 'dead';
+
+export interface AlienExecutive {
+  id: string;
+  name: string;
+  title: string;
+  speciesTag: string;
+  personality: 'media' | 'warlord' | 'sadist' | 'bureaucrat' | 'punk' | 'gambler' | 'occult' | 'scrapper' | 'underdog';
+  portraitSeed: number;
+  skinColor: string;
+  accentColor: string;
+  isBackup?: boolean;
+  tauntsWin: string[];
+  tauntsKillPlayer: string[];
+  tauntsLostDriver: string[];
+}
+
+export interface WorldHumanRecord {
+  id: string;
+  profile: DriverProfile;
+  mecanica: number; // 0..100 auto-trained when working as mechanic
+  age: number; // Starts 18..62, +1/season, old age 80..110
+  pp: number; // Gran Turismo style Performance Points (0..99), separate from Fame
+  portraitSeed: number;
+  scars: number; // Permanent facial bandages/scars when surviving <= 15 HP
+  status: HumanStatus;
+  currentTeamId: string | null;
+  role: HumanRole;
+  assignedCarId: string | null;
+  roleLockedUntilNextRace: boolean; // Anti-exploit lock: cannot swap Mechanic <-> Driver mid-stage!
+  alive: boolean;
+  bornSeason: number;
+  deathSeason: number | null;
+  deathRace: number | null;
+  deathCause: string | null;
+  pendingXp: number;
+  activeConsumables: ConsumableSpec['id'][];
+
+  // Career lifetime stats (NEVER wiped!)
+  races: number;
+  wins: number;
+  podiums: number;
+  kills: number;
+  famousKills: number;
+  damageDealt: number;
+  luckySaves: number;
+  nearDeaths: number;
+  evadedHazards: number;
+  driftTime: number;
+  totalAudience: number;
+  championshipSeasons: number[];
+  teamsRacedFor: string[]; // Team codes/names history
+  carsDriven: string[]; // Archetype labels driven
+  exPlayerDriver: boolean;
+  killedPlayerDrivers: string[]; // Names of player's drivers killed by this human!
+
+  // Current season counters (reset every new season)
+  seasonPoints: number;
+  seasonRaces: number;
+  seasonWins: number;
+  seasonPodiums: number;
+  seasonKills: number;
+  seasonFamousKills: number;
+  seasonAudience: number;
+  seasonNearDeaths: number;
+  seasonLuckySaves: number;
+  seasonShowmanCount: number;
+
+  history: string[];
+}
+
+export interface GarageCar {
+  id: string;
+  teamId: string;
+  archetype: CarArchetypeId;
+  label: string;
+  currentHp: number;
+  maxHp: number;
+  explosionsThisSeason: number;
+  hpCapRatio: number; // 1.0 -> 0.8 -> 0.6 -> 0.45 -> 0.3 -> 0.2 -> 0.1
+  needsRebuild: boolean;
+  upgrades: Record<UpgradeKey, number>;
+}
+
+export interface SponsorClause {
+  id: string;
+  brandId: string;
+  title: string;
+  description: string;
+  riskTag: 'SEGURA' | 'TÁTICA' | 'ARRISCADA';
+}
+
+export interface SponsorBrand {
+  id: string;
+  name: string;
+  segment: string;
+  slogan: string;
+  tier: 1 | 2 | 3;
+  minFame: number;
+  durationRaces: number;
+  signingBonus: number;
+  cancelFeePerRace: number;
+  identityTag: string;
+  primaryColor: string;
+  accentColor: string;
+  logoPath: string;
+  clauses: SponsorClause[];
+}
+
+export interface ActiveSponsorContract {
+  brandId: string;
+  racesRemaining: number;
+  totalRaces: number;
+  offeredClauseIds: string[]; // 3 drawn roguelike clauses for the upcoming race
+  selectedClauseId: string | null;
+}
+
+export interface CareerTeamState {
+  teamId: string;
+  level: number;
+  name: string;
+  hudName: string;
+  code: string;
+  primaryColor: string;
+  accentColor: string;
+  vibe: string;
+  isPlayer: boolean;
+  customizable: boolean; // Exclusively true for Level 10 (Dent Garage)
+  ownerAlienId: string;
+  parentTeamId: string | null; // Reserved for Phase 3C failed-team buyout (+1 satellite team)
+  cash: number;
+  fame: number;
+  carSlots: 1 | 2;
+  housingLevel: 1 | 2 | 3 | 4;
+  rationLevel: RationLevelId;
+  sponsor: ActiveSponsorContract | null;
+  cars: GarageCar[];
+
+  // Season standings counters
+  seasonPoints: number;
+  seasonWins: number;
+  seasonPodiums: number;
+  seasonKills: number;
+  seasonAudience: number;
+  seasonDriversLost: number;
+
+  // All-time franchise records
+  allTimeRaces: number;
+  allTimeWins: number;
+  allTimeChampionships: number;
+  allTimeTeamTitles: number;
+  allTimeDriversLost: number;
+  ownerHistory: string[];
+}
+
+export interface MarketListing {
+  humanId: string;
+  basePrice: number;
+  isAuction: boolean;
+  sold: boolean;
+  boughtByTeamId: string | null;
+}
+
+export interface AuctionState {
+  activeListingIndex: number; // Index into auction queue
+  humanIds: string[]; // Top 3 auction human IDs
+  currentBid: number;
+  highestBidderTeamId: string | null;
+  passedTeamIds: string[];
+  playerPassed: boolean;
+  round: number;
+  log: string[];
+  finished: boolean;
+}
+
+export interface PostRaceRivalTaunt {
+  alienId: string;
+  alienName: string;
+  teamCode: string;
+  teamName: string;
+  primaryColor: string;
+  accentColor: string;
+  mood: 'mocking' | 'furious' | 'smug';
+  message: string;
+}
+
+export interface PostRaceFinanceReport {
+  raceNumber: number;
+  trackName: string;
+  tvQuotaIncome: number;
+  sponsorBrandName: string | null;
+  sponsorClauseTitle: string | null;
+  sponsorClauseSucceeded: boolean;
+  sponsorBonusIncome: number;
+  sponsorDetail: string;
+  rationsCost: number;
+  ammoCost: number;
+  mechanicSalaryCost: number;
+  housingUpkeepCost: number;
+  netDelta: number;
+  cashAfter: number;
+  playerDriverRows: PostRaceSummaryRow[];
+  fallenPlayerHumanIds: string[];
+  taunts: PostRaceRivalTaunt[];
+  legendaryLowHpTriggers: string[];
+}
+
+export interface OffseasonEventLog {
+  seasonEnded: number;
+  oldAgeDeaths: string[];
+  bankruptcies: string[];
+  newRookiesCount: number;
+  championName: string | null;
+  teamChampionName: string | null;
+}
+
+export type CareerPhase =
+  | 'opening_setup' // Season 1 setup before Race 1 (Market/Auction -> Cars -> Sponsor)
+  | 'pre_race' // HQ + Choose Roguelike Sponsor Clause -> Launch Stage
+  | 'post_race' // XP allocation + Rival Taunts + Finance + Memorial
+  | 'offseason' // Season Awards + Aging + Market/Auction + Cars + HQ -> Start Next Season
+  | 'game_over'; // Failed to field 1 car + 1 human at end of offseason
+
+export interface CareerState {
+  saveVersion: number;
+  seed: number;
+  rngCounter: number;
+  seasonNumber: number; // 1, 2, 3...
+  lapsPerRace: number;
+  totalRacesPerSeason: number;
+  phase: CareerPhase;
+  hqUnlocked: boolean; // Unlocked after Race 1 (progressive disclosure!)
+  playerTeamId: string;
+
+  // All teams (10 canonical franchises)
+  teams: CareerTeamState[];
+  // Eternal registry of EVERY human that ever existed in this universe
+  worldHumans: Record<string, WorldHumanRecord>;
+  // All aliens (10 original + 10 backups)
+  aliens: Record<string, AlienExecutive>;
+  usedBackupAlienIds: string[];
+
+  // Current season schedule & results
+  currentRaceIndex: number;
+  seasonCompleted: boolean;
+  seasonEndReason: SeasonEndReason | null;
+  races: SeasonRaceRecord[];
+  lastSeasonAwards: SeasonAwards | null;
+
+  // Unique titles across the entire career universe
+  usedTitles: string[];
+  pendingTitleChoices: PendingTitleChoice[];
+
+  // Active market / auction state during opening_setup or offseason
+  marketListings: MarketListing[];
+  auction: AuctionState | null;
+
+  // Latest post-race breakdown, league news feed & offseason chronicle
+  lastPostRaceReport: PostRaceFinanceReport | null;
+  lastOffseasonLog: OffseasonEventLog | null;
+  leagueNews: string[];
+
+  // Counters
+  nextHumanCounter: number;
+  nextCarCounter: number;
+}
+
+export type AllocateXpAction = {
+  humanId: string;
+  skill: TrainableSkillKey;
+};

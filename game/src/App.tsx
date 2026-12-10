@@ -23,7 +23,7 @@ import {
 } from 'lucide-react';
 import { createRaceController, type RaceController } from './sim/raceEngine';
 import { getEffectiveSkill, TRAITS } from './sim/data';
-import type { DriverProfile, RaceState, RacerState } from './sim/types';
+import type { DriverProfile, RacerCarOverride, RaceState, RacerState } from './sim/types';
 import { TRACK_CATALOG } from './sim/tracks';
 import {
   applyRaceResultToSeason,
@@ -34,17 +34,48 @@ import {
   simulateNextSeasonRaceHeadless,
   type SeasonState,
 } from './sim/seasonEngine';
+import {
+  allocateHumanXp,
+  applyCareerRaceResult,
+  assignCareerEarnedTitle,
+  assignHumanRole,
+  buildCareerRaceConfig,
+  buyCarUpgrade,
+  buyGarageCar,
+  buyHumanConsumable,
+  buyMarketHuman,
+  cancelSponsor,
+  createCareer,
+  finalizeSetupAndStartSeason,
+  passPlayerAuctionLot,
+  placePlayerAuctionBid,
+  proceedFromPostRace,
+  repairOrRebuildCar,
+  selectSponsorClause,
+  sellGarageCar,
+  sellTeamHuman,
+  setTeamRationLevel,
+  signSponsor,
+  simulateNextCareerRaceHeadless,
+  skipEntireAuction,
+  unlockSecondCarSlot,
+  upgradeTeamHousing,
+} from './sim/careerEngine';
+import type { CareerState } from './sim/careerTypes';
+import { loadCareerFromLocalStorage, saveCareerToLocalStorage } from './sim/saveStorage';
 import { getArchetypeLabel, RaceScene } from './renderer/RaceScene';
 import { soundEngine } from './audio/soundEngine';
 import { PostRaceModal } from './components/PostRaceModal';
 import { SeasonHub } from './components/SeasonHub';
+import { TitleAndIntroScreen } from './components/career/TitleAndIntroScreen';
+import { CareerHub } from './components/career/CareerHub';
 
 const GRID_OPTIONS = [12, 16, 20, 24] as const;
 const LAP_OPTIONS = [4, 6, 8] as const;
 const SPEED_OPTIONS = [1, 2, 4] as const;
 
 interface ActiveRaceSetup {
-  mode: 'season' | 'quick';
+  mode: 'career' | 'season' | 'quick';
   stageIndex?: number;
   stageLabel?: string;
   seed: number;
@@ -52,10 +83,25 @@ interface ActiveRaceSetup {
   totalLaps: number;
   trackId: string;
   customDrivers?: DriverProfile[];
+  carOverrides?: Record<string, RacerCarOverride>;
+  focusTeamId?: string;
 }
 
 export const App: React.FC = () => {
-  // Top-level Phase 2 navigation: Season Hub <-> Live 3D Race
+  // Top-level Phase 3 navigation: Title Screen <-> Career Manager <-> Sandbox/Lab <-> Live 3D Race
+  const [screenMode, setScreenMode] = useState<'title' | 'career' | 'sandbox'>('title');
+  const [career, setCareer] = useState<CareerState | null>(() => loadCareerFromLocalStorage());
+
+  const updateCareer = useCallback((updater: (prev: CareerState) => CareerState) => {
+    setCareer((prev) => {
+      if (!prev) return prev;
+      const next = updater(prev);
+      saveCareerToLocalStorage(next);
+      return next;
+    });
+  }, []);
+
+  // Phase 2 Sandbox Season state
   const [season, setSeason] = useState<SeasonState>(() =>
     createSeason({ seed: 2077, gridSize: 12, lapsPerRace: 4, totalRaces: 8 })
   );
@@ -143,6 +189,54 @@ export const App: React.FC = () => {
     setSeason(createSeason({ seed, gridSize, lapsPerRace, totalRaces: 8 }));
   };
 
+  // ---- Phase 3 Career Actions ----
+
+  const handleStartCareerLiveStage = () => {
+    if (!career || career.phase !== 'pre_race' || career.seasonCompleted) return;
+    const cfg = buildCareerRaceConfig(career);
+    if (!cfg) return;
+    const raceMeta = career.races[career.currentRaceIndex];
+    setActiveRaceSetup({
+      mode: 'career',
+      stageIndex: career.currentRaceIndex,
+      stageLabel: `T${career.seasonNumber} • Etapa ${raceMeta.raceNumber}/8`,
+      seed: cfg.seed,
+      gridSize: cfg.gridSize,
+      totalLaps: cfg.totalLaps,
+      trackId: cfg.trackId,
+      customDrivers: cfg.customDrivers,
+      carOverrides: cfg.carOverrides,
+      focusTeamId: career.playerTeamId,
+    });
+  };
+
+  const handleSimulateCareerStage = async () => {
+    if (!career || career.phase !== 'pre_race' || simulatingLabel) return;
+    const raceMeta = career.races[career.currentRaceIndex];
+    setSimulatingLabel(`Simulando T${career.seasonNumber} E${raceMeta.raceNumber}/8 (${raceMeta.trackName})...`);
+    await new Promise((res) => setTimeout(res, 25));
+    updateCareer((prev) => simulateNextCareerRaceHeadless(prev));
+    setSimulatingLabel(null);
+  };
+
+  const handleSimulateCareerRestOfSeason = async () => {
+    if (!career || simulatingLabel) return;
+    let current = career;
+    while (!current.seasonCompleted && current.phase !== 'offseason' && current.phase !== 'game_over') {
+      const raceMeta = current.races[current.currentRaceIndex];
+      if (!raceMeta) break;
+      setSimulatingLabel(`Simulando T${current.seasonNumber} E${raceMeta.raceNumber}/8 — ${raceMeta.trackName}...`);
+      await new Promise((res) => setTimeout(res, 20));
+      current = simulateNextCareerRaceHeadless(current);
+      if (current.phase === 'post_race') {
+        current = proceedFromPostRace(current);
+      }
+      saveCareerToLocalStorage(current);
+      setCareer(current);
+    }
+    setSimulatingLabel(null);
+  };
+
   // ---- Live 3D Race Mount & Simulation Loop ----
 
   const initRaceController = useCallback((setup: ActiveRaceSetup) => {
@@ -152,6 +246,7 @@ export const App: React.FC = () => {
       totalLaps: setup.totalLaps,
       trackId: setup.trackId,
       customDrivers: setup.customDrivers,
+      carOverrides: setup.carOverrides,
     });
     controllerRef.current = ctrl;
     lastSoundEventIdRef.current = ctrl.state.events[0]?.id ?? 0;
@@ -164,9 +259,13 @@ export const App: React.FC = () => {
       sceneRef.current.resetCamera();
     }
 
+    const playerRacer = setup.focusTeamId
+      ? ctrl.state.racers.find((r) => r.driver.teamId === setup.focusTeamId)
+      : null;
+
     setPaused(false);
     setFollowMode(false);
-    setSelectedRacerId(ctrl.state.racers[0]?.id ?? null);
+    setSelectedRacerId(playerRacer?.id ?? ctrl.state.racers[0]?.id ?? null);
     setShowSummaryModal(false);
     setTick((t) => t + 1);
   }, []);
@@ -291,8 +390,63 @@ export const App: React.FC = () => {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [activeRaceSetup, selectedRacerId]);
 
-  // Render Season Hub when not in a live 3D race
+  // Render Title Screen, Career Hub, or Phase 2 Sandbox Hub when not in a live 3D race
   if (!activeRaceSetup) {
+    if (screenMode === 'title') {
+      return (
+        <TitleAndIntroScreen
+          savedCareer={career}
+          onContinueCareer={() => setScreenMode('career')}
+          onStartNewCareer={(opts) => {
+            const fresh = createCareer(opts);
+            saveCareerToLocalStorage(fresh);
+            setCareer(fresh);
+            setScreenMode('career');
+          }}
+          onImportCareer={(imported) => {
+            saveCareerToLocalStorage(imported);
+            setCareer(imported);
+            setScreenMode('career');
+          }}
+          onOpenSandbox={() => setScreenMode('sandbox')}
+        />
+      );
+    }
+
+    if (screenMode === 'career' && career) {
+      return (
+        <CareerHub
+          career={career}
+          simulatingLabel={simulatingLabel}
+          onStartLiveStage={handleStartCareerLiveStage}
+          onSimulateStage={handleSimulateCareerStage}
+          onSimulateRestOfSeason={handleSimulateCareerRestOfSeason}
+          onBid={(inc) => updateCareer((prev) => placePlayerAuctionBid(prev, inc))}
+          onPassLot={() => updateCareer((prev) => passPlayerAuctionLot(prev))}
+          onSkipAuction={() => updateCareer((prev) => skipEntireAuction(prev))}
+          onBuyHuman={(id) => updateCareer((prev) => buyMarketHuman(prev, id))}
+          onSellHuman={(id) => updateCareer((prev) => sellTeamHuman(prev, id))}
+          onBuyCar={(arch) => updateCareer((prev) => buyGarageCar(prev, arch))}
+          onSellCar={(carId) => updateCareer((prev) => sellGarageCar(prev, carId))}
+          onUnlockSecondSlot={() => updateCareer((prev) => unlockSecondCarSlot(prev))}
+          onBuyUpgrade={(carId, key) => updateCareer((prev) => buyCarUpgrade(prev, carId, key))}
+          onRepairCar={(carId, targetHp) => updateCareer((prev) => repairOrRebuildCar(prev, carId, targetHp))}
+          onAssignRole={(hId, role, carId) => updateCareer((prev) => assignHumanRole(prev, hId, role, carId))}
+          onUpgradeHousing={() => updateCareer((prev) => upgradeTeamHousing(prev))}
+          onSetRation={(lvl) => updateCareer((prev) => setTeamRationLevel(prev, lvl))}
+          onBuyConsumable={(hId, cid) => updateCareer((prev) => buyHumanConsumable(prev, hId, cid))}
+          onSignSponsor={(bId) => updateCareer((prev) => signSponsor(prev, bId))}
+          onCancelSponsor={() => updateCareer((prev) => cancelSponsor(prev))}
+          onSelectClause={(cId) => updateCareer((prev) => selectSponsorClause(prev, cId))}
+          onFinalizeSeasonStart={() => updateCareer((prev) => finalizeSetupAndStartSeason(prev))}
+          onAllocateXp={(hId, sk) => updateCareer((prev) => allocateHumanXp(prev, hId, sk))}
+          onPickTitle={(hId, title) => updateCareer((prev) => assignCareerEarnedTitle(prev, hId, title))}
+          onProceedPostRace={() => updateCareer((prev) => proceedFromPostRace(prev))}
+          onBackToTitle={() => setScreenMode('title')}
+        />
+      );
+    }
+
     return (
       <SeasonHub
         season={season}
@@ -304,6 +458,7 @@ export const App: React.FC = () => {
         onAutoAssignTitles={() => setSeason((prev) => autoAssignPendingTitles(prev))}
         onNewSeason={handleNewSeason}
         onOpenQuickRace={handleOpenQuickRace}
+        onBackToTitle={() => setScreenMode('title')}
       />
     );
   }
@@ -389,6 +544,8 @@ export const App: React.FC = () => {
   const handleCommitSeasonStage = () => {
     if (activeRaceSetup.mode === 'season' && activeRaceSetup.stageIndex !== undefined && state) {
       setSeason((prev) => applyRaceResultToSeason(prev, activeRaceSetup.stageIndex!, state));
+    } else if (activeRaceSetup.mode === 'career' && state) {
+      updateCareer((prev) => applyCareerRaceResult(prev, state));
     }
     setActiveRaceSetup(null);
   };
@@ -1032,7 +1189,11 @@ export const App: React.FC = () => {
         <PostRaceModal
           state={state}
           seasonStageLabel={activeRaceSetup.stageLabel}
-          onCommitSeasonStage={activeRaceSetup.mode === 'season' ? handleCommitSeasonStage : undefined}
+          onCommitSeasonStage={
+            activeRaceSetup.mode === 'season' || activeRaceSetup.mode === 'career'
+              ? handleCommitSeasonStage
+              : undefined
+          }
           onRestartSameSeed={() => updateQuickRace({ seed: activeRaceSetup.seed })}
           onRestartNewSeed={() =>
             updateQuickRace({ seed: Math.floor(1000 + Math.random() * 90000) })

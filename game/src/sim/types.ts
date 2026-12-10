@@ -386,12 +386,28 @@ export interface RaceEvent {
   focusRacerId?: string;
 }
 
+export interface RacerCarOverride {
+  startingHp?: number;
+  maxHpBonus?: number;
+  defenseBonus?: number;
+  bulletsBonus?: number;
+  minesBonus?: number;
+  missilesBonus?: number;
+  topSpeedKmhDelta?: number;
+  accelDelta?: number;
+  gripDelta?: number;
+  styleBonus?: number;
+  staminaDrainMultiplier?: number; // <1 slower fatigue, >1 faster fatigue
+  audienceMultiplier?: number;
+}
+
 export interface RaceConfig {
   seed: number;
   gridSize: number;
   totalLaps: number;
   trackId: string;
   customDrivers?: DriverProfile[];
+  carOverrides?: Record<string, RacerCarOverride>;
 }
 
 export interface PostRaceSummaryRow {

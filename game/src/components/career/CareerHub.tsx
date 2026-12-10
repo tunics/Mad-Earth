@@ -1,0 +1,1582 @@
+import React, { useState } from 'react';
+import {
+  AlertTriangle,
+  Award,
+  Bed,
+  Briefcase,
+  Crown,
+  Download,
+  Eye,
+  FastForward,
+  Flag,
+  HelpCircle,
+  Home,
+  Lock,
+  Music,
+  Newspaper,
+  Play,
+  Skull,
+  Sparkles,
+  Trophy,
+  Users,
+  Volume2,
+  VolumeX,
+  Wrench,
+  Zap,
+} from 'lucide-react';
+import { BALANCE_CONFIG, type ConsumableSpec, type RationLevelId, type UpgradeKey } from '../../sim/balanceConfig';
+import { SPONSOR_BRANDS, getSponsorBrandById, getSponsorClauseById } from '../../sim/sponsors';
+import {
+  getCarRepairCost,
+  getMechanicTier,
+  getPlayerTeam,
+  getTeamChiefMechanic,
+  getTeamHumans,
+  getTeamHumanSlotLimit,
+  sortCareerHumansBySeason,
+  sortCareerTeamsBySeason,
+} from '../../sim/careerEngine';
+import type { CareerState, HumanRole, WorldHumanRecord } from '../../sim/careerTypes';
+import type { CarArchetypeId, TrainableSkillKey } from '../../sim/types';
+import { exportCareerJson } from '../../sim/saveStorage';
+import { MUSIC_TRACKS, musicEngine, type MusicTrackId } from '../../audio/musicEngine';
+import { AlienPortrait } from '../AlienPortrait';
+import { HumanPortrait } from '../HumanPortrait';
+import { OpeningAndMarketView } from './OpeningAndMarketView';
+import { PostRaceCareerView } from './PostRaceCareerView';
+
+interface CareerHubProps {
+  career: CareerState;
+  simulatingLabel: string | null;
+  onStartLiveStage: () => void;
+  onSimulateStage: () => void;
+  onSimulateRestOfSeason: () => void;
+  onBid: (increment: number) => void;
+  onPassLot: () => void;
+  onSkipAuction: () => void;
+  onBuyHuman: (humanId: string) => void;
+  onSellHuman: (humanId: string) => void;
+  onBuyCar: (archetype: CarArchetypeId) => void;
+  onSellCar: (carId: string) => void;
+  onUnlockSecondSlot: () => void;
+  onBuyUpgrade: (carId: string, key: UpgradeKey) => void;
+  onRepairCar: (carId: string, targetHp?: number) => void;
+  onAssignRole: (humanId: string, role: HumanRole, carId: string | null) => void;
+  onUpgradeHousing: () => void;
+  onSetRation: (level: RationLevelId) => void;
+  onBuyConsumable: (humanId: string, cid: ConsumableSpec['id']) => void;
+  onSignSponsor: (brandId: string) => void;
+  onCancelSponsor: () => void;
+  onSelectClause: (clauseId: string) => void;
+  onFinalizeSeasonStart: () => void;
+  onAllocateXp: (humanId: string, skill: TrainableSkillKey) => void;
+  onPickTitle: (humanId: string, title: string) => void;
+  onProceedPostRace: () => void;
+  onBackToTitle: () => void;
+}
+
+type InSeasonTab = 'race' | 'workshop' | 'hq' | 'universe' | 'spy';
+type WorldFilter = 'all' | 'alive' | 'ex_mine' | 'rivals' | 'memorial';
+
+const SKIP_DAMAGE_WARN_KEY = 'mad_earth_skip_damage_warn_v1';
+
+const ALL_UPGRADES: UpgradeKey[] = [
+  'bullets',
+  'armor',
+  'style',
+  'engine',
+  'chassis',
+  'ordnance',
+  'ergonomics',
+];
+
+export const CareerHub: React.FC<CareerHubProps> = (props) => {
+  const { career, simulatingLabel } = props;
+  const [tab, setTab] = useState<InSeasonTab>('race');
+  const [worldFilter, setWorldFilter] = useState<WorldFilter>('all');
+  const [inspectedWorldHumanId, setInspectedWorldHumanId] = useState<string | null>(null);
+  const [spyTeamId, setSpyTeamId] = useState<string>(
+    career.teams.find((t) => !t.isPlayer)?.teamId ?? career.teams[0].teamId
+  );
+  const [showRulesHelp, setShowRulesHelp] = useState<boolean>(false);
+  const [repairSliders, setRepairSliders] = useState<Record<string, number>>({});
+  const [damageWarnPending, setDamageWarnPending] = useState<'live' | 'sim' | null>(null);
+  const [dontShowDamageWarnAgain, setDontShowDamageWarnAgain] = useState<boolean>(false);
+  const [musicOn, setMusicOn] = useState<boolean>(musicEngine.isPlaying());
+  const [trackId, setTrackId] = useState<MusicTrackId>(musicEngine.getTrackId());
+
+  const player = getPlayerTeam(career);
+  const playerAlien = career.aliens[player.ownerAlienId];
+  const myHumans = getTeamHumans(career, player.teamId, true);
+  const humanSlotLimit = getTeamHumanSlotLimit(player);
+  const mech = getTeamChiefMechanic(career, player.teamId);
+  const nextRace = !career.seasonCompleted ? career.races[career.currentRaceIndex] : null;
+
+  const readyPlayerDrivers = myHumans.filter(
+    (h) =>
+      (h.role === 'driver' || h.role === 'driver_mechanic') &&
+      player.cars.some((c) => c.id === h.assignedCarId && !c.needsRebuild)
+  );
+
+  // Cars about to race that are damaged below their repairable cap!
+  const damagedStartingCars = readyPlayerDrivers
+    .map((h) => player.cars.find((c) => c.id === h.assignedCarId))
+    .filter((c): c is NonNullable<typeof c> => {
+      if (!c) return false;
+      const rep = getCarRepairCost(c, mech.isDualRole, mech.repairDiscount);
+      return c.currentHp < rep.maxTargetHp && c.currentHp / Math.max(1, c.maxHp) < 0.96;
+    });
+
+  const requestStartStage = (kind: 'live' | 'sim') => {
+    let skipWarn = false;
+    try {
+      skipWarn = localStorage.getItem(SKIP_DAMAGE_WARN_KEY) === '1';
+    } catch {
+      skipWarn = false;
+    }
+    if (career.hqUnlocked && damagedStartingCars.length > 0 && !skipWarn) {
+      setDamageWarnPending(kind);
+      return;
+    }
+    if (kind === 'live') {
+      musicEngine.playMenuConfirm();
+      props.onStartLiveStage();
+    } else {
+      musicEngine.playMenuBlip();
+      props.onSimulateStage();
+    }
+  };
+
+  const confirmDamagedLaunch = () => {
+    if (dontShowDamageWarnAgain) {
+      try {
+        localStorage.setItem(SKIP_DAMAGE_WARN_KEY, '1');
+      } catch {
+        // ignore
+      }
+    }
+    const action = damageWarnPending;
+    setDamageWarnPending(null);
+    if (action === 'live') {
+      musicEngine.playMenuConfirm();
+      props.onStartLiveStage();
+    } else if (action === 'sim') {
+      musicEngine.playMenuBlip();
+      props.onSimulateStage();
+    }
+  };
+
+  const handleExportSave = () => {
+    const json = exportCareerJson(career);
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `mad-earth-${player.code.toLowerCase()}-T${career.seasonNumber}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleCycleMusic = () => {
+    musicEngine.playMenuBlip();
+    musicEngine.nextTrack();
+    setTrackId(musicEngine.getTrackId());
+    if (!musicEngine.isPlaying()) {
+      void musicEngine.play(musicEngine.getTrackId());
+      setMusicOn(true);
+    }
+  };
+
+  const handleToggleMusic = () => {
+    if (musicEngine.isPlaying()) {
+      musicEngine.stop();
+      setMusicOn(false);
+    } else {
+      void musicEngine.play(trackId);
+      setMusicOn(true);
+    }
+  };
+
+  const currentTrackMeta = MUSIC_TRACKS.find((t) => t.id === trackId) ?? MUSIC_TRACKS[0];
+
+  // Filter eternal human registry
+  const allWorldHumans = Object.values(career.worldHumans);
+  const filteredWorldHumans = allWorldHumans
+    .filter((h) => {
+      if (worldFilter === 'alive') return h.alive;
+      if (worldFilter === 'ex_mine') return h.exPlayerDriver;
+      if (worldFilter === 'rivals') return h.killedPlayerDrivers.length > 0;
+      if (worldFilter === 'memorial') return !h.alive;
+      return true;
+    })
+    .sort((a, b) => b.totalAudience - a.totalAudience || b.pp - a.pp);
+
+  const inspectedWorldHuman: WorldHumanRecord | null =
+    (inspectedWorldHumanId ? career.worldHumans[inspectedWorldHumanId] : null) ??
+    filteredWorldHumans[0] ??
+    null;
+
+  return (
+    <div className="w-screen h-screen bg-[#090a0f] text-zinc-100 flex flex-col overflow-hidden">
+      {/* PERSISTENT CAREER HEADER */}
+      <header className="px-4 py-2.5 bg-[#0d0f17] border-b border-orange-500/35 flex flex-wrap items-center justify-between gap-3 shrink-0">
+        <div className="flex items-center gap-3">
+          <AlienPortrait
+            seed={playerAlien?.portraitSeed ?? 101}
+            skinColor={playerAlien?.skinColor}
+            accentColor={player.accentColor}
+            size={42}
+          />
+          <div>
+            <div className="flex items-center gap-2">
+              <span
+                className="w-2.5 h-2.5 rounded-full"
+                style={{ backgroundColor: player.primaryColor, border: `1px solid ${player.accentColor}` }}
+              />
+              <span className="text-sm font-black text-white tracking-wide">
+                {player.name} ({player.code})
+              </span>
+              <span className="px-1.5 py-0.5 rounded bg-zinc-900 border border-zinc-700 text-[10px] font-mono text-orange-300">
+                TEMPORADA {career.seasonNumber}
+              </span>
+            </div>
+            <div className="text-[10px] font-mono text-zinc-400">
+              Nível {player.level} • {player.allTimeChampionships} título(s) • Save automático ativo
+            </div>
+          </div>
+        </div>
+
+        {/* KPIs + Audio + Save */}
+        <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
+          <div
+            className={`px-3 py-1.5 rounded-lg border font-black ${
+              player.cash >= 0
+                ? 'bg-emerald-950/40 border-emerald-500/45 text-emerald-300'
+                : 'bg-red-950/50 border-red-500/60 text-red-300'
+            }`}
+          >
+            {player.cash < 0 ? '-' : ''}₵{Math.abs(player.cash).toLocaleString('pt-BR')}
+          </div>
+
+          <div className="px-2.5 py-1.5 rounded-lg bg-cyan-950/35 border border-cyan-500/40 text-cyan-300 font-bold">
+            FAMA {player.fame}
+          </div>
+
+          <button
+            onClick={handleCycleMusic}
+            className="px-2.5 py-1.5 rounded bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-[11px] text-zinc-300 flex items-center gap-1 cursor-pointer"
+            title="Trocar faixa (Heavy Metal 80s / Blues / Stoner Doom)"
+          >
+            <Music className="w-3.5 h-3.5 text-orange-400" /> {currentTrackMeta.genre}
+          </button>
+
+          <button
+            onClick={handleToggleMusic}
+            className="p-1.5 rounded bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-200 cursor-pointer"
+          >
+            {musicOn ? <Volume2 className="w-3.5 h-3.5 text-orange-400" /> : <VolumeX className="w-3.5 h-3.5" />}
+          </button>
+
+          <button
+            onClick={handleExportSave}
+            className="px-2.5 py-1.5 rounded bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-300 flex items-center gap-1 cursor-pointer"
+            title="Exportar save em .json"
+          >
+            <Download className="w-3.5 h-3.5 text-yellow-400" /> JSON
+          </button>
+
+          <button
+            onClick={() => {
+              musicEngine.playMenuBlip();
+              props.onBackToTitle();
+            }}
+            className="px-2.5 py-1.5 rounded bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-300 flex items-center gap-1 cursor-pointer"
+          >
+            <Home className="w-3.5 h-3.5" /> Menu
+          </button>
+        </div>
+      </header>
+
+      {/* IN-SEASON TAB BAR (only during pre_race) */}
+      {career.phase === 'pre_race' && (
+        <div className="px-4 py-2 bg-[#0b0c12] border-b border-zinc-800/80 flex flex-wrap items-center justify-between gap-2 shrink-0 font-mono text-xs">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {(
+              [
+                { id: 'race', label: `Próxima Etapa (E${(nextRace?.raceNumber ?? 8)}/8)`, icon: Flag, locked: false },
+                { id: 'workshop', label: 'Sede: Oficina', icon: Wrench, locked: !career.hqUnlocked },
+                { id: 'hq', label: 'Sede: Alojamento & Escritório', icon: Briefcase, locked: !career.hqUnlocked },
+                { id: 'universe', label: `Tabela & Arquivo (${allWorldHumans.length})`, icon: Users, locked: false },
+                { id: 'spy', label: 'Espionagem (Rivais)', icon: Eye, locked: false },
+              ] as const
+            ).map((item) => {
+              const Icon = item.icon;
+              return (
+                <button
+                  key={item.id}
+                  onClick={() => {
+                    if (item.locked) return;
+                    musicEngine.playMenuBlip();
+                    setTab(item.id);
+                  }}
+                  disabled={item.locked}
+                  className={`px-3 py-1.5 rounded flex items-center gap-1.5 font-bold uppercase text-[11px] border cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
+                    tab === item.id
+                      ? 'bg-orange-500/20 border-orange-500 text-orange-300'
+                      : 'bg-zinc-900/70 border-zinc-800 text-zinc-400 hover:text-zinc-200'
+                  }`}
+                >
+                  {item.locked ? <Lock className="w-3.5 h-3.5" /> : <Icon className="w-3.5 h-3.5" />}
+                  {item.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {!career.hqUnlocked && (
+            <span className="text-[11px] text-amber-300/90">
+              🔒 A Sede (Oficina, Alojamento & Escritório) desbloqueia logo após a 1ª corrida!
+            </span>
+          )}
+        </div>
+      )}
+
+      {/* MAIN BODY */}
+      <main className="flex-1 overflow-y-auto p-4">
+        {/* === OPENING SETUP OR OFFSEASON === */}
+        {(career.phase === 'opening_setup' || career.phase === 'offseason') && (
+          <OpeningAndMarketView
+            career={career}
+            onBid={props.onBid}
+            onPassLot={props.onPassLot}
+            onSkipAuction={props.onSkipAuction}
+            onBuyHuman={props.onBuyHuman}
+            onSellHuman={props.onSellHuman}
+            onBuyCar={props.onBuyCar}
+            onSellCar={props.onSellCar}
+            onUnlockSecondSlot={props.onUnlockSecondSlot}
+            onBuyUpgrade={props.onBuyUpgrade}
+            onRepairCar={props.onRepairCar}
+            onAssignRole={props.onAssignRole}
+            onSignSponsor={props.onSignSponsor}
+            onCancelSponsor={props.onCancelSponsor}
+            onFinalizeSeasonStart={props.onFinalizeSeasonStart}
+          />
+        )}
+
+        {/* === POST-RACE === */}
+        {career.phase === 'post_race' && (
+          <PostRaceCareerView
+            career={career}
+            onAllocateXp={props.onAllocateXp}
+            onPickTitle={props.onPickTitle}
+            onProceed={props.onProceedPostRace}
+          />
+        )}
+
+        {/* === GAME OVER === */}
+        {career.phase === 'game_over' && (
+          <div className="max-w-2xl mx-auto my-8 p-6 rounded-2xl bg-[#160b0e] border-2 border-red-600/70 text-center space-y-4 font-mono">
+            <Skull className="w-14 h-14 text-red-500 mx-auto" />
+            <div className="text-xs uppercase tracking-widest text-red-400">FALÊNCIA INTERGALÁCTICA</div>
+            <h2 className="text-3xl font-black text-white">GAME OVER — {player.name} FECHOU AS PORTAS</h2>
+            <p className="text-xs text-zinc-300 leading-relaxed">
+              Você encerrou a Pós-Temporada sem dinheiro suficiente para colocar ao menos 1 humano e 1 carro no grid da Temporada {career.seasonNumber}. A Comissão Galáctica leiloou sua garagem.
+            </p>
+            <div className="grid grid-cols-3 gap-3 text-xs pt-2">
+              <div className="p-3 rounded bg-zinc-950 border border-zinc-800">
+                <div className="text-zinc-500">TEMPORADAS</div>
+                <div className="text-xl font-black text-white">{career.seasonNumber - 1}</div>
+              </div>
+              <div className="p-3 rounded bg-zinc-950 border border-zinc-800">
+                <div className="text-zinc-500">VITÓRIAS</div>
+                <div className="text-xl font-black text-yellow-300">{player.allTimeWins}</div>
+              </div>
+              <div className="p-3 rounded bg-zinc-950 border border-zinc-800">
+                <div className="text-zinc-500">HUMANOS MORTOS</div>
+                <div className="text-xl font-black text-red-400">{player.allTimeDriversLost}</div>
+              </div>
+            </div>
+            <button
+              onClick={props.onBackToTitle}
+              className="px-6 py-3 rounded-lg bg-orange-600 hover:bg-orange-500 text-white font-black uppercase text-xs cursor-pointer"
+            >
+              VOLTAR À TELA INICIAL
+            </button>
+          </div>
+        )}
+
+        {/* === IN-SEASON: TAB 1 — NEXT STAGE & ROGUELIKE CLAUSES === */}
+        {career.phase === 'pre_race' && tab === 'race' && nextRace && (
+          <div className="max-w-6xl mx-auto space-y-4 font-mono">
+            {/* Hero Next Race */}
+            <div className="p-5 rounded-xl bg-gradient-to-br from-[#16111a] via-[#10131e] to-[#0d161b] border border-orange-500/45 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
+              <div>
+                <div className="text-xs uppercase tracking-widest text-orange-400">
+                  TEMPORADA {career.seasonNumber} • ETAPA {nextRace.raceNumber} DE {career.totalRacesPerSeason}
+                </div>
+                <h2 className="text-3xl font-black text-white mt-1">{nextRace.trackName}</h2>
+                <div className="flex flex-wrap gap-2 mt-2 text-xs text-zinc-300">
+                  <span className="px-2 py-0.5 rounded bg-zinc-900 border border-zinc-700 text-cyan-300">
+                    {nextRace.profileTag}
+                  </span>
+                  <span className="px-2 py-0.5 rounded bg-zinc-900 border border-zinc-700">
+                    {nextRace.laps} voltas
+                  </span>
+                  <span className="px-2 py-0.5 rounded bg-zinc-900 border border-zinc-700 text-emerald-300">
+                    Seus carros prontos: {readyPlayerDrivers.length}
+                  </span>
+                </div>
+              </div>
+
+              {simulatingLabel ? (
+                <div className="px-5 py-3 rounded-lg bg-orange-500/20 border border-orange-400 text-orange-200 text-xs font-bold animate-pulse">
+                  ⚡ {simulatingLabel}
+                </div>
+              ) : (
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    onClick={() => requestStartStage('live')}
+                    className="px-5 py-3 rounded-lg bg-orange-600 hover:bg-orange-500 text-white font-black text-xs uppercase flex items-center gap-2 shadow-[0_0_24px_rgba(255,107,0,0.45)] cursor-pointer"
+                  >
+                    <Play className="w-4 h-4 fill-current" /> Assistir / Jogar 3D ao Vivo
+                  </button>
+                  <button
+                    onClick={() => requestStartStage('sim')}
+                    className="px-4 py-3 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-100 border border-zinc-600 font-bold text-xs uppercase flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Zap className="w-4 h-4 text-yellow-400" /> Simular Etapa
+                  </button>
+                  <button
+                    onClick={() => setShowRulesHelp((v) => !v)}
+                    className="p-3 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-cyan-300 cursor-pointer"
+                    title="Como funcionam Pontos, Fama e Cota de TV?"
+                  >
+                    <HelpCircle className="w-4 h-4" />
+                  </button>
+                  {readyPlayerDrivers.length === 0 && (
+                    <button
+                      onClick={props.onSimulateRestOfSeason}
+                      className="px-4 py-3 rounded-lg bg-cyan-600/25 hover:bg-cyan-600/40 text-cyan-200 border border-cyan-500/60 font-bold text-xs uppercase flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <FastForward className="w-4 h-4" /> Simular até Pós-Temporada
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {readyPlayerDrivers.length === 0 && (
+              <div className="p-3.5 rounded-lg bg-red-950/40 border border-red-500/60 text-red-200 text-xs flex items-center justify-between gap-3">
+                <span className="flex items-center gap-2">
+                  <AlertTriangle className="w-4 h-4 text-red-400 shrink-0" />
+                  Você está sem piloto/carro pronto para largar! {myHumans.length > 0 && career.hqUnlocked ? 'Vá na Oficina para reconstruir a carcaça ou colocar seu Mecânico/Reserva no volante!' : 'Você pode assistir/simular o restante da temporada até abrir o mercado de pós-temporada.'}
+                </span>
+                {myHumans.length > 0 && career.hqUnlocked && (
+                  <button
+                    onClick={() => setTab('workshop')}
+                    className="px-3 py-1.5 rounded bg-orange-600 text-white font-bold shrink-0 cursor-pointer"
+                  >
+                    Ir pra Oficina →
+                  </button>
+                )}
+              </div>
+            )}
+
+            {/* ROGUELIKE SPONSOR CLAUSE PICKER FOR THIS RACE */}
+            {player.sponsor ? (
+              (() => {
+                const brand = getSponsorBrandById(player.sponsor!.brandId);
+                return (
+                  <div className="p-4 rounded-xl bg-[#0e111b] border border-cyan-500/45 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-3">
+                        {brand && (
+                          <img
+                            src={brand.logoPath}
+                            alt={brand.name}
+                            className="w-12 h-12 rounded-lg object-cover border border-zinc-700"
+                          />
+                        )}
+                        <div>
+                          <div className="text-xs font-black uppercase text-cyan-300">
+                            CLÁUSULA ROGUELIKE DA ETAPA — {brand?.name} ({player.sponsor!.racesRemaining} corrida(s) restantes)
+                          </div>
+                          <div className="text-[11px] text-zinc-400 italic">
+                            &quot;{brand?.slogan}&quot; — Escolha 1 das 3 metas sorteadas para valer em {nextRace.trackName}:
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                      {player.sponsor!.offeredClauseIds.map((cid) => {
+                        const clause = getSponsorClauseById(cid);
+                        if (!clause) return null;
+                        const selected = player.sponsor!.selectedClauseId === cid;
+                        return (
+                          <button
+                            key={cid}
+                            onClick={() => {
+                              musicEngine.playMenuBlip();
+                              props.onSelectClause(cid);
+                            }}
+                            className={`text-left p-3.5 rounded-xl border transition-all cursor-pointer ${
+                              selected
+                                ? 'bg-cyan-950/40 border-cyan-400 ring-2 ring-cyan-400/35'
+                                : 'bg-zinc-950 border-zinc-800 hover:border-zinc-600'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span
+                                className={`px-1.5 py-0.5 rounded text-[9px] font-black ${
+                                  clause.riskTag === 'SEGURA'
+                                    ? 'bg-emerald-500/20 text-emerald-300'
+                                    : clause.riskTag === 'TÁTICA'
+                                      ? 'bg-amber-500/20 text-amber-300'
+                                      : 'bg-red-500/25 text-red-300'
+                                }`}
+                              >
+                                {clause.riskTag}
+                              </span>
+                              {selected && <span className="text-[10px] text-cyan-300 font-bold">✓ ESCOLHIDA</span>}
+                            </div>
+                            <div className="text-sm font-black text-white mt-1.5">{clause.title}</div>
+                            <div className="text-[11px] text-zinc-300 mt-1 leading-snug">{clause.description}</div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })()
+            ) : (
+              <div className="p-4 rounded-xl bg-amber-950/30 border border-amber-500/50 flex flex-wrap items-center justify-between gap-3 text-xs">
+                <span className="text-amber-200">
+                  🤝 Seu contrato de patrocínio encerrou! Assine uma nova marca para ganhar Luvas e cláusulas Roguelike.
+                </span>
+                {career.hqUnlocked && (
+                  <button
+                    onClick={() => setTab('hq')}
+                    className="px-3.5 py-2 rounded-lg bg-amber-500 text-black font-black uppercase cursor-pointer"
+                  >
+                    Escolher Novo Patrocinador →
+                  </button>
+                )}
+              </div>
+            )}
+
+            {/* Collapsible Points & Fame Formula Explainer (#9) */}
+            {showRulesHelp && (
+              <div className="p-4 rounded-xl bg-cyan-950/25 border border-cyan-500/45 text-[11px] text-zinc-200 space-y-1.5">
+                <div className="text-cyan-300 font-black uppercase">
+                  ℹ️ COMO FUNCIONAM PONTOS DO CAMPEONATO, FAMA E COTA DE TV
+                </div>
+                <div>
+                  • <strong>Pontos do Campeonato (por corrida):</strong> 1º = <strong>+10</strong> • 2º = <strong>+6</strong> • 3º = <strong>+4</strong> • Sobreviveu = <strong>+2</strong> • Kill = <strong>+1</strong> • Kill de Piloto Famoso = <strong>+3</strong>! <em>(Não depende da Fama — pódio e matar famosos dão picos grandes!)</em>
+                </div>
+                <div>
+                  • <strong>Fama do Piloto:</strong> sobe organicamente com <code>floor(Audiência / 240) + Kills×2 + (Vitória ? 3 : 0)</code>.
+                </div>
+                <div>
+                  • <strong>Fama da Equipe:</strong> sobe com <code>floor(AudiênciaEquipe / 650) + Kills + (Vitória ? 3 : 0)</code> (cai 2 por pós-temporada). Desbloqueia patrocinadores de Tier 2 (Fama 35+) e Tier 3 (Fama 70+).
+                </div>
+                <div>
+                  • <strong>Cota de TV (₵):</strong> <code>₵260 + FamaEquipe × ₵24 + Audiência × ₵0,42</code>.
+                </div>
+              </div>
+            )}
+
+            {/* Galactic News Strip (#8b) */}
+            {career.leagueNews && career.leagueNews.length > 0 && (
+              <div className="p-3 rounded-xl bg-[#0c0e16] border border-zinc-800 flex flex-col gap-1 text-[11px]">
+                <div className="text-[10px] font-black uppercase text-orange-400 flex items-center gap-1.5">
+                  <Newspaper className="w-3.5 h-3.5" /> JORNAL GALÁCTICO — MOVIMENTAÇÕES DA LIGA
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-1 text-zinc-300">
+                  {career.leagueNews.slice(0, 4).map((headline, idx) => (
+                    <div key={idx} className="truncate bg-zinc-950/70 px-2 py-1 rounded border border-zinc-900">
+                      {headline}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Player Lineup Preview + 8-Stage Calendar */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+              {career.races.map((r, idx) => {
+                const isCur = idx === career.currentRaceIndex;
+                return (
+                  <div
+                    key={r.raceNumber}
+                    className={`p-3 rounded-lg border text-xs ${
+                      r.status === 'completed'
+                        ? 'bg-zinc-900/80 border-zinc-800'
+                        : isCur
+                          ? 'bg-orange-950/25 border-orange-500/70'
+                          : 'bg-zinc-950/60 border-zinc-800/60 opacity-70'
+                    }`}
+                  >
+                    <div className="flex justify-between text-[10px] text-zinc-400">
+                      <span className={isCur ? 'text-orange-400 font-bold' : ''}>ETAPA {r.raceNumber}/8</span>
+                      <span>{r.laps}V</span>
+                    </div>
+                    <div className="font-black text-white mt-0.5">{r.trackName}</div>
+                    <div className="mt-2 pt-1.5 border-t border-zinc-800 text-[10px]">
+                      {r.status === 'completed' ? (
+                        <div className="flex justify-between">
+                          <span className="text-yellow-300 truncate">🏆 {r.winnerName}</span>
+                          <span className="text-red-400 shrink-0 ml-1">☠ {r.deaths}</span>
+                        </div>
+                      ) : r.status === 'cancelled' ? (
+                        <span className="text-red-500">⛔ Cancelada</span>
+                      ) : isCur ? (
+                        <span className="text-orange-300 font-bold">▶ PRÓXIMA</span>
+                      ) : (
+                        <span className="text-zinc-600">Aguardando...</span>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* === IN-SEASON: TAB 2 — HQ WORKSHOP (REPAIRS SLIDER, DEGRADATION, UPGRADES, SEPARATED ROLES) === */}
+        {career.phase === 'pre_race' && tab === 'workshop' && career.hqUnlocked && (
+          <div className="max-w-6xl mx-auto space-y-4 font-mono text-xs">
+            <div className="p-4 rounded-xl bg-[#0d0f17] border border-orange-500/35 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div className="text-sm font-black text-white">🔧 OFICINA DA EQUIPE</div>
+                <div className="text-[11px] text-zinc-400">
+                  Mecânico-Chefe:{' '}
+                  <strong className="text-orange-300">
+                    {mech.human
+                      ? `${mech.human.profile.name} (MEC ${mech.skill} • Tier ${mech.tier}${mech.isDualRole ? ' • EMERGÊNCIA: sem upgrades, -28% reparo' : ''})`
+                      : 'Nenhum! Aloque um humano dedicado na Bancada de Mecânicos.'}
+                  </strong>
+                </div>
+                {mech.dedicatedMechanics.length >= 2 && (
+                  <div className="text-[10px] text-emerald-400 mt-0.5">
+                    ★ Bônus de {mech.dedicatedMechanics.length} Mecânicos Dedicados: -{Math.round(mech.repairDiscount * 100)}% no custo de reparo e +{Math.round(mech.extraTradeoffBonus * 100)}% redução de trade-offs!
+                  </div>
+                )}
+              </div>
+              <div className="text-[11px] text-zinc-400 text-right">
+                <div>🔒 Trocar função ou usar a Oficina trava o humano até o fim da próxima corrida.</div>
+                <div>Use o slider para escolher exatamente quantos HP consertar!</div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+              {/* Cars & Partial Repair Slider & Upgrades */}
+              <div className="lg:col-span-7 space-y-4">
+                {player.cars.map((car) => {
+                  const fullRep = getCarRepairCost(car, mech.isDualRole, mech.repairDiscount);
+                  const sliderTarget =
+                    repairSliders[car.id] !== undefined
+                      ? Math.max(car.currentHp, Math.min(fullRep.maxTargetHp, repairSliders[car.id]))
+                      : fullRep.maxTargetHp;
+                  const partialRep = getCarRepairCost(car, mech.isDualRole, mech.repairDiscount, sliderTarget);
+                  const hpPct = Math.round((car.currentHp / Math.max(1, car.maxHp)) * 100);
+                  const capPct = Math.round(car.hpCapRatio * 100);
+                  const canPartialRepair = !car.needsRebuild && car.currentHp < fullRep.maxTargetHp;
+
+                  return (
+                    <div key={car.id} className="p-4 rounded-xl bg-[#0d0f17] border border-zinc-800 space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <div className="text-sm font-black text-white">{car.label}</div>
+                          <div className="text-[11px] text-zinc-400">
+                            HP Atual:{' '}
+                            <strong className={car.needsRebuild ? 'text-red-400' : hpPct < 60 ? 'text-amber-400' : 'text-emerald-400'}>
+                              {car.currentHp}/{car.maxHp} ({hpPct}%)
+                            </strong>{' '}
+                            • Explosões: <strong className="text-red-400">{car.explosionsThisSeason}</strong> • Teto Carcaça: <strong className="text-cyan-300">{capPct}%</strong>
+                          </div>
+                        </div>
+
+                        {car.needsRebuild && (
+                          <button
+                            onClick={() => {
+                              musicEngine.playCashRegister();
+                              props.onRepairCar(car.id);
+                            }}
+                            disabled={!mech.human}
+                            className="px-3.5 py-2 rounded-lg bg-red-600 hover:bg-red-500 disabled:opacity-40 text-white font-black cursor-pointer"
+                          >
+                            {mech.human
+                              ? `Reconstruir Carcaça → ${fullRep.targetHp} HP (₵${fullRep.cost})`
+                              : 'Precisa de Mecânico'}
+                          </button>
+                        )}
+                      </div>
+
+                      {/* HP + Structural Cap visual bar */}
+                      <div className="h-2.5 bg-zinc-900 rounded-full overflow-hidden relative border border-zinc-800">
+                        <div
+                          className="h-full bg-zinc-700/60 absolute left-0 top-0"
+                          style={{ width: `${capPct}%` }}
+                          title={`Teto estrutural: ${capPct}%`}
+                        />
+                        <div
+                          className={`h-full relative ${hpPct < 35 ? 'bg-red-500' : hpPct < 70 ? 'bg-amber-400' : 'bg-emerald-500'}`}
+                          style={{ width: `${hpPct}%` }}
+                        />
+                      </div>
+
+                      {/* Partial Repair Slider (#3) */}
+                      {canPartialRepair && (
+                        <div className="p-3 rounded-lg bg-zinc-950 border border-cyan-500/35 space-y-2">
+                          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                            <span className="text-cyan-300 font-bold">
+                              🎚️ Reparo Parcial: {car.currentHp} → <strong>{partialRep.targetHp} HP</strong> (máx {fullRep.maxTargetHp} HP)
+                            </span>
+                            <span className="text-emerald-400 font-black">
+                              Custo: ₵{partialRep.cost.toLocaleString('pt-BR')}
+                              {mech.repairDiscount > 0 && ` (-${Math.round(mech.repairDiscount * 100)}%)`}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-3">
+                            <input
+                              type="range"
+                              min={car.currentHp}
+                              max={fullRep.maxTargetHp}
+                              value={sliderTarget}
+                              onChange={(e) =>
+                                setRepairSliders((prev) => ({ ...prev, [car.id]: Number(e.target.value) }))
+                              }
+                              className="flex-1 accent-cyan-400 cursor-pointer"
+                            />
+                            <button
+                              onClick={() => {
+                                musicEngine.playCashRegister();
+                                props.onRepairCar(car.id, partialRep.targetHp);
+                              }}
+                              disabled={!mech.human || partialRep.targetHp <= car.currentHp}
+                              className="px-3.5 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 disabled:bg-zinc-800 disabled:text-zinc-500 text-white font-black shrink-0 cursor-pointer"
+                            >
+                              Consertar (+{partialRep.targetHp - car.currentHp} HP)
+                            </button>
+                          </div>
+                        </div>
+                      )}
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        {ALL_UPGRADES.map((uKey) => {
+                          const spec = BALANCE_CONFIG.upgrades[uKey];
+                          const lvl = car.upgrades[uKey] ?? 0;
+                          const maxed = lvl >= spec.maxLevel;
+                          const reqTier = !maxed ? spec.tierRequiredByLevel[lvl] : 1;
+                          const cost = !maxed ? spec.costs[lvl] : 0;
+                          const locked = !maxed && (!mech.canInstallUpgrades || mech.tier < reqTier);
+                          return (
+                            <div key={uKey} className="p-2.5 rounded bg-zinc-950 border border-zinc-800 flex flex-col justify-between gap-2">
+                              <div>
+                                <div className="flex justify-between">
+                                  <span className="font-bold text-white">{spec.name}</span>
+                                  <span className="text-orange-400">Nv {lvl}/{spec.maxLevel}</span>
+                                </div>
+                                <div className="text-[10px] text-emerald-400 mt-0.5">{spec.shortDesc}</div>
+                                <div className="text-[10px] text-amber-400/90">{spec.tradeoffDesc}</div>
+                              </div>
+                              <button
+                                onClick={() => {
+                                  musicEngine.playCashRegister();
+                                  props.onBuyUpgrade(car.id, uKey);
+                                }}
+                                disabled={maxed || locked || player.cash < cost}
+                                className="w-full py-1.5 rounded bg-orange-600 hover:bg-orange-500 disabled:bg-zinc-800 disabled:text-zinc-500 text-white font-bold text-[11px] cursor-pointer"
+                              >
+                                {maxed
+                                  ? 'MÁXIMO'
+                                  : !mech.canInstallUpgrades
+                                    ? 'Precisa Mecânico Dedicado'
+                                    : locked
+                                      ? `Requer Mecânico Tier ${reqTier}`
+                                      : `Instalar (₵${cost})`}
+                              </button>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* CLEARLY SEPARATED PILOTS vs MECHANICS vs RESERVES (#5, #7, #10) */}
+              <div className="lg:col-span-5 space-y-3">
+                {(
+                  [
+                    {
+                      title: '🏎️ BOX — PILOTOS TITULARES',
+                      hint: 'Ganham XP de pista e correm nos carros',
+                      color: 'border-emerald-500/40',
+                      list: myHumans.filter((h) => h.role === 'driver' || h.role === 'driver_mechanic'),
+                    },
+                    {
+                      title: '🔧 BANCADA — MECÂNICOS DEDICADOS',
+                      hint: 'Evoluem Mecânica (+2/etapa), destravam Tiers 1/2/3 e 2+ dão -20% reparo',
+                      color: 'border-orange-500/40',
+                      list: myHumans.filter((h) => h.role === 'mechanic'),
+                    },
+                    {
+                      title: '🪑 BANCO — RESERVAS',
+                      hint: 'Prontos para entrar se alguém morrer (não ganham XP parados)',
+                      color: 'border-zinc-700',
+                      list: myHumans.filter((h) => h.role === 'reserve' || h.role === null),
+                    },
+                  ] as const
+                ).map((group) => (
+                  <div key={group.title} className={`p-3.5 rounded-xl bg-[#0d0f17] border ${group.color} space-y-2.5`}>
+                    <div>
+                      <div className="text-xs font-black text-white flex justify-between">
+                        <span>{group.title} ({group.list.length})</span>
+                        <span className="text-[10px] text-zinc-500">Elenco {myHumans.length}/{humanSlotLimit}</span>
+                      </div>
+                      <div className="text-[10px] text-zinc-400">{group.hint}</div>
+                    </div>
+
+                    {group.list.length === 0 ? (
+                      <div className="text-[10px] text-zinc-600 italic py-1">Nenhum humano nesta função.</div>
+                    ) : (
+                      group.list.map((h) => (
+                        <div key={h.id} className="p-2.5 rounded-lg bg-zinc-950 border border-zinc-800 space-y-2">
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <HumanPortrait
+                                seed={h.portraitSeed}
+                                teamPrimary={player.primaryColor}
+                                teamAccent={player.accentColor}
+                                scars={h.scars}
+                                hasTitle={Boolean(h.profile.earnedTitle)}
+                                size={42}
+                              />
+                              <div className="min-w-0">
+                                <div className="font-black text-white truncate">{h.profile.name}</div>
+                                <div className="text-[10px] text-zinc-400">
+                                  PP <strong className="text-orange-300">{h.pp}</strong> • MEC{' '}
+                                  <strong className="text-cyan-300">
+                                    {h.mecanica} (Tier {getMechanicTier(h.mecanica)})
+                                  </strong>{' '}
+                                  • {h.age}a
+                                </div>
+                              </div>
+                            </div>
+                            {h.roleLockedUntilNextRace && (
+                              <span
+                                className="px-1.5 py-0.5 rounded bg-red-950/70 border border-red-600/60 text-red-300 text-[9px] font-bold shrink-0 flex items-center gap-0.5"
+                                title="Travado nesta função até a próxima corrida acabar (anti-exploit)"
+                              >
+                                <Lock className="w-2.5 h-2.5" /> TRAVADO
+                              </span>
+                            )}
+                          </div>
+
+                          <div className="flex flex-wrap gap-1.5 text-[10px]">
+                            {player.cars.map((c, idx) => (
+                              <button
+                                key={c.id}
+                                disabled={h.roleLockedUntilNextRace}
+                                onClick={() => {
+                                  musicEngine.playMenuBlip();
+                                  props.onAssignRole(h.id, 'driver', c.id);
+                                }}
+                                className={`px-2 py-1 rounded border cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                                  h.role === 'driver' && h.assignedCarId === c.id
+                                    ? 'bg-emerald-600 border-emerald-400 text-white font-bold'
+                                    : 'bg-zinc-900 border-zinc-700 text-zinc-400'
+                                }`}
+                              >
+                                Piloto C{idx + 1}
+                              </button>
+                            ))}
+                            <button
+                              disabled={h.roleLockedUntilNextRace}
+                              onClick={() => {
+                                musicEngine.playMenuBlip();
+                                props.onAssignRole(h.id, 'mechanic', null);
+                              }}
+                              className={`px-2 py-1 rounded border cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                                h.role === 'mechanic'
+                                  ? 'bg-orange-600 border-orange-400 text-white font-bold'
+                                  : 'bg-zinc-900 border-zinc-700 text-zinc-400'
+                              }`}
+                            >
+                              Mecânico
+                            </button>
+                            {player.cars[0] && (
+                              <button
+                                disabled={h.roleLockedUntilNextRace}
+                                onClick={() => {
+                                  musicEngine.playMenuBlip();
+                                  props.onAssignRole(h.id, 'driver_mechanic', player.cars[0].id);
+                                }}
+                                className={`px-2 py-1 rounded border cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                                  h.role === 'driver_mechanic'
+                                    ? 'bg-amber-600 border-amber-400 text-white font-bold'
+                                    : 'bg-zinc-900 border-zinc-700 text-zinc-400'
+                                }`}
+                              >
+                                Piloto+Mec (Emerg.)
+                              </button>
+                            )}
+                            <button
+                              disabled={h.roleLockedUntilNextRace}
+                              onClick={() => {
+                                musicEngine.playMenuBlip();
+                                props.onAssignRole(h.id, 'reserve', null);
+                              }}
+                              className={`px-2 py-1 rounded border cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                                h.role === 'reserve'
+                                  ? 'bg-zinc-700 border-zinc-500 text-white font-bold'
+                                  : 'bg-zinc-900 border-zinc-700 text-zinc-400'
+                              }`}
+                            >
+                              Reserva
+                            </button>
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* === IN-SEASON: TAB 3 — HQ HOUSING, CONSUMABLES, OFFICE & SPONSORS === */}
+        {career.phase === 'pre_race' && tab === 'hq' && career.hqUnlocked && (
+          <div className="max-w-6xl mx-auto space-y-4 font-mono text-xs">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              {/* Housing & Pre-Race Consumables */}
+              <div className="p-4 rounded-xl bg-[#0d0f17] border border-zinc-800 space-y-3">
+                <div className="text-sm font-black text-white flex items-center gap-2">
+                  <Bed className="w-4 h-4 text-cyan-400" /> ALOJAMENTO & CONSUMÍVEIS (SORTE / MORAL)
+                </div>
+
+                {(() => {
+                  const curH = BALANCE_CONFIG.housing.find((h) => h.level === player.housingLevel) ?? BALANCE_CONFIG.housing[0];
+                  const nextH = BALANCE_CONFIG.housing.find((h) => h.level === player.housingLevel + 1);
+                  return (
+                    <div className="p-3 rounded-lg bg-zinc-950 border border-zinc-800 flex items-center justify-between gap-3">
+                      <div>
+                        <div className="font-bold text-white">
+                          Nível {curH.level}/4: {curH.name}
+                        </div>
+                        <div className="text-[10px] text-zinc-400">{curH.desc}</div>
+                        <div className="text-[10px] text-amber-300 mt-0.5">Manutenção: ₵{curH.upkeepPerRace}/corrida</div>
+                      </div>
+                      {nextH ? (
+                        <button
+                          onClick={() => {
+                            musicEngine.playCashRegister();
+                            props.onUpgradeHousing();
+                          }}
+                          disabled={player.cash < nextH.upgradeCost}
+                          className="px-3 py-2 rounded-lg bg-cyan-600 hover:bg-cyan-500 disabled:opacity-40 text-white font-bold shrink-0 cursor-pointer"
+                        >
+                          Melhorar → {nextH.name} (₵{nextH.upgradeCost})
+                        </button>
+                      ) : (
+                        <span className="text-emerald-400 font-bold">MÁXIMO</span>
+                      )}
+                    </div>
+                  );
+                })()}
+
+                {/* Consumables per living human */}
+                <div className="space-y-2">
+                  <div className="text-[10px] text-zinc-400 uppercase font-bold">
+                    Consumíveis para a Próxima Corrida (micro-boosts temporários):
+                  </div>
+                  {myHumans.map((h) => (
+                    <div key={h.id} className="p-2.5 rounded-lg bg-zinc-950 border border-zinc-800 space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="font-bold text-white">{h.profile.name}</span>
+                        <span className="text-[10px] text-yellow-300">
+                          Sorte*: {h.profile.skills.sorte} {h.profile.tempLuckBoost > 0 ? `(+${h.profile.tempLuckBoost} boost)` : ''}
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-2 gap-1.5">
+                        {BALANCE_CONFIG.consumables.map((c) => {
+                          const owned = h.activeConsumables.includes(c.id);
+                          return (
+                            <button
+                              key={c.id}
+                              onClick={() => {
+                                musicEngine.playCashRegister();
+                                props.onBuyConsumable(h.id, c.id);
+                              }}
+                              disabled={owned || player.cash < c.cost}
+                              className={`p-2 rounded border text-left text-[10px] cursor-pointer ${
+                                owned
+                                  ? 'bg-emerald-950/40 border-emerald-500/60 text-emerald-300'
+                                  : 'bg-zinc-900 hover:bg-zinc-800 border-zinc-700 text-zinc-200 disabled:opacity-40'
+                              }`}
+                            >
+                              <div className="font-bold flex justify-between">
+                                <span className="truncate">{c.name}</span>
+                                <span>{owned ? '✓' : `₵${c.cost}`}</span>
+                              </div>
+                              <div className="text-zinc-400 mt-0.5">{c.description}</div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Office: Rations, Fixed Costs & Sponsors */}
+              <div className="p-4 rounded-xl bg-[#0d0f17] border border-zinc-800 space-y-4">
+                <div className="text-sm font-black text-white flex items-center gap-2">
+                  <Briefcase className="w-4 h-4 text-orange-400" /> ESCRITÓRIO: RAÇÕES, CUSTOS & PATROCÍNIO
+                </div>
+
+                {/* Ration Level Selector */}
+                <div className="space-y-1.5">
+                  <div className="text-[10px] text-zinc-400 uppercase font-bold">
+                    Nível de Ração dos Humanos (por corrida):
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    {(['cheap', 'standard', 'premium'] as RationLevelId[]).map((rId) => {
+                      const r = BALANCE_CONFIG.rations[rId];
+                      const active = player.rationLevel === rId;
+                      return (
+                        <button
+                          key={rId}
+                          onClick={() => {
+                            musicEngine.playMenuBlip();
+                            props.onSetRation(rId);
+                          }}
+                          className={`p-2.5 rounded-lg border text-left cursor-pointer ${
+                            active
+                              ? 'bg-orange-500/20 border-orange-400 text-white'
+                              : 'bg-zinc-950 border-zinc-800 text-zinc-400 hover:text-zinc-200'
+                          }`}
+                        >
+                          <div className="font-bold text-[11px]">{r.name}</div>
+                          <div className="text-emerald-400 font-bold text-[11px] mt-0.5">
+                            ₵{r.costPerHuman}/humano
+                          </div>
+                          <div className="text-[10px] text-zinc-400 mt-1">{r.desc}</div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Sponsor Negotiation inside Office */}
+                <div className="space-y-2 pt-2 border-t border-zinc-800">
+                  <div className="text-[10px] text-zinc-400 uppercase font-bold">Contrato de Patrocínio:</div>
+                  {player.sponsor ? (
+                    (() => {
+                      const brand = getSponsorBrandById(player.sponsor!.brandId);
+                      const fee = brand ? brand.cancelFeePerRace * player.sponsor!.racesRemaining : 0;
+                      return (
+                        <div className="p-3 rounded-lg bg-zinc-950 border border-emerald-500/40 flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2.5">
+                            {brand && <img src={brand.logoPath} alt={brand.name} className="w-11 h-11 rounded object-cover" />}
+                            <div>
+                              <div className="font-black text-white">{brand?.name}</div>
+                              <div className="text-[10px] text-zinc-400">
+                                Restam {player.sponsor!.racesRemaining}/{player.sponsor!.totalRaces} corridas
+                              </div>
+                            </div>
+                          </div>
+                          <button
+                            onClick={() => {
+                              musicEngine.playCashRegister();
+                              props.onCancelSponsor();
+                            }}
+                            className="px-2.5 py-1.5 rounded bg-red-950 hover:bg-red-900 border border-red-600/60 text-red-200 text-[10px] font-bold cursor-pointer"
+                          >
+                            Rescindir (Multa ₵{fee})
+                          </button>
+                        </div>
+                      );
+                    })()
+                  ) : (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-60 overflow-y-auto">
+                      {[...SPONSOR_BRANDS]
+                        .filter((b) => player.fame >= b.minFame)
+                        .sort((a, b) => b.tier - a.tier || b.signingBonus - a.signingBonus)
+                        .map((b, idx) => (
+                          <button
+                            key={b.id}
+                            onClick={() => {
+                              musicEngine.playCashRegister();
+                              props.onSignSponsor(b.id);
+                            }}
+                            className={`p-2.5 rounded-lg border flex items-center gap-2.5 text-left cursor-pointer ${
+                              idx === 0
+                                ? 'bg-emerald-950/30 border-emerald-500/60 hover:bg-emerald-950/50'
+                                : 'bg-zinc-950 hover:bg-zinc-900 border-zinc-700'
+                            }`}
+                          >
+                            <img src={b.logoPath} alt={b.name} className="w-10 h-10 rounded object-cover shrink-0" />
+                            <div className="min-w-0">
+                              <div className="font-black text-white truncate">
+                                {b.name}{' '}
+                                <span className="text-[9px] text-yellow-300">T{b.tier}</span>
+                                {idx === 0 && <span className="text-[9px] text-emerald-300 ml-1">★ REC</span>}
+                              </div>
+                              <div className="text-[10px] text-emerald-400">+₵{b.signingBonus} • {b.durationRaces} corr.</div>
+                            </div>
+                          </button>
+                        ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* Franchise All-time Stats */}
+                <div className="grid grid-cols-3 gap-2 pt-2 border-t border-zinc-800 text-center">
+                  <div className="p-2 rounded bg-zinc-950 border border-zinc-800">
+                    <div className="text-[9px] text-zinc-500">CORRIDAS</div>
+                    <div className="text-base font-black text-white">{player.allTimeRaces}</div>
+                  </div>
+                  <div className="p-2 rounded bg-zinc-950 border border-zinc-800">
+                    <div className="text-[9px] text-zinc-500">VITÓRIAS</div>
+                    <div className="text-base font-black text-yellow-300">{player.allTimeWins}</div>
+                  </div>
+                  <div className="p-2 rounded bg-zinc-950 border border-zinc-800">
+                    <div className="text-[9px] text-zinc-500">BAIXAS</div>
+                    <div className="text-base font-black text-red-400">{player.allTimeDriversLost}</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* === IN-SEASON: TAB 4 — STANDINGS, MEMORIAL & ETERNAL HUMAN REGISTRY === */}
+        {career.phase === 'pre_race' && tab === 'universe' && (
+          <div className="max-w-7xl mx-auto space-y-4 font-mono text-xs">
+            {/* Season Teams & Drivers Standings */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div className="p-4 rounded-xl bg-[#0d0f17] border border-zinc-800 space-y-2">
+                <div className="font-black uppercase text-white flex items-center gap-1.5">
+                  <Trophy className="w-4 h-4 text-yellow-400" /> CLASSIFICAÇÃO DE EQUIPES (T{career.seasonNumber})
+                </div>
+                <div className="space-y-1 max-h-64 overflow-y-auto">
+                  {sortCareerTeamsBySeason(career.teams).map((t, idx) => (
+                    <div
+                      key={t.teamId}
+                      className={`px-2.5 py-1.5 rounded flex items-center justify-between ${
+                        t.isPlayer ? 'bg-orange-500/20 border border-orange-500/50' : 'bg-zinc-950 border border-zinc-900'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="text-zinc-500 w-4">{idx + 1}.</span>
+                        <span className="font-bold text-white truncate">
+                          {t.hudName} ({t.code})
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-3 shrink-0 text-[11px]">
+                        <span className="text-cyan-300">FAM {t.fame}</span>
+                        <span className="text-red-400">{t.seasonKills}K</span>
+                        <span className="text-yellow-300 font-black">{t.seasonPoints} pts</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="p-4 rounded-xl bg-[#0d0f17] border border-zinc-800 space-y-2">
+                <div className="font-black uppercase text-white flex items-center gap-1.5">
+                  <Crown className="w-4 h-4 text-orange-400" /> CLASSIFICAÇÃO DE PILOTOS (T{career.seasonNumber})
+                </div>
+                <div className="space-y-1 max-h-64 overflow-y-auto">
+                  {sortCareerHumansBySeason(
+                    allWorldHumans.filter((h) => h.seasonRaces > 0 || h.currentTeamId === player.teamId)
+                  )
+                    .slice(0, 18)
+                    .map((h, idx) => (
+                      <button
+                        key={h.id}
+                        onClick={() => setInspectedWorldHumanId(h.id)}
+                        className="w-full px-2.5 py-1.5 rounded bg-zinc-950 hover:bg-zinc-900 border border-zinc-900 flex items-center justify-between text-left cursor-pointer"
+                      >
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="text-zinc-500 w-4">{idx + 1}.</span>
+                          <span className={h.alive ? 'text-white font-bold truncate' : 'text-zinc-500 line-through truncate'}>
+                            {h.profile.name}
+                          </span>
+                          <span className="text-[10px] text-zinc-500">({h.profile.teamCode})</span>
+                        </div>
+                        <div className="flex items-center gap-2.5 shrink-0 text-[11px]">
+                          <span className="text-red-400">{h.seasonKills}K</span>
+                          <span className="text-yellow-300 font-black">{h.seasonPoints} pts</span>
+                        </div>
+                      </button>
+                    ))}
+                </div>
+              </div>
+            </div>
+
+            {/* ETERNAL WORLD HUMANS ARCHIVE + MEMORIAL */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+              <div className="lg:col-span-7 p-4 rounded-xl bg-[#0d0f17] border border-zinc-800 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-black uppercase text-white flex items-center gap-1.5">
+                    <Sparkles className="w-4 h-4 text-cyan-400" /> ARQUIVO ETERNO DE HUMANOS ({filteredWorldHumans.length})
+                  </span>
+                  <div className="flex flex-wrap gap-1 text-[10px]">
+                    {(
+                      [
+                        ['all', 'Todos'],
+                        ['alive', 'Vivos'],
+                        ['ex_mine', 'Ex-Meus'],
+                        ['rivals', 'Rivais Algozes'],
+                        ['memorial', 'Memorial ☠'],
+                      ] as const
+                    ).map(([id, lbl]) => (
+                      <button
+                        key={id}
+                        onClick={() => setWorldFilter(id)}
+                        className={`px-2 py-1 rounded uppercase cursor-pointer ${
+                          worldFilter === id ? 'bg-orange-500 text-black font-bold' : 'bg-zinc-900 text-zinc-400'
+                        }`}
+                      >
+                        {lbl}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-80 overflow-y-auto">
+                  {filteredWorldHumans.map((h) => (
+                    <button
+                      key={h.id}
+                      onClick={() => setInspectedWorldHumanId(h.id)}
+                      className={`p-2.5 rounded-lg border flex items-center gap-2.5 text-left cursor-pointer ${
+                        inspectedWorldHuman?.id === h.id
+                          ? 'bg-zinc-800 border-cyan-400'
+                          : 'bg-zinc-950 border-zinc-800 hover:border-zinc-600'
+                      }`}
+                    >
+                      <HumanPortrait
+                        seed={h.portraitSeed}
+                        teamPrimary={h.profile.primaryColor}
+                        teamAccent={h.profile.accentColor}
+                        scars={h.scars}
+                        alive={h.alive}
+                        hasTitle={Boolean(h.profile.earnedTitle)}
+                        size={44}
+                      />
+                      <div className="min-w-0">
+                        <div className="font-bold text-white truncate">{h.profile.name}</div>
+                        <div className="text-[10px] text-zinc-400">
+                          {h.alive ? h.profile.teamCode : `☠ T${h.deathSeason}`} • {h.age}a • PP {h.pp} • FAM {h.profile.skills.fama}
+                        </div>
+                        <div className="text-[10px] text-amber-300 truncate">
+                          {h.killedPlayerDrivers.length > 0
+                            ? `⚔ Matou: ${h.killedPlayerDrivers[0]}`
+                            : h.exPlayerDriver
+                              ? '★ Passou pela sua equipe'
+                              : `${h.races} corr. • ${h.wins}V • ${h.kills}K`}
+                        </div>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Eternal Human Biography Card */}
+              <div className="lg:col-span-5 p-4 rounded-xl bg-[#0d0f17] border border-cyan-500/40 space-y-3">
+                {inspectedWorldHuman ? (
+                  <>
+                    <div className="flex items-center gap-3">
+                      <HumanPortrait
+                        seed={inspectedWorldHuman.portraitSeed}
+                        teamPrimary={inspectedWorldHuman.profile.primaryColor}
+                        teamAccent={inspectedWorldHuman.profile.accentColor}
+                        scars={inspectedWorldHuman.scars}
+                        alive={inspectedWorldHuman.alive}
+                        hasTitle={Boolean(inspectedWorldHuman.profile.earnedTitle)}
+                        size={68}
+                      />
+                      <div>
+                        <div className="text-base font-black text-white">{inspectedWorldHuman.profile.name}</div>
+                        <div className="text-[11px] text-zinc-400">
+                          {inspectedWorldHuman.age} anos • PP <strong className="text-orange-300">{inspectedWorldHuman.pp}</strong> • MEC <strong>{inspectedWorldHuman.mecanica}</strong> • {inspectedWorldHuman.profile.trait}
+                        </div>
+                        <div className="text-[11px] text-cyan-300 mt-0.5">
+                          Equipes: {inspectedWorldHuman.teamsRacedFor.join(' → ') || 'Agente Livre'}
+                        </div>
+                        {inspectedWorldHuman.championshipSeasons.length > 0 && (
+                          <div className="text-[11px] text-yellow-300 font-bold flex items-center gap-1 mt-0.5">
+                            <Award className="w-3.5 h-3.5" /> Campeão: T{inspectedWorldHuman.championshipSeasons.join(', T')}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    {inspectedWorldHuman.deathCause && (
+                      <div className="p-2 rounded bg-red-950/50 border border-red-700/50 text-red-300 text-[11px]">
+                        ☠ T{inspectedWorldHuman.deathSeason} {inspectedWorldHuman.deathRace ? `E${inspectedWorldHuman.deathRace}` : ''}: {inspectedWorldHuman.deathCause}
+                      </div>
+                    )}
+
+                    <div className="grid grid-cols-4 gap-1.5 text-center text-[10px]">
+                      <div className="p-1.5 rounded bg-zinc-950 border border-zinc-800">
+                        <div className="text-zinc-500">CORR</div>
+                        <div className="text-white font-bold">{inspectedWorldHuman.races}</div>
+                      </div>
+                      <div className="p-1.5 rounded bg-zinc-950 border border-zinc-800">
+                        <div className="text-zinc-500">VIT</div>
+                        <div className="text-yellow-300 font-bold">{inspectedWorldHuman.wins}</div>
+                      </div>
+                      <div className="p-1.5 rounded bg-zinc-950 border border-zinc-800">
+                        <div className="text-zinc-500">KILLS</div>
+                        <div className="text-red-400 font-bold">{inspectedWorldHuman.kills}</div>
+                      </div>
+                      <div className="p-1.5 rounded bg-zinc-950 border border-zinc-800">
+                        <div className="text-zinc-500">AUD</div>
+                        <div className="text-cyan-300 font-bold">{inspectedWorldHuman.totalAudience}M</div>
+                      </div>
+                    </div>
+
+                    <div className="space-y-1 max-h-44 overflow-y-auto text-[10px] text-zinc-300">
+                      <div className="text-zinc-500 uppercase font-bold">Histórico Completo de Carreira:</div>
+                      {inspectedWorldHuman.history.map((line, i) => (
+                        <div key={i} className="px-2 py-1 rounded bg-zinc-950 border-l-2 border-zinc-700">
+                          {line}
+                        </div>
+                      ))}
+                    </div>
+                  </>
+                ) : (
+                  <div className="text-zinc-500 text-center py-8">Selecione um humano para ver o histórico eterno.</div>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* === IN-SEASON: TAB 5 — RIVAL SPYING & GALACTIC NEWS (#8b) === */}
+        {career.phase === 'pre_race' && tab === 'spy' && (
+          <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-4 font-mono text-xs">
+            {/* Left: Select any of the 10 teams to spy on */}
+            <div className="lg:col-span-4 space-y-2">
+              <div className="text-sm font-black text-white uppercase flex items-center gap-1.5">
+                <Eye className="w-4 h-4 text-cyan-400" /> BISBILHOTAR EQUIPES ({career.teams.length})
+              </div>
+              {career.teams.map((t) => {
+                const selected = t.teamId === spyTeamId;
+                const aliveCnt = getTeamHumans(career, t.teamId, true).length;
+                return (
+                  <button
+                    key={t.teamId}
+                    onClick={() => {
+                      musicEngine.playMenuBlip();
+                      setSpyTeamId(t.teamId);
+                    }}
+                    className={`w-full p-2.5 rounded-lg border flex items-center justify-between text-left cursor-pointer ${
+                      selected
+                        ? 'bg-cyan-950/35 border-cyan-400'
+                        : 'bg-[#0d0f17] border-zinc-800 hover:border-zinc-600'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span
+                        className="w-2.5 h-2.5 rounded-full shrink-0"
+                        style={{ backgroundColor: t.primaryColor, border: `1px solid ${t.accentColor}` }}
+                      />
+                      <span className="font-bold text-white truncate">
+                        {t.hudName} ({t.code}) {t.isPlayer ? '★' : ''}
+                      </span>
+                    </div>
+                    <div className="text-[10px] text-zinc-400 shrink-0">
+                      FAM {t.fame} • {aliveCnt} hum.
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Right: Spy Dossier + Galactic News Feed */}
+            <div className="lg:col-span-8 space-y-4">
+              {(() => {
+                const target = career.teams.find((t) => t.teamId === spyTeamId) ?? career.teams[0];
+                const alien = career.aliens[target.ownerAlienId];
+                const roster = getTeamHumans(career, target.teamId, true);
+                const brand = target.sponsor ? getSponsorBrandById(target.sponsor.brandId) : null;
+                return (
+                  <div className="p-4 rounded-xl bg-[#0d0f17] border border-cyan-500/45 space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex items-center gap-3">
+                        <AlienPortrait
+                          seed={alien?.portraitSeed ?? 101}
+                          skinColor={alien?.skinColor}
+                          accentColor={target.accentColor}
+                          size={60}
+                        />
+                        <div>
+                          <div className="text-lg font-black text-white">
+                            {target.name} ({target.code}) — Nível {target.level}
+                          </div>
+                          <div className="text-[11px] text-orange-300">
+                            Dono Atual: {alien?.name ?? 'Alien'} • Patrocínio: {brand?.name ?? 'Nenhum'}
+                          </div>
+                          <div className="text-[11px] text-zinc-400 mt-0.5">
+                            Caixa Est.: <strong className="text-emerald-400">₵{target.cash.toLocaleString('pt-BR')}</strong> • Fama:{' '}
+                            <strong className="text-cyan-300">{target.fame}</strong> • Alojamento Nv {target.housingLevel}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Spy Cars & Upgrades */}
+                    <div className="space-y-2">
+                      <div className="text-[10px] text-zinc-400 uppercase font-bold">
+                        GARAGEM RIVAL ({target.cars.length}/{target.carSlots} CARROS):
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        {target.cars.map((car) => {
+                          const activeUpgrades = (Object.keys(car.upgrades) as UpgradeKey[])
+                            .filter((k) => (car.upgrades[k] ?? 0) > 0)
+                            .map((k) => `${BALANCE_CONFIG.upgrades[k].name} Nv${car.upgrades[k]}`);
+                          return (
+                            <div key={car.id} className="p-3 rounded-lg bg-zinc-950 border border-zinc-800 space-y-1">
+                              <div className="font-black text-white flex justify-between">
+                                <span>{car.label}</span>
+                                <span className={car.needsRebuild ? 'text-red-400' : 'text-emerald-400'}>
+                                  {car.needsRebuild ? 'DESTRUÍDO' : `${car.currentHp}/${car.maxHp} HP`}
+                                </span>
+                              </div>
+                              <div className="text-[10px] text-zinc-400">
+                                Carcaça: {Math.round(car.hpCapRatio * 100)}% • Explosões T{career.seasonNumber}: {car.explosionsThisSeason}
+                              </div>
+                              <div className="text-[10px] text-amber-300">
+                                {activeUpgrades.length > 0 ? activeUpgrades.join(' • ') : 'Sem upgrades instalados'}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* Spy Pilots & Mechanics */}
+                    <div className="space-y-2">
+                      <div className="text-[10px] text-zinc-400 uppercase font-bold">
+                        ELENCO VIVO ({roster.length}):
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        {roster.map((h) => (
+                          <div key={h.id} className="p-2.5 rounded-lg bg-zinc-950 border border-zinc-800 flex items-center gap-2.5">
+                            <HumanPortrait
+                              seed={h.portraitSeed}
+                              teamPrimary={target.primaryColor}
+                              teamAccent={target.accentColor}
+                              scars={h.scars}
+                              hasTitle={Boolean(h.profile.earnedTitle)}
+                              size={42}
+                            />
+                            <div className="min-w-0">
+                              <div className="font-bold text-white truncate">{h.profile.name}</div>
+                              <div className="text-[10px] text-zinc-400">
+                                {h.role === 'driver' ? '🏎️ Piloto' : h.role === 'mechanic' ? '🔧 Mecânico' : h.role === 'driver_mechanic' ? '🚨 Piloto+Mec' : '🪑 Reserva'} • PP <strong className="text-orange-300">{h.pp}</strong> • MEC <strong>{h.mecanica}</strong>
+                              </div>
+                              <div className="text-[10px] text-cyan-300">
+                                FAM {h.profile.skills.fama} • {h.age}a • {h.profile.trait}
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Owner History */}
+                    <div className="text-[10px] text-zinc-400 pt-2 border-t border-zinc-800 space-y-0.5">
+                      <div className="uppercase font-bold text-zinc-500">Histórico de Administração:</div>
+                      {target.ownerHistory.map((line, i) => (
+                        <div key={i}>• {line}</div>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })()}
+
+              {/* Full Galactic News Feed */}
+              <div className="p-4 rounded-xl bg-[#0d0f17] border border-zinc-800 space-y-2">
+                <div className="text-xs font-black uppercase text-orange-400 flex items-center gap-1.5">
+                  <Newspaper className="w-4 h-4" /> JORNAL GALÁCTICO — HISTÓRICO DE NOTÍCIAS ({career.leagueNews?.length ?? 0})
+                </div>
+                <div className="max-h-56 overflow-y-auto space-y-1 text-[11px] text-zinc-300">
+                  {(career.leagueNews ?? []).map((n, i) => (
+                    <div key={i} className="px-2.5 py-1.5 rounded bg-zinc-950 border-l-2 border-orange-500/60">
+                      {n}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+      </main>
+
+      {/* PRE-RACE DAMAGED CAR WARNING MODAL (#3) */}
+      {damageWarnPending && (
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 font-mono">
+          <div className="max-w-md w-full p-5 rounded-2xl bg-[#141018] border-2 border-amber-500/70 space-y-4 shadow-2xl">
+            <div className="flex items-center gap-2.5 text-amber-400 font-black text-sm uppercase">
+              <AlertTriangle className="w-5 h-5 shrink-0" /> CARRO AVARIADO NA LARGADA!
+            </div>
+            <div className="text-xs text-zinc-200 space-y-1.5">
+              <p>Você tem carro(s) pronto(s) para largar sem conserto completo:</p>
+              {damagedStartingCars.map((c) => (
+                <div key={c.id} className="px-2.5 py-1.5 rounded bg-zinc-950 border border-amber-500/40 text-amber-300 font-bold">
+                  • {c.label}: {c.currentHp}/{c.maxHp} HP ({Math.round((c.currentHp / Math.max(1, c.maxHp)) * 100)}%)
+                </div>
+              ))}
+              <p className="text-zinc-400 text-[11px]">
+                Quer ir para a Oficina consertar (com slider parcial) ou arriscar largar assim mesmo?
+              </p>
+            </div>
+
+            <label className="flex items-center gap-2 text-[11px] text-zinc-400 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={dontShowDamageWarnAgain}
+                onChange={(e) => setDontShowDamageWarnAgain(e.target.checked)}
+                className="accent-amber-400"
+              />
+              Não mostrar este aviso novamente
+            </label>
+
+            <div className="flex flex-wrap justify-end gap-2 text-xs">
+              <button
+                onClick={() => {
+                  setDamageWarnPending(null);
+                  setTab('workshop');
+                }}
+                className="px-3.5 py-2 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white font-bold cursor-pointer"
+              >
+                Ir pra Oficina
+              </button>
+              <button
+                onClick={() => setDamageWarnPending(null)}
+                className="px-3 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 cursor-pointer"
+              >
+                Cancelar
+              </button>
+              <button
+                onClick={confirmDamagedLaunch}
+                className="px-4 py-2 rounded-lg bg-orange-600 hover:bg-orange-500 text-white font-black uppercase cursor-pointer"
+              >
+                Largar Assim Mesmo!
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
