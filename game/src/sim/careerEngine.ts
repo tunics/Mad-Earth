@@ -286,7 +286,7 @@ function createWorldHuman(
   } while (existingNames.has(full) && guard < 250);
 
   const rareTraits = PERMANENT_TRAIT_LIST.filter(
-    (id) => TRAITS[id].rarity === 'Raro' || TRAITS[id].rarity === 'Épico'
+    (id) => TRAITS[id].rarity === 'Incomum' || TRAITS[id].rarity === 'Raro' || TRAITS[id].rarity === 'Épico'
   );
   const commonTraits = PERMANENT_TRAIT_LIST.filter((id) => TRAITS[id].rarity === 'Comum');
   const weightedTraits = PERMANENT_TRAIT_LIST.map((id) => ({
@@ -295,7 +295,9 @@ function createWorldHuman(
   }));
   const trait =
     opts?.tierBias === 'rare' && rareTraits.length > 0
-      ? rng.pick(rareTraits)
+      ? rng.next() < 0.2 && commonTraits.length > 0
+        ? rng.pick(commonTraits)
+        : rng.pick(rareTraits)
       : opts?.tierBias === 'vagabond' && commonTraits.length > 0
         ? rng.pick(commonTraits)
         : rng.weightedPick(weightedTraits);
@@ -2550,6 +2552,44 @@ function runAiBudgetPlanner(
   }
 }
 
+function applyAiPreRaceConsumables(career: CareerState, team: CareerTeamState): void {
+  if (team.isPlayer) return;
+  const doctrine = getEffectiveTeamDoctrine(career, team);
+  const drivers = getTeamHumans(career, team.teamId, true).filter(
+    (h) => (h.role === 'driver' || h.role === 'driver_mechanic') && Boolean(h.assignedCarId)
+  );
+  for (const d of drivers) {
+    // 1. Cure Medroso if team has comfortable cash above cashFloor
+    if (d.profile.temporaryTrait === 'Medroso' && !d.activeConsumables.includes('family_visit')) {
+      const fam = BALANCE_CONFIG.consumables.find((c) => c.id === 'family_visit');
+      if (fam && team.cash >= doctrine.cashFloor + 1800 + fam.cost) {
+        team.cash -= fam.cost;
+        d.activeConsumables.push(fam.id);
+        d.profile.temporaryTrait = null;
+        d.profile.temporaryTraitRaces = 0;
+        if (fam.luckBoost) d.profile.tempLuckBoost += fam.luckBoost;
+        continue;
+      }
+    }
+    // 2. Wealthy AI teams boost their star drivers with 1 tactical consumable per race!
+    if (d.activeConsumables.length === 0 && d.pp >= 52 && team.cash >= doctrine.cashFloor + 6500) {
+      const car = team.cars.find((c) => c.id === d.assignedCarId);
+      const wantId =
+        car?.archetype === 'showcar' || doctrine.weights.aesthetics >= 1.25
+          ? 'spotlight_interview'
+          : car?.archetype === 'interceptor' || team.teamId === 'nkd'
+            ? 'four_leaf_clover'
+            : 'alien_energy';
+      const spec = BALANCE_CONFIG.consumables.find((c) => c.id === wantId);
+      if (spec && team.cash >= doctrine.cashFloor + 6000 + spec.cost) {
+        team.cash -= spec.cost;
+        d.activeConsumables.push(spec.id);
+        if (spec.luckBoost) d.profile.tempLuckBoost += spec.luckBoost;
+      }
+    }
+  }
+}
+
 function ensureAiTeamPreparedForSeason(career: CareerState, team: CareerTeamState): void {
   const rng = nextRng(career);
   const doctrine = getEffectiveTeamDoctrine(career, team);
@@ -2590,8 +2630,18 @@ function ensureAiTeamPreparedForSeason(career: CareerState, team: CareerTeamStat
     }
   }
 
-  // Remove cars still needing rebuild if team couldn't afford them / lacked mechanic
+  // Remove cars still needing rebuild if team couldn't afford them / lacked mechanic, unassigning any surviving ejected drivers
+  const removedCarIds = new Set(team.cars.filter((c) => c.needsRebuild).map((c) => c.id));
   team.cars = team.cars.filter((c) => !c.needsRebuild);
+  if (removedCarIds.size > 0) {
+    for (const h of getTeamHumans(career, team.teamId, true)) {
+      if (h.assignedCarId && removedCarIds.has(h.assignedCarId)) {
+        h.assignedCarId = null;
+        if (h.role === 'driver') h.role = 'reserve';
+        else if (h.role === 'driver_mechanic') h.role = 'mechanic';
+      }
+    }
+  }
 
   // 2. Ensure sponsor is signed early so signing bonus helps offseason budget!
   if (!team.sponsor) {
@@ -2721,6 +2771,7 @@ function ensureAiTeamPreparedForSeason(career: CareerState, team: CareerTeamStat
 
   // 7. Final roster optimization (allowing emergency driver_mechanic ONLY if a seat is still genuinely empty!)
   optimizeAiRoster(career, team, true);
+  applyAiPreRaceConsumables(career, team);
 
   // 8. Doctrinal Rations + Crisis Downsizing
   const teamLivingAfterOpt = getTeamHumans(career, team.teamId, true);
@@ -3237,6 +3288,12 @@ export function applyCareerRaceResult(career: CareerState, raceState: RaceState)
   let totalDeaths = 0;
   let totalSurvivors = 0;
   const fallenPlayerHumanIds: string[] = [];
+  const miraculousSurvivals: Array<{
+    humanId: string;
+    driverName: string;
+    message: string;
+    cause: string;
+  }> = [];
   const legendaryLowHpTriggers: string[] = [];
   const rivalTeamsThatKilledPlayer = new Set<string>();
   const rivalTeamsKilledByPlayer = new Set<string>();
@@ -3413,7 +3470,7 @@ export function applyCareerRaceResult(career: CareerState, raceState: RaceState)
           );
         } else if (
           human.luckySaves >= tCfg.chaosLuckySavesMin ||
-          (human.nearDeaths >= tCfg.chaosNearDeathsMin && row.hadHitTaken >= 25 && row.hp <= 15)
+          (human.nearDeaths >= tCfg.chaosNearDeathsMin && row.hadHitTaken >= 10 && row.hp <= 15)
         ) {
           queueCareerTitleIfEligible(
             next,
@@ -3425,6 +3482,90 @@ export function applyCareerRaceResult(career: CareerState, raceState: RaceState)
             rng
           );
         }
+      }
+    } else if (row.ejectedAlive) {
+      // MIRACULOUS EXPLOSION EJECTION! Car STILL explodes & requires rebuild, BUT the pilot walks away ALIVE!
+      totalSurvivors += 1;
+      human.nearDeaths += 1;
+      human.seasonNearDeaths += 1;
+      human.scars += 1;
+
+      if (team.isPlayer) {
+        human.pendingXp += row.evolutionPoints;
+      } else {
+        autoSpendAiXp(human, row.evolutionPoints, row, rng);
+      }
+
+      for (const perk of row.newPerks) {
+        if (!human.profile.perks.includes(perk)) {
+          human.profile.perks.push(perk);
+          if (perk === 'A Sorte Estava do Meu Lado') {
+            human.profile.skills.sorte = clamp(human.profile.skills.sorte + 3, 0, 100);
+            human.profile.skills.sobrevivencia = clamp(human.profile.skills.sobrevivencia + 4, 0, 100);
+            human.profile.skills.carisma = clamp(human.profile.skills.carisma + 4, 0, 100);
+          }
+          human.history.push(`★ T${next.seasonNumber} E${raceMeta.raceNumber}: Desbloqueou perk "${perk}"`);
+        }
+      }
+
+      if (human.profile.temporaryTraitRaces > 0) {
+        human.profile.temporaryTraitRaces -= 1;
+        if (human.profile.temporaryTraitRaces === 0) human.profile.temporaryTrait = null;
+      }
+      if (row.nextTemporaryTrait) {
+        const housing = BALANCE_CONFIG.housing.find((h) => h.level === team.housingLevel) ?? BALANCE_CONFIG.housing[0];
+        const survivorBonusBlock = human.earnedTitleCategory === 'survivor' ? 0.25 : 0;
+        const blockFear =
+          row.nextTemporaryTrait === 'Medroso' &&
+          rng.next() < Math.min(0.85, housing.fearReduction + survivorBonusBlock);
+        if (!blockFear) {
+          human.profile.temporaryTrait = row.nextTemporaryTrait;
+          human.profile.temporaryTraitRaces = 2;
+        }
+      }
+
+      human.pp = computeHumanPP(human.profile.skills, human.mecanica);
+      const ejectMsg =
+        row.ejectionMessage ??
+        `${human.profile.name} saiu andando dos destroços em chamas por pura sorte!`;
+      human.history.push(
+        `🍀 T${next.seasonNumber} E${raceMeta.raceNumber} (${raceMeta.trackName}): Carro explodiu na V${row.deathLap ?? '?'} (${row.deathCause}), mas SOBREVIVEU por ejeção milagrosa!`
+      );
+
+      // Car STILL exploded -> structural degradation cap + needs rebuild!
+      if (car) {
+        car.currentHp = 0;
+        car.explosionsThisSeason += 1;
+        const capIdx = Math.min(car.explosionsThisSeason, BALANCE_CONFIG.cars.explosionRecoveryCaps.length - 1);
+        car.hpCapRatio = BALANCE_CONFIG.cars.explosionRecoveryCaps[capIdx];
+        car.needsRebuild = true;
+      }
+
+      if (team.isPlayer) {
+        miraculousSurvivals.push({
+          humanId: human.id,
+          driverName: human.profile.name,
+          message: ejectMsg,
+          cause: row.deathCause ?? 'Explosão na pista',
+        });
+      }
+      pushLeagueNews(next, `🍀 MILAGRE T${next.seasonNumber} E${raceMeta.raceNumber}: ${ejectMsg}`);
+
+      // Check Chaos title eligibility for surviving an explosion!
+      const tCfg = BALANCE_CONFIG.economy.titles;
+      if (
+        !human.profile.earnedTitle &&
+        (human.luckySaves >= tCfg.chaosLuckySavesMin || human.nearDeaths >= tCfg.chaosNearDeathsMin)
+      ) {
+        queueCareerTitleIfEligible(
+          next,
+          human,
+          'chaos',
+          human.luckySaves >= tCfg.chaosLuckySavesMin
+            ? `${human.luckySaves} salvamentos milagrosos (ejetou vivo de explosão!)`
+            : `Sobreviveu ${human.nearDeaths}× à morte certa (incluindo explosão de carro!)`,
+          rng
+        );
       }
     } else {
       // HUMAN DIED ON TRACK!
@@ -3643,14 +3784,20 @@ export function applyCareerRaceResult(career: CareerState, raceState: RaceState)
       const rawFameUp =
         Math.floor(teamAud / BALANCE_CONFIG.economy.teamFameGainFromAudienceDivisor) +
         teamKills * BALANCE_CONFIG.economy.teamFameGainPerKill +
-        (teamWon ? BALANCE_CONFIG.economy.teamFameGainPerWin : bestTeamPos <= 3 ? BALANCE_CONFIG.economy.teamFameGainPerPodium : 0);
+        (teamWon
+          ? BALANCE_CONFIG.economy.teamFameGainPerWin
+          : bestTeamPos <= 3
+            ? BALANCE_CONFIG.economy.teamFameGainPerPodium
+            : bestTeamPos <= 5 && team.fame < 60
+              ? 1
+              : 0);
       const mktMult = BALANCE_CONFIG.facilities.marketing.fameGainMultiplier[mktLvl];
       const fameUp = Math.round(rawFameUp * mktMult);
 
       let perfLoss = 0;
       if (bestTeamPos > 8) {
         perfLoss = fCfg.teamOutsideTop8Loss;
-      } else if (bestTeamPos > 5) {
+      } else if (bestTeamPos > 6) {
         perfLoss = fCfg.teamOutsideTop5Loss;
       }
       const shield = fCfg.marketingShieldPerLevel[mktLvl] ?? 0;
@@ -3662,7 +3809,7 @@ export function applyCareerRaceResult(career: CareerState, raceState: RaceState)
       teamFameDelta = team.fame - prevFame;
 
       if (fameUp > 0) fameNotes.push(`+${fameUp} pista/mídia`);
-      if (netPerfLoss > 0) fameNotes.push(`-${netPerfLoss} fora Top 5`);
+      if (netPerfLoss > 0) fameNotes.push(`-${netPerfLoss} fora Top 6`);
       else if (perfLoss > 0 && shield > 0) fameNotes.push(`🛡️ Marketing blindou queda`);
       if (explosionLoss > 0) fameNotes.push(`-${explosionLoss} explosão`);
     } else {
@@ -3821,6 +3968,22 @@ export function applyCareerRaceResult(career: CareerState, raceState: RaceState)
       for (const car of team.cars) {
         if (car.needsRebuild) {
           if (!mech.human) continue; // Rule Parity: lost mechanic -> cannot rebuild until next season unless reserve is assigned!
+          // Check FIRST if an ejected survivor is ALREADY seated in this car!
+          const seatedDriver = getTeamHumans(next, team.teamId, true).find((h) => h.assignedCarId === car.id);
+          if (seatedDriver) {
+            const { targetHp, cost } = getCarRepairCost(car, seatedDriver.role === 'driver_mechanic', mech.repairDiscount);
+            if (team.cash >= cost) {
+              team.cash -= cost;
+              car.needsRebuild = false;
+              car.currentHp = targetHp;
+              awardMechanicRebuildXp(next, mech.human);
+              pushLeagueNews(
+                next,
+                `🍀🔧 T${next.seasonNumber} E${raceMeta.raceNumber}: ${team.code} reconstruiu a carcaça pro sobrevivente ${seatedDriver.profile.name} voltar à pista!`
+              );
+            }
+            continue;
+          }
           const unassigned = getTeamHumans(next, team.teamId, true).filter((h) => !h.assignedCarId);
           // ALWAYS pick a trained Reserve first (sorted by PP desc), then a 2nd mechanic, only LAST the Chief Mechanic!
           const bestReserve = unassigned
@@ -3893,6 +4056,7 @@ export function applyCareerRaceResult(career: CareerState, raceState: RaceState)
       }
       // AI MID-SEASON INVESTING! Just like Player, rich AI buys car upgrades & HQ structures between races above cashFloor!
       runAiBudgetPlanner(next, team, 'mid_season');
+      applyAiPreRaceConsumables(next, team);
     }
   }
 
@@ -4002,6 +4166,7 @@ export function applyCareerRaceResult(career: CareerState, raceState: RaceState)
       cashAfter: player.cash,
       playerDriverRows: playerDraft.teamRows,
       fallenPlayerHumanIds,
+      miraculousSurvivals,
       taunts: taunts.slice(0, 2),
       legendaryLowHpTriggers,
       teamFameDelta: playerDraft.teamFameDelta,

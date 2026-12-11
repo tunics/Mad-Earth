@@ -494,6 +494,12 @@ export function applyRaceResultToSeason(
           queueTitleChoiceIfEligible(next, rec, 'chaos', `Sobreviveu a chuva de balas com ${row.hp} HP`, rng);
         }
       }
+    } else if (row.ejectedAlive) {
+      survivors += 1;
+      rec.nearDeaths += 1;
+      rec.history.push(
+        `🍀 E${raceMeta.raceNumber} (${raceMeta.trackName}): Carro explodiu na V${row.deathLap ?? '?'}, mas ejetou VIVO dos destroços!`
+      );
     } else {
       deaths += 1;
       rec.alive = false;

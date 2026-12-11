@@ -296,8 +296,8 @@ export const BALANCE_CONFIG = {
     teamFameGainPerWin: 3,
     teamFameGainPerPodium: 2,
     teamFameGainPerKill: 1,
-    teamFameDecayOffseason: 5,
-    teamFameBottom3ExtraDecay: 3,
+    teamFameDecayOffseason: 4,
+    teamFameBottom3ExtraDecay: 2,
     // Dynamic Fame Rules (Pilot <-> Team link, transfer impact, bad-race erosion & Marketing shield!)
     fame: {
       driverAudienceDivisor: 420,
@@ -306,7 +306,7 @@ export const BALANCE_CONFIG = {
       driverFamousKillBonus: 2,
       teamBuyPilotFameRatio: 0.1, // Buying a famous driver gives +10% of their Fame to team (1x/season)
       teamSellPilotFameRatio: 0.15, // Selling/releasing a famous driver costs -15% of their Fame!
-      teamOutsideTop5Loss: 1, // 6th-8th -> -1 Fame/race (shielded by Marketing Nv 1+!)
+      teamOutsideTop5Loss: 1, // 7th-8th -> -1 Fame/race (shielded by Marketing Nv 1+!)
       teamOutsideTop8Loss: 2, // 9th+ -> -2 Fame/race (shielded by Marketing Nv 2+!)
       teamCarExplodedLoss: 1, // Each exploded car costs -1 Team Fame
       marketingShieldPerLevel: [0, 1, 2, 3] as readonly number[],
@@ -317,18 +317,18 @@ export const BALANCE_CONFIG = {
     // Rare Titles 2.0 Thresholds & Permanent Legend Fame Floors
     titles: {
       legendChampionships: 10, // 10x Champion -> Legendary Title + Fame locked at 100 forever!
-      killerCareerKills: 10,
-      killerFamousKills: 6,
+      killerCareerKills: 6,
+      killerFamousKills: 3,
       killerSingleRaceTriple: 3,
       survivorSeasonsMin: 3,
       survivorRacesMin: 24, // 3 full seasons without ever finishing Top 5 in championship!
-      survivorNearDeathsMin: 20,
-      showmanCountMin: 20,
-      showmanAudienceMin: 50000, // 50B accumulated audience
-      chaosLuckySavesMin: 8,
-      chaosNearDeathsMin: 12,
-      mechanicSkillMin: 85,
-      mechanicRebuildsMin: 6,
+      survivorNearDeathsMin: 16,
+      showmanCountMin: 15,
+      showmanAudienceMin: 45000, // 45B accumulated audience
+      chaosLuckySavesMin: 4,
+      chaosNearDeathsMin: 5,
+      mechanicSkillMin: 92,
+      mechanicRebuildsMin: 8,
       fameFloorByCategory: {
         legend: 100,
         champion1: 50,

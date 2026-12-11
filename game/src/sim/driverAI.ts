@@ -113,12 +113,12 @@ export function computeDriverControls(
   const curSample = sampleTrackAt(track, racer.distance);
   racer.zone = curSample.zone;
 
-  // --- Subtle Catch-Up & Aerodynamic Slipstream (keeps packs battling!) ---
+  // --- Dynamic Catch-Up & Aerodynamic Slipstream (keeps packs battling nose-to-tail!) ---
   let inSlipstream = false;
   for (const other of state.racers) {
     if (other.id === racer.id || !other.alive || other.finished) continue;
     const ahead = forwardTrackDistance(racer.distance, other.distance, track.totalLength);
-    if (ahead > 4.5 && ahead < 34 && Math.abs(other.lateralOffset - racer.lateralOffset) < 3.6) {
+    if (ahead > 4.0 && ahead < 42 && Math.abs(other.lateralOffset - racer.lateralOffset) < 4.2) {
       inSlipstream = true;
       break;
     }
@@ -126,15 +126,15 @@ export function computeDriverControls(
 
   let catchUpMul = 1.0;
   const gapToLeader = leaderDistance - racer.totalDistance;
-  if (gapToLeader > 22) {
-    // Stronger progressive catch-up (up to +18%) so trailing packs reel leaders back in for close battles!
-    catchUpMul += clamp((gapToLeader - 22) / 160, 0, 0.18);
-  } else if (gapToLeader <= 0.5 && leaderDistance - secondDistance > 35) {
-    // Soft leader moderation (-7.5% max) when running away solo
-    catchUpMul -= clamp((leaderDistance - secondDistance - 35) / 170, 0, 0.075);
+  if (gapToLeader > 14) {
+    // Progressive rubber-band catch-up (up to +24%) so mid-pack brawlers & Tanks stay in combat range!
+    catchUpMul += clamp((gapToLeader - 14) / 135, 0, 0.24);
+  } else if (gapToLeader <= 0.5 && leaderDistance - secondDistance > 22) {
+    // Smooth runaway leader moderation (-10.5% max) to keep late-race battles tense without erasing skill
+    catchUpMul -= clamp((leaderDistance - secondDistance - 22) / 140, 0, 0.105);
   }
   if (inSlipstream) {
-    catchUpMul += 0.085;
+    catchUpMul += 0.10;
   }
   if (racer.adrenalineTimer > 0) {
     catchUpMul += 0.14;

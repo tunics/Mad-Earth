@@ -127,7 +127,13 @@ export const PostRaceModal: React.FC<PostRaceModalProps> = ({
               {rows.map((row) => (
                 <tr
                   key={row.racerId}
-                  className={row.alive ? 'hover:bg-zinc-900/60' : 'bg-red-950/15 text-zinc-500'}
+                  className={
+                    row.alive
+                      ? 'hover:bg-zinc-900/60'
+                      : row.ejectedAlive
+                        ? 'bg-amber-950/25 hover:bg-amber-950/35'
+                        : 'bg-red-950/15 text-zinc-500'
+                  }
                 >
                   <td className="py-2 pr-2 font-bold text-zinc-300">{String(row.position).padStart(2, '0')}</td>
                   <td className="py-2 pr-2">
@@ -153,6 +159,10 @@ export const PostRaceModal: React.FC<PostRaceModalProps> = ({
                       <span className="text-emerald-400 font-bold">
                         VIVO ({row.hp}/{row.maxHp})
                       </span>
+                    ) : row.ejectedAlive ? (
+                      <span className="text-amber-300 font-black" title={row.ejectionMessage ?? ''}>
+                        🍀 EJETOU VIVO!
+                      </span>
                     ) : (
                       <span className="text-red-400" title={row.deathCause ?? ''}>
                         ☠ MORTO
@@ -166,9 +176,13 @@ export const PostRaceModal: React.FC<PostRaceModalProps> = ({
                   </td>
                   <td className="py-2 pr-2 text-right text-emerald-300">+{row.evolutionPoints}</td>
                   <td className="py-2 text-[11px]">
-                    {!row.alive ? (
+                    {!row.alive && !row.ejectedAlive ? (
                       <span className="text-red-400/80 truncate block max-w-[200px]">
                         {row.deathCause}
+                      </span>
+                    ) : row.ejectedAlive ? (
+                      <span className="text-amber-300 text-[10px] leading-snug block max-w-[240px]">
+                        🍀 {row.ejectionMessage ?? 'Carro explodiu, mas sobreviveu!'}
                       </span>
                     ) : (
                       <div className="flex flex-wrap gap-1">

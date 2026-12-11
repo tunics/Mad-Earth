@@ -64,9 +64,11 @@ export const PostRaceCareerView: React.FC<PostRaceCareerViewProps> = ({
   );
 
   const livingRaced = report.playerDriverRows
-    .filter((r) => r.alive)
+    .filter((r) => r.alive || r.ejectedAlive)
     .map((r) => ({ row: r, human: career.worldHumans[r.racerId] }))
     .filter((x) => Boolean(x.human));
+
+  const miraculousList = report.miraculousSurvivals ?? [];
 
   const fallenRaced = report.fallenPlayerHumanIds
     .map((id) => career.worldHumans[id])
@@ -102,6 +104,28 @@ export const PostRaceCareerView: React.FC<PostRaceCareerViewProps> = ({
           usedTitles={career.usedTitles}
           onPickTitle={onPickTitle}
         />
+      )}
+
+      {/* Miraculous Explosion Survival Celebration Banner! */}
+      {miraculousList.length > 0 && (
+        <div className="space-y-2">
+          {miraculousList.map((ms) => (
+            <div
+              key={ms.humanId}
+              className="p-4 rounded-xl bg-gradient-to-r from-amber-950/60 via-yellow-950/40 to-emerald-950/50 border-2 border-amber-400/80 shadow-[0_0_24px_rgba(251,191,36,0.2)] flex flex-wrap items-center justify-between gap-3"
+            >
+              <div className="space-y-1">
+                <div className="text-[11px] font-black uppercase tracking-widest text-amber-300">
+                  🍀 MILAGRE NOS DESTROÇOS — PILOTO SOBREVIVEU À EXPLOSÃO!
+                </div>
+                <div className="text-sm font-black text-white">&quot;{ms.message}&quot;</div>
+                <div className="text-[11px] text-amber-200/85">
+                  Explosão causada por <strong>{ms.cause}</strong> • Seu piloto <strong>{ms.driverName}</strong> está VIVO (+1 cicatriz, +2 XP)! Basta reconstruir a carcaça do carro na Oficina antes da próxima etapa.
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
       )}
 
       {/* Rival Alien Taunts (Mocking / Furious!) */}
@@ -152,7 +176,9 @@ export const PostRaceCareerView: React.FC<PostRaceCareerViewProps> = ({
           {livingRaced.map(({ row, human }) => (
             <div
               key={human.id}
-              className="p-4 rounded-xl bg-[#0d0f17] border border-emerald-500/40 space-y-3"
+              className={`p-4 rounded-xl bg-[#0d0f17] border space-y-3 ${
+                row.ejectedAlive ? 'border-amber-400/70' : 'border-emerald-500/40'
+              }`}
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-3">
@@ -167,13 +193,19 @@ export const PostRaceCareerView: React.FC<PostRaceCareerViewProps> = ({
                   />
                   <div>
                     <div className="text-sm font-black text-white">{human.profile.name}</div>
-                    <div className="text-xs text-emerald-400 font-bold">
-                      {row.position}º lugar • {row.hp}/{row.maxHp} HP • {row.kills} kill(s) • +{row.championshipPoints} pts
-                    </div>
+                    {row.ejectedAlive ? (
+                      <div className="text-xs text-amber-300 font-black">
+                        🍀 EJETOU VIVO DA EXPLOSÃO! (DNF • Carro destruído, piloto salvo!)
+                      </div>
+                    ) : (
+                      <div className="text-xs text-emerald-400 font-bold">
+                        {row.position}º lugar • {row.hp}/{row.maxHp} HP • {row.kills} kill(s) • +{row.championshipPoints} pts
+                      </div>
+                    )}
                     <div className="text-[11px] text-zinc-400 mt-0.5">
                       PP <strong className="text-orange-300">{human.pp}</strong> • Fama{' '}
                       <strong className="text-cyan-300">{human.profile.skills.fama}</strong> • Audiência +{row.audience}M
-                      {row.hp <= 15 && <span className="text-red-400 ml-1">• 🩹 Nova cicatriz!</span>}
+                      {(row.hp <= 15 || row.ejectedAlive) && <span className="text-red-400 ml-1">• 🩹 Nova cicatriz!</span>}
                     </div>
                   </div>
                 </div>

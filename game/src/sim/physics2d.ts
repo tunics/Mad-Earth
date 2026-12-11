@@ -157,8 +157,9 @@ export class Physics2DEngine {
 
       // Strong lateral centripetal tire grip (keeps cars cleanly off walls) while preserving
       // an expressive, controllable slip angle & counter-steer when drifting!
+      const catchUpGripAssist = 1 + Math.max(0, ctrl.catchUpMul - 1) * 0.35;
       const effectiveGrip =
-        r.car.grip * (0.92 + (curEff / 100) * 0.2) * fatigue * (1 - contamination);
+        r.car.grip * (0.92 + (curEff / 100) * 0.2) * fatigue * (1 - contamination) * catchUpGripAssist;
       const handbrakeStiffMul = ctrl.handbrake ? 0.56 : 1.0;
       const handbrakeMaxMul = ctrl.handbrake ? 0.82 : 1.0;
       const spinMul = r.spinTimer > 0 ? 0.22 : 1.0;

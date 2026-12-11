@@ -264,6 +264,12 @@ export interface PostRaceFinanceReport {
   cashAfter: number;
   playerDriverRows: PostRaceSummaryRow[];
   fallenPlayerHumanIds: string[];
+  miraculousSurvivals?: Array<{
+    humanId: string;
+    driverName: string;
+    message: string;
+    cause: string;
+  }>;
   taunts: PostRaceRivalTaunt[];
   legendaryLowHpTriggers: string[];
   teamFameDelta?: number;

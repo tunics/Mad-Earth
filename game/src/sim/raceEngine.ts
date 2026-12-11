@@ -28,6 +28,15 @@ import { forwardTrackDistance, getTrackById, sampleTrackAt } from './tracks';
 const MAX_EVENTS = 45;
 const MAX_SKIDMARKS = 300;
 
+const MIRACULOUS_EJECTION_TEMPLATES = [
+  'O carro virou cinzas, mas {name} saiu andando da fumaça sem um arranhão no cabelo!',
+  'A explosão lançou {name} direto numa pilha de pneus velhos — levantou xingando e pedindo outro carro!',
+  '{name} abriu a porta 0,1s antes da bola de fogo e surfou no capô até a caixa de brita!',
+  'A cabine ejetou por defeito de fábrica bem na hora do impacto — {name} caiu de pé acenando pras câmeras 8K!',
+  'Explosão de 900°C! Os médicos deram como morto, mas {name} só estava procurando o chinelo nos destroços!',
+  'A carcaça desintegrou, mas a sorte absurda de {name} desviou até os estilhaços — vivo pra contar história!',
+];
+
 export interface RaceController {
   state: RaceState;
   rng: SeededRng;
@@ -116,6 +125,9 @@ export function createRaceController(config: RaceConfig): RaceController {
       deathTime: null,
       deathLap: null,
       deathCause: null,
+      ejectedAlive: false,
+      ejectionMessage: null,
+      luckyGraceTimer: 0,
 
       lap: 1,
       distance,
@@ -349,6 +361,7 @@ function stepRace(state: RaceState, physics: Physics2DEngine, rng: SeededRng, dt
     if (!r.alive) continue;
     r.adrenalineTimer = Math.max(0, r.adrenalineTimer - dt);
     r.neuralShockTimer = Math.max(0, r.neuralShockTimer - dt);
+    r.luckyGraceTimer = Math.max(0, r.luckyGraceTimer - dt);
     const cdRate = r.neuralShockTimer > 0 ? 1.75 : 1.0;
     r.gunCooldown = Math.max(0, r.gunCooldown - dt * cdRate);
     r.missileCooldown = Math.max(0, r.missileCooldown - dt * cdRate);
@@ -1091,10 +1104,13 @@ function applyDamage(
   isBullet = false
 ): void {
   if (!target.alive) return;
+  // Ricochet grace shield right after a Lucky Save so rapid minigun ticks don't instantly double-tap!
+  if (target.luckyGraceTimer > 0) return;
 
+  const sorEff = getEffectiveSkill(target.driver, 'sorte');
   let realDamage: number;
   if (isBullet) {
-    // Balanced fractional armor mitigation across archetypes (Interceptor ~0.82, Standard ~0.73, Tank ~0.55)
+    // Balanced fractional armor mitigation across archetypes (Interceptor ~0.81, Standard ~0.71, Tank ~0.57)
     const armorMitigation = clamp(1.0 - target.car.defense * 0.048, 0.5, 0.9);
     realDamage = Math.max(0.06, rawDamage * armorMitigation);
   } else {
@@ -1104,6 +1120,12 @@ function applyDamage(
     const estEff = getEffectiveSkill(target.driver, 'estamina');
     const defense = baseCarDef + preEff * 0.05 + estEff * 0.04;
     realDamage = Math.max(1, Math.round(rawDamage - defense));
+  }
+
+  // Passive Luck Grazing Blow: high Sorte causes lucky ricochets / glancing hits (-28% damage!)
+  const grazeChance = clamp(sorEff * 0.28, 0, 22);
+  if (rng.range(0, 100) < grazeChance) {
+    realDamage = isBullet ? Math.max(0.04, realDamage * 0.72) : Math.max(1, Math.round(realDamage * 0.72));
   }
 
   target.hp -= realDamage;
@@ -1121,34 +1143,73 @@ function applyDamage(
   }
 
   if (target.hp <= 0) {
-    const sorEff = getEffectiveSkill(target.driver, 'sorte');
-    const saveChance = clamp(4 + sorEff * 0.42, 4, 48);
+    const isSortudo = target.driver.trait === 'Sortudo';
+    const saveChance = clamp(4 + sorEff * 0.44 + (isSortudo ? 10 : 0), 4, 58);
     if (rng.range(0, 100) <= saveChance) {
-      target.hp = 1;
+      const savedHp = Math.min(target.maxHp, Math.round(9 + sorEff * 0.14 + (isSortudo ? 4 : 0)));
+      target.hp = savedHp;
+      target.luckyGraceTimer = 2.0; // 2.0s ricochet shield!
       target.luckySaves += 1;
       target.nearDeath = true;
-      target.audience += Math.round(150 * target.car.styleMultiplier);
-      spawnBurst(state, 'lucky', target.x, 2.0, target.z, 6.5, '#facc15', 0.8);
+      target.audience += Math.round(160 * target.car.styleMultiplier);
+      spawnBurst(state, 'lucky', target.x, 2.0, target.z, 6.8, '#facc15', 0.85);
       pushEvent(
         state,
         target.lap,
         'lucky_save',
-        `🍀 SALVO PELA SORTE! ${target.driver.shortName} sobrevive com 1 HP (${sourceLabel})!`,
+        `🍀 SALVO PELA SORTE! ${target.driver.shortName} segurou com ${savedHp} HP + ricochete (${sourceLabel})!`,
         '#facc15',
         { x: target.x, z: target.z, racerId: target.id }
       );
       return;
     }
 
+    // Car ACTUALLY explodes — race ends for them & permanent wreck spawns on track!
     target.hp = 0;
     target.alive = false;
     target.deathTime = state.elapsed;
     target.deathLap = target.lap;
     target.deathCause = sourceLabel;
-    target.status = 'ELIMINADO';
     target.speedMps = 0;
     target.vx = 0;
     target.vz = 0;
+
+    // Roll Miraculous Explosion Ejection! Car is wrecked, race ends, BUT pilot walks out alive!
+    const ejectionChance = clamp(sorEff * 0.22 + (isSortudo ? 42 : 0), 0, 74);
+    const ejectedAlive = rng.range(0, 100) <= ejectionChance;
+
+    spawnBurst(state, 'explosion', target.x, 1.6, target.z, 12.0, '#ff2a00', 1.1);
+    physics.applyExplosionImpulse(target.x, target.z, 16, 12);
+    spawnPermanentWreck(state, target);
+
+    if (ejectedAlive) {
+      target.status = 'EJETADO!';
+      target.ejectedAlive = true;
+      target.luckySaves += 1;
+      target.nearDeath = true;
+      target.audience += Math.round(240 * target.car.styleMultiplier);
+      const tpl = rng.pick(MIRACULOUS_EJECTION_TEMPLATES);
+      const msg = tpl.replace(/\{name\}/g, target.driver.shortName);
+      target.ejectionMessage = msg;
+
+      if (attacker) {
+        // Rival wrecked the car for huge TV chaos, but no human kill since the pilot walked away!
+        attacker.audience += Math.round(55 * attacker.car.styleMultiplier);
+      }
+
+      spawnBurst(state, 'lucky', target.x, 2.5, target.z, 8.5, '#fbbf24', 1.0);
+      pushEvent(
+        state,
+        target.lap,
+        'lucky_save',
+        `🍀 MILAGRE NOS DESTROÇOS! ${msg} (Carro explodido por ${sourceLabel})`,
+        '#fbbf24',
+        { x: target.x, z: target.z, racerId: target.id }
+      );
+      return;
+    }
+
+    target.status = 'ELIMINADO';
     target.audience += Math.round(85 * target.car.styleMultiplier);
 
     const isFamousVictim = target.driver.skills.fama >= 35 || target.audience >= 700;
@@ -1158,10 +1219,6 @@ function applyDamage(
       if (isFamousVictim) attacker.famousKills += 1;
       attacker.audience += Math.round((60 + (isFamousVictim ? 130 : 0)) * attacker.car.styleMultiplier);
     }
-
-    spawnBurst(state, 'explosion', target.x, 1.6, target.z, 12.0, '#ff2a00', 1.1);
-    physics.applyExplosionImpulse(target.x, target.z, 16, 12);
-    spawnPermanentWreck(state, target);
 
     pushEvent(
       state,
@@ -1370,19 +1427,23 @@ function finalizeRace(state: RaceState): void {
     const evoPodium = pos === 1 ? 5 : pos === 2 ? 3 : pos === 3 ? 2 : 0;
     const evolutionPoints = survived
       ? Math.min(10, evoPodium + 1 + (r.hp <= 15 ? 2 : 0) + r.kills + r.famousKills)
-      : 0;
+      : r.ejectedAlive
+        ? 2
+        : 0;
 
     let nextTemporaryTrait: TemporaryTraitId | null = null;
     if (survived) {
-      // Showman is now genuinely earned (famous kill OR huge 2100M+ audience with high-drift style!), not handed out every race!
+      // Calibrated Showman (~0.8-1.2/race): famous kill OR huge 3500M+ audience with 6.5s+ heavy drift!
       if (pos === 1 && r.kills >= 1) nextTemporaryTrait = 'Destemido';
-      else if (r.famousKills > 0 || (finalAudience >= 2100 && r.driftTime >= 3.0)) nextTemporaryTrait = 'Showman';
+      else if (r.famousKills > 0 || (finalAudience >= 3500 && r.driftTime >= 6.5)) nextTemporaryTrait = 'Showman';
       else if (r.hp <= 15 || r.luckySaves > 0) nextTemporaryTrait = 'Medroso';
       else if (pos === 1) nextTemporaryTrait = 'Destemido';
+    } else if (r.ejectedAlive) {
+      nextTemporaryTrait = 'Medroso';
     }
 
     const newPerks: string[] = [];
-    if (survived && (r.luckySaves > 0 || (r.hp <= 15 && r.hadHitTaken >= 2))) {
+    if ((survived || r.ejectedAlive) && (r.luckySaves > 0 || (survived && r.hp <= 15 && r.hadHitTaken >= 2))) {
       newPerks.push('A Sorte Estava do Meu Lado');
     }
     if (survived && r.evadedHazards >= 3 && r.damageTaken === 0) {
@@ -1422,6 +1483,8 @@ function finalizeRace(state: RaceState): void {
       newPerks,
       deathLap: r.deathLap,
       deathCause: r.deathCause,
+      ejectedAlive: r.ejectedAlive,
+      ejectionMessage: r.ejectionMessage,
     };
   });
 

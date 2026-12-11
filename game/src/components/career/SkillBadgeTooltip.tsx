@@ -49,7 +49,7 @@ export const SkillTooltipWrap: React.FC<SkillTooltipWrapProps> = ({
               {info.shortLabel} • {info.name}
             </span>
             {!info.trainable && (
-              <span className="text-[9px] px-1 py-0.5 rounded bg-zinc-900 border border-zinc-700 text-zinc-400">
+              <span className="text-[9px] px-1 py-0.5 rounded bg-zinc-900 border border-zinc-700 text-zinc-400 whitespace-nowrap shrink-0">
                 NÃO-XP
               </span>
             )}

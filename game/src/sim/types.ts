@@ -189,6 +189,7 @@ export type DrivingStatus =
   | 'RÉ'
   | 'CAÇANDO'
   | 'FINALIZOU'
+  | 'EJETADO!'
   | 'ELIMINADO';
 
 export interface RacerState {
@@ -202,6 +203,9 @@ export interface RacerState {
   deathTime: number | null;
   deathLap: number | null;
   deathCause: string | null;
+  ejectedAlive: boolean;
+  ejectionMessage: string | null;
+  luckyGraceTimer: number;
 
   // Position & free-body vehicle motion
   lap: number; // 1..totalLaps
@@ -449,6 +453,8 @@ export interface PostRaceSummaryRow {
   newPerks: string[];
   deathLap: number | null;
   deathCause: string | null;
+  ejectedAlive?: boolean;
+  ejectionMessage?: string | null;
 }
 
 export interface RaceState {
