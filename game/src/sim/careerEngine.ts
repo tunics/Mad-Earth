@@ -31,11 +31,17 @@ import {
   type UpgradeKey,
 } from './balanceConfig';
 import {
+  accumulateContractProgress,
+  createEmptyContractProgress,
   drawSponsorClauses,
   evaluateSponsorClause,
+  evaluateSponsorContractGoal,
   getSponsorBrandById,
   getSponsorClauseById,
   getUnlockedSponsors,
+  pickBestAiSponsorBrand,
+  pickBestAiSponsorClause,
+  type AiSponsorDecisionContext,
 } from './sponsors';
 import { BACKUP_ALIENS, buildInitialAliensMap, ORIGINAL_ALIENS } from './aliensData';
 import { getDoctrineFacilityWeight, getEffectiveTeamDoctrine } from './aiDoctrines';
@@ -43,6 +49,7 @@ import type {
   AuctionLot,
   CareerState,
   CareerTeamState,
+  FinanceLedgerEntry,
   GameOverReason,
   GarageCar,
   HumanRole,
@@ -1477,6 +1484,7 @@ export function createCareer(options: CreateCareerOptions): CareerState {
     lastSeasonSummary: null,
     gameOverReason: null,
     leagueNews: ['📺 Temporada 1 prestes a começar! O Leilão do Fenômeno Raro está aberto.'],
+    financeHistory: [],
     nextHumanCounter: 1,
     nextCarCounter: 1,
   };
@@ -1600,6 +1608,15 @@ export function buyGarageCar(career: CareerState, archetype: CarArchetypeId): Ca
   player.cash -= price;
   const car = createGarageCar(next, player.teamId, archetype);
   player.cars.push(car);
+  recordPlayerFinanceEntry(next, {
+    season: next.seasonNumber,
+    raceNumber: next.phase === 'pre_race' ? (next.races[next.currentRaceIndex]?.raceNumber ?? null) : null,
+    label: `🏎️ Compra de Carro: ${car.label}`,
+    category: 'purchase',
+    income: 0,
+    expense: price,
+    net: -price,
+  });
 
   // Starter Mechanic comes FREE ONLY ONCE with the team's very first car EVER (parity with AI!)
   const teamHumans = getTeamHumans(next, player.teamId, true);
@@ -1735,6 +1752,15 @@ export function buyCarUpgrade(career: CareerState, carId: string, key: UpgradeKe
 
   player.cash -= cost;
   car.upgrades[key] = currentLvl + 1;
+  recordPlayerFinanceEntry(next, {
+    season: next.seasonNumber,
+    raceNumber: next.phase === 'pre_race' ? (next.races[next.currentRaceIndex]?.raceNumber ?? null) : null,
+    label: `⚙️ Upgrade ${spec.name} Nv ${currentLvl + 1} (${car.label})`,
+    category: 'purchase',
+    income: 0,
+    expense: cost,
+    net: -cost,
+  });
 
   // Anti-exploit: using the workshop locks your dedicated mechanics for this stage!
   if (next.phase === 'pre_race') {
@@ -1771,6 +1797,17 @@ export function repairOrRebuildCar(career: CareerState, carId: string, desiredTa
   const wasRebuild = car.needsRebuild;
   car.needsRebuild = false;
   car.currentHp = Math.max(car.currentHp, targetHp);
+  if (cost > 0) {
+    recordPlayerFinanceEntry(next, {
+      season: next.seasonNumber,
+      raceNumber: next.phase === 'pre_race' ? (next.races[next.currentRaceIndex]?.raceNumber ?? null) : null,
+      label: wasRebuild ? `🔨 Reconstrução de Carcaça (${car.label})` : `🔧 Reparo na Oficina (${car.label})`,
+      category: 'purchase',
+      income: 0,
+      expense: cost,
+      net: -cost,
+    });
+  }
 
   // Anti-exploit: repairing locks working mechanics in their current role until after the race!
   if (next.phase === 'pre_race') {
@@ -1902,14 +1939,56 @@ export function buyHumanConsumable(
   return next;
 }
 
+export function recordPlayerFinanceEntry(
+  career: CareerState,
+  entry: Omit<FinanceLedgerEntry, 'id' | 'cashAfter'> & { cashAfter?: number }
+): void {
+  if (!career.financeHistory) career.financeHistory = [];
+  const player = getPlayerTeam(career);
+  career.financeHistory.unshift({
+    ...entry,
+    id: `fin_${career.seasonNumber}_${entry.raceNumber ?? 0}_${career.financeHistory.length}_${Math.round(Math.abs(entry.net))}`,
+    cashAfter: entry.cashAfter ?? player.cash,
+  });
+  if (career.financeHistory.length > 32) {
+    career.financeHistory.length = 32;
+  }
+}
+
+export function canPlayerSignSponsorBrand(team: CareerTeamState, brandId: string): boolean {
+  const brand = getSponsorBrandById(brandId);
+  if (!brand || team.fame < brand.minFame || team.sponsor) return false;
+  if (team.blockedSponsorBrandId === brand.id) {
+    const others = getUnlockedSponsors(team.fame).filter((b) => b.id !== brand.id);
+    if (others.length > 0) return false;
+  }
+  return true;
+}
+
+export function getEffectiveSponsorSigningBonus(team: CareerTeamState, brandId: string): {
+  bonus: number;
+  isRenewal: boolean;
+} {
+  const brand = getSponsorBrandById(brandId);
+  if (!brand) return { bonus: 0, isRenewal: false };
+  const isRenewal = team.renewalOfferBrandId === brand.id;
+  return {
+    bonus: isRenewal ? Math.round(brand.signingBonus * 1.2) : brand.signingBonus,
+    isRenewal,
+  };
+}
+
 export function signSponsor(career: CareerState, brandId: string): CareerState {
   const next = cloneCareer(career);
   const player = getPlayerTeam(next);
   const brand = getSponsorBrandById(brandId);
-  if (!brand || player.fame < brand.minFame || player.sponsor) return next;
+  if (!brand || !canPlayerSignSponsorBrand(player, brandId)) return next;
 
   const rng = nextRng(next);
-  player.cash += brand.signingBonus;
+  const { bonus, isRenewal } = getEffectiveSponsorSigningBonus(player, brand.id);
+  player.cash += bonus;
+  player.blockedSponsorBrandId = null;
+  player.renewalOfferBrandId = null;
   const offered = drawSponsorClauses(brand.id, rng);
   player.sponsor = {
     brandId: brand.id,
@@ -1917,7 +1996,19 @@ export function signSponsor(career: CareerState, brandId: string): CareerState {
     totalRaces: brand.durationRaces,
     offeredClauseIds: offered,
     selectedClauseId: offered[0] ?? null,
+    progress: createEmptyContractProgress(),
   };
+  recordPlayerFinanceEntry(next, {
+    season: next.seasonNumber,
+    raceNumber: next.phase === 'pre_race' ? (next.races[next.currentRaceIndex]?.raceNumber ?? null) : null,
+    label: isRenewal
+      ? `🤝 Renovação ${brand.name} (+20% Fidelidade!)`
+      : `🤝 Luvas de Patrocínio: ${brand.name}`,
+    category: 'sponsor',
+    income: bonus,
+    expense: 0,
+    net: bonus,
+  });
   return next;
 }
 
@@ -1928,8 +2019,202 @@ export function cancelSponsor(career: CareerState): CareerState {
   const brand = getSponsorBrandById(player.sponsor.brandId);
   const fee = brand ? brand.cancelFeePerRace * player.sponsor.racesRemaining : 0;
   player.cash -= fee;
+  player.blockedSponsorBrandId = brand?.id ?? null;
+  player.renewalOfferBrandId = null;
   player.sponsor = null;
+  recordPlayerFinanceEntry(next, {
+    season: next.seasonNumber,
+    raceNumber: next.phase === 'pre_race' ? (next.races[next.currentRaceIndex]?.raceNumber ?? null) : null,
+    label: `❌ Multa de Rescisão: ${brand?.name ?? 'Patrocínio'}`,
+    category: 'sponsor',
+    income: 0,
+    expense: fee,
+    net: -fee,
+  });
   return next;
+}
+
+export interface CashflowForecast {
+  runnableCarsCount: number;
+  tvQuotaBase: number;
+  giftShopIncome: number;
+  satelliteConservativeIncome: number;
+  totalConservativeIncome: number;
+  rationsCost: number;
+  ammoCost: number;
+  mechanicSalaryCost: number;
+  housingUpkeepCost: number;
+  facilitiesUpkeepCost: number;
+  totalFixedCosts: number;
+  pendingGarageRepairsCost: number;
+  estimatedWearRepairPerRace: number;
+  estimatedAudienceTvBonus: number;
+  selectedSponsorBrandName: string | null;
+  selectedSponsorClauseTitle: string | null;
+  selectedSponsorEstimatedReward: number;
+  conservativeNetNoRepairs: number;
+  conservativeNetWithWear: number;
+  optimisticWithSponsorNet: number;
+  status: 'green' | 'yellow' | 'red';
+  runwayRacesToMafia: number | null;
+}
+
+/**
+ * Computes a transparent Conservative Cashflow Forecast (fixed guaranteed income vs fixed mandatory expenses,
+ * plus separate battle-wear repair reserve and optimistic sponsor upside) for the clickable Header Ledger!
+ */
+export function computeCashflowForecast(career: CareerState): CashflowForecast {
+  const player = getPlayerTeam(career);
+  const living = getTeamHumans(career, player.teamId, true);
+  const mech = getTeamChiefMechanic(career, player.teamId);
+  const fac = player.facilities ?? { training: 0, marketing: 0, aesthetics: 0, giftshop: 0 };
+
+  const activeDrivers = living.filter(
+    (h) =>
+      (h.role === 'driver' || h.role === 'driver_mechanic') &&
+      player.cars.some((c) => c.id === h.assignedCarId && !c.needsRebuild)
+  );
+  const runnableCarsCount = activeDrivers.length;
+  const participated = runnableCarsCount > 0;
+
+  // 1. Conservative Guaranteed Income (NO track audience or sponsor RNG counted!)
+  const tvQuotaBase = participated
+    ? Math.round(
+        BALANCE_CONFIG.economy.tvQuotaBase +
+          player.fame * BALANCE_CONFIG.economy.tvQuotaPerTeamFame
+      )
+    : 0;
+  const giftShopIncome = Math.round(
+    player.fame * BALANCE_CONFIG.facilities.giftshop.incomePerFame[fac.giftshop ?? 0]
+  );
+
+  // Conservative satellite dividend (35% of satellite's base TV quota only)
+  let satelliteConservativeIncome = 0;
+  for (const sat of career.teams) {
+    if (sat.parentTeamId !== player.teamId) continue;
+    const satDrivers = getTeamHumans(career, sat.teamId, true).filter(
+      (h) =>
+        (h.role === 'driver' || h.role === 'driver_mechanic') &&
+        sat.cars.some((c) => c.id === h.assignedCarId && !c.needsRebuild)
+    );
+    if (satDrivers.length > 0) {
+      const satBaseTv =
+        BALANCE_CONFIG.economy.tvQuotaBase + sat.fame * BALANCE_CONFIG.economy.tvQuotaPerTeamFame;
+      satelliteConservativeIncome += Math.round(satBaseTv * BALANCE_CONFIG.franchiseBuyout.dividendRate);
+    }
+  }
+
+  const totalConservativeIncome = tvQuotaBase + giftShopIncome + satelliteConservativeIncome;
+
+  // 2. Mandatory Fixed Costs per Race
+  const rationsCost = living.length * BALANCE_CONFIG.rations[player.rationLevel].costPerHuman;
+  const ammoCost = activeDrivers.reduce((acc, h) => {
+    const car = player.cars.find((c) => c.id === h.assignedCarId) ?? player.cars[0];
+    if (!car) return acc + BALANCE_CONFIG.economy.ammoRestockBasePerCar;
+    const eff = computeCarOverride(car, mech.skill, player, h, mech.extraTradeoffBonus);
+    return acc + eff.ammoRestockCost;
+  }, 0);
+  const mechanicSalaryCost =
+    mech.dedicatedMechanics.length > 0
+      ? mech.dedicatedMechanics.reduce(
+          (acc, dm) =>
+            acc +
+            Math.round(
+              BALANCE_CONFIG.mechanics.salaryPerRaceBase +
+                dm.mecanica * BALANCE_CONFIG.mechanics.salaryPerMechanicSkill
+            ),
+          0
+        )
+      : mech.human
+        ? Math.round(
+            BALANCE_CONFIG.mechanics.salaryPerRaceBase +
+              mech.skill * BALANCE_CONFIG.mechanics.salaryPerMechanicSkill
+          )
+        : 0;
+  const housingUpkeepCost =
+    (BALANCE_CONFIG.housing.find((h) => h.level === player.housingLevel) ?? BALANCE_CONFIG.housing[0])
+      .upkeepPerRace;
+  const facilitiesUpkeepCost =
+    BALANCE_CONFIG.facilities.training.upkeepPerRace[fac.training ?? 0] +
+    BALANCE_CONFIG.facilities.marketing.upkeepPerRace[fac.marketing ?? 0] +
+    BALANCE_CONFIG.facilities.aesthetics.upkeepPerRace[fac.aesthetics ?? 0] +
+    BALANCE_CONFIG.facilities.giftshop.upkeepPerRace[fac.giftshop ?? 0];
+
+  const totalFixedCosts =
+    rationsCost + ammoCost + mechanicSalaryCost + housingUpkeepCost + facilitiesUpkeepCost;
+
+  // 3. Repair Exposure (pending right now + conservative 35% battle wear buffer per active car!)
+  let pendingGarageRepairsCost = 0;
+  for (const c of player.cars) {
+    if (c.needsRebuild || c.currentHp < c.maxHp) {
+      pendingGarageRepairsCost += getCarRepairCost(c, mech.isDualRole, mech.repairDiscount).cost;
+    }
+  }
+  const repDiscountMult = Math.max(0.4, 1 - mech.repairDiscount);
+  let estimatedWearRepairPerRace = 0;
+  for (const h of activeDrivers) {
+    const c = player.cars.find((car) => car.id === h.assignedCarId);
+    if (!c) continue;
+    const avgWearHp = Math.round(c.maxHp * 0.35);
+    estimatedWearRepairPerRace += Math.round(avgWearHp * BALANCE_CONFIG.cars.repairCostPerHp * repDiscountMult);
+  }
+
+  // 4. Optimistic Upside (estimated track audience TV bonus + chosen Sponsor Clause reward)
+  const avgDriverFame =
+    activeDrivers.length > 0
+      ? activeDrivers.reduce((s, h) => s + h.profile.skills.fama, 0) / activeDrivers.length
+      : 0;
+  const estAudM = participated ? Math.round((850 + avgDriverFame * 16 + player.fame * 8) * runnableCarsCount) : 0;
+  const estimatedAudienceTvBonus = Math.round(estAudM * BALANCE_CONFIG.economy.tvQuotaPerAudienceM);
+
+  const spBrand = player.sponsor ? getSponsorBrandById(player.sponsor.brandId) : undefined;
+  const spClauseId = player.sponsor?.selectedClauseId ?? player.sponsor?.offeredClauseIds[0] ?? null;
+  const spClause = spClauseId ? getSponsorClauseById(spClauseId) : undefined;
+  const selectedSponsorEstimatedReward =
+    participated && spClause ? Math.round(spClause.estimatedReward * BALANCE_CONFIG.economy.sponsorPayoutScale) : 0;
+
+  const conservativeNetNoRepairs = totalConservativeIncome - totalFixedCosts;
+  const conservativeNetWithWear = conservativeNetNoRepairs - estimatedWearRepairPerRace;
+  const optimisticWithSponsorNet =
+    conservativeNetNoRepairs + estimatedAudienceTvBonus + selectedSponsorEstimatedReward - estimatedWearRepairPerRace;
+
+  const status: 'green' | 'yellow' | 'red' =
+    conservativeNetWithWear >= 0
+      ? 'green'
+      : optimisticWithSponsorNet >= 0 || conservativeNetNoRepairs >= 0
+        ? 'yellow'
+        : 'red';
+
+  const debtHeadroom = player.cash - BALANCE_CONFIG.economy.bankruptcyDebtLimit;
+  const runwayRacesToMafia =
+    conservativeNetWithWear < 0
+      ? Math.max(0, Math.floor(debtHeadroom / Math.abs(conservativeNetWithWear)))
+      : null;
+
+  return {
+    runnableCarsCount,
+    tvQuotaBase,
+    giftShopIncome,
+    satelliteConservativeIncome,
+    totalConservativeIncome,
+    rationsCost,
+    ammoCost,
+    mechanicSalaryCost,
+    housingUpkeepCost,
+    facilitiesUpkeepCost,
+    totalFixedCosts,
+    pendingGarageRepairsCost,
+    estimatedWearRepairPerRace,
+    estimatedAudienceTvBonus,
+    selectedSponsorBrandName: spBrand?.name ?? null,
+    selectedSponsorClauseTitle: spClause?.title ?? null,
+    selectedSponsorEstimatedReward,
+    conservativeNetNoRepairs,
+    conservativeNetWithWear,
+    optimisticWithSponsorNet,
+    status,
+    runwayRacesToMafia,
+  };
 }
 
 export function selectSponsorClause(career: CareerState, clauseId: string): CareerState {
@@ -1958,6 +2243,15 @@ export function upgradeTeamFacility(career: CareerState, key: FacilityKey): Care
 
   player.cash -= cost;
   player.facilities[key] = (curLvl + 1) as 0 | 1 | 2 | 3;
+  recordPlayerFinanceEntry(next, {
+    season: next.seasonNumber,
+    raceNumber: next.phase === 'pre_race' ? (next.races[next.currentRaceIndex]?.raceNumber ?? null) : null,
+    label: `🏗️ Construção Sede: ${spec.name} Nv ${curLvl + 1}`,
+    category: 'purchase',
+    income: 0,
+    expense: cost,
+    net: -cost,
+  });
   pushLeagueNews(
     next,
     `🏗️ T${next.seasonNumber}: ${player.code} inaugurou ${spec.name} Nv ${curLvl + 1}!`
@@ -2590,6 +2884,85 @@ function applyAiPreRaceConsumables(career: CareerState, team: CareerTeamState): 
   }
 }
 
+function buildAiSponsorContext(career: CareerState, team: CareerTeamState): AiSponsorDecisionContext {
+  const doctrine = getEffectiveTeamDoctrine(career, team);
+  const living = getTeamHumans(career, team.teamId, true);
+  const activeDrivers = living.filter(
+    (h) => (h.role === 'driver' || h.role === 'driver_mechanic') && team.cars.some((c) => c.id === h.assignedCarId && !c.needsRebuild)
+  );
+  const readyCars = team.cars.filter((c) => !c.needsRebuild);
+  const avgPP =
+    activeDrivers.length > 0
+      ? activeDrivers.reduce((s, h) => s + h.pp, 0) / activeDrivers.length
+      : 28;
+  const avgAttack =
+    activeDrivers.length > 0
+      ? activeDrivers.reduce((s, h) => s + h.profile.skills.ataque, 0) / activeDrivers.length
+      : 28;
+  const hasShowcarOrAesthetics =
+    readyCars.some((c) => c.archetype === 'showcar' || (c.upgrades.style ?? 0) > 0) ||
+    (team.facilities?.aesthetics ?? 0) > 0;
+  const hasDualRoleOrLowPP = activeDrivers.some((h) => h.role === 'driver_mechanic' || h.pp <= 25);
+  const hasConsumable = activeDrivers.some((h) => h.activeConsumables.length > 0);
+  const minStartingHpRatio =
+    readyCars.length > 0
+      ? Math.min(...readyCars.map((c) => c.currentHp / Math.max(1, c.maxHp)))
+      : 1.0;
+
+  // Risk appetite derived from Doctrine (e.g., NKD/TRW/SOP/BMD aggressive vs KFK/BLS/ORN measured)
+  const riskAppetite = clamp(
+    0.75 + doctrine.auctionAggression * 0.45 + (team.teamId === 'nkd' || team.teamId === 'trw' ? 0.25 : 0),
+    0.75,
+    1.38
+  );
+
+  return {
+    teamId: team.teamId,
+    teamFame: team.fame,
+    teamCash: team.cash,
+    cashFloor: doctrine.cashFloor,
+    carCount: Math.max(readyCars.length, activeDrivers.length),
+    archetypes: readyCars.map((c) => c.archetype),
+    avgPP,
+    avgAttack,
+    hasShowcarOrAesthetics,
+    hasDualRoleOrLowPP,
+    rationLevel: team.rationLevel,
+    hasConsumable,
+    minStartingHpRatio,
+    riskAppetite,
+    blockedBrandId: team.blockedSponsorBrandId ?? null,
+    renewalBrandId: team.renewalOfferBrandId ?? null,
+  };
+}
+
+function signAiSmartSponsor(career: CareerState, team: CareerTeamState, rng: SeededRng): void {
+  if (team.sponsor) return;
+  const spCtx = buildAiSponsorContext(career, team);
+  const chosenBrand = pickBestAiSponsorBrand(spCtx);
+  if (!chosenBrand) return;
+  const { bonus } = getEffectiveSponsorSigningBonus(team, chosenBrand.id);
+  team.cash += bonus;
+  team.blockedSponsorBrandId = null;
+  team.renewalOfferBrandId = null;
+  const offered = drawSponsorClauses(chosenBrand.id, rng);
+  team.sponsor = {
+    brandId: chosenBrand.id,
+    racesRemaining: chosenBrand.durationRaces,
+    totalRaces: chosenBrand.durationRaces,
+    offeredClauseIds: offered,
+    selectedClauseId: pickBestAiSponsorClause(offered, spCtx) ?? offered[0] ?? null,
+    progress: createEmptyContractProgress(),
+  };
+}
+
+function refreshAiSponsorClauseSelection(career: CareerState, team: CareerTeamState): void {
+  if (team.isPlayer || !team.sponsor || team.sponsor.offeredClauseIds.length === 0) return;
+  const spCtx = buildAiSponsorContext(career, team);
+  team.sponsor.selectedClauseId =
+    pickBestAiSponsorClause(team.sponsor.offeredClauseIds, spCtx) ?? team.sponsor.offeredClauseIds[0] ?? null;
+}
+
 function ensureAiTeamPreparedForSeason(career: CareerState, team: CareerTeamState): void {
   const rng = nextRng(career);
   const doctrine = getEffectiveTeamDoctrine(career, team);
@@ -2643,21 +3016,9 @@ function ensureAiTeamPreparedForSeason(career: CareerState, team: CareerTeamStat
     }
   }
 
-  // 2. Ensure sponsor is signed early so signing bonus helps offseason budget!
+  // 2. Ensure sponsor is signed early (smart doctrine/profile pick + loyalty/cooldown!) so signing bonus helps offseason budget!
   if (!team.sponsor) {
-    const unlocked = getUnlockedSponsors(team.fame);
-    if (unlocked.length > 0) {
-      const chosenBrand = unlocked[unlocked.length - 1];
-      team.cash += chosenBrand.signingBonus;
-      const offered = drawSponsorClauses(chosenBrand.id, rng);
-      team.sponsor = {
-        brandId: chosenBrand.id,
-        racesRemaining: chosenBrand.durationRaces,
-        totalRaces: chosenBrand.durationRaces,
-        offeredClauseIds: offered,
-        selectedClauseId: offered[0] ?? null,
-      };
-    }
+    signAiSmartSponsor(career, team, rng);
   }
 
   // 3. MANDATORY SURVIVAL: Buy cars to fill slots if possible (at least 1 car!)
@@ -2804,6 +3165,9 @@ function ensureAiTeamPreparedForSeason(career: CareerState, team: CareerTeamStat
       }
     }
   }
+
+  // 9. Re-pick best Roguelike Sponsor Clause AFTER final lineup, rations & consumables are locked!
+  refreshAiSponsorClauseSelection(career, team);
 }
 
 function handleAiBankruptcyIfNeeded(career: CareerState, team: CareerTeamState, logs: string[]): void {
@@ -3267,6 +3631,7 @@ export function applyCareerRaceResult(career: CareerState, raceState: RaceState)
   const startingBulletsByDriver: Record<string, number> = {};
   const teamUsedConsumable = new Set<string>();
   const teamHasStyle = new Set<string>();
+  const teamHasDualOrLowPP = new Set<string>();
 
   for (const t of next.teams) {
     const mech = getTeamChiefMechanic(next, t.teamId);
@@ -3274,6 +3639,7 @@ export function applyCareerRaceResult(career: CareerState, raceState: RaceState)
       if (h.activeConsumables.length > 0) teamUsedConsumable.add(t.teamId);
       const car = t.cars.find((c) => c.id === h.assignedCarId);
       if (car) {
+        if (h.role === 'driver_mechanic' || h.pp <= 25) teamHasDualOrLowPP.add(t.teamId);
         preRaceHpRatioByDriver[h.id] = car.currentHp / Math.max(1, car.maxHp);
         const eff = computeCarOverride(car, mech.skill, t, h);
         startingBulletsByDriver[h.id] =
@@ -3645,6 +4011,9 @@ export function applyCareerRaceResult(career: CareerState, raceState: RaceState)
     sponsorClauseSucceeded: boolean;
     sponsorBonusIncome: number;
     sponsorDetail: string;
+    contractCompletionBonus: number;
+    contractOutcome: 'completed' | 'failed' | null;
+    contractOutcomeMessage: string | null;
     rationsCost: number;
     ammoCost: number;
     mechanicSalaryCost: number;
@@ -3837,12 +4206,15 @@ export function applyCareerRaceResult(career: CareerState, raceState: RaceState)
       team.fame * BALANCE_CONFIG.facilities.giftshop.incomePerFame[fac.giftshop ?? 0]
     );
 
-    // Evaluate Roguelike Sponsor Clause
+    // Evaluate Roguelike Sponsor Clause + Contract Deliverable Tracking (Renewal vs. Mandatory Cooldown!)
     let sponsorBonusIncome = 0;
     let sponsorBrandName: string | null = null;
     let sponsorClauseTitle: string | null = null;
     let sponsorClauseSucceeded = false;
     let sponsorDetail = 'Sem patrocinador ativo.';
+    let contractCompletionBonus = 0;
+    let contractOutcome: 'completed' | 'failed' | null = null;
+    let contractOutcomeMessage: string | null = null;
 
     if (team.sponsor && participated) {
       const brand = getSponsorBrandById(team.sponsor.brandId);
@@ -3866,6 +4238,7 @@ export function applyCareerRaceResult(career: CareerState, raceState: RaceState)
           usedConsumable: teamUsedConsumable.has(team.teamId),
           minStartingHpRatio: minStartRatio,
           hasStyleUpgradeOrShowcar: teamHasStyle.has(team.teamId) || (fac.aesthetics ?? 0) > 0,
+          hasDualRoleOrLowPP: teamHasDualOrLowPP.has(team.teamId),
           startingBulletsPerDriver: startingBulletsByDriver,
           rng,
         });
@@ -3874,13 +4247,50 @@ export function applyCareerRaceResult(career: CareerState, raceState: RaceState)
         sponsorDetail = evalRes.detail;
       }
 
+      team.sponsor.progress = accumulateContractProgress(team.sponsor.progress, {
+        teamRows,
+        totalRaceDeaths: totalDeaths,
+        teamAudience: teamAud,
+        rationLevel: team.rationLevel,
+        clauseSucceeded: sponsorClauseSucceeded,
+      });
+
       team.sponsor.racesRemaining -= 1;
       if (team.sponsor.racesRemaining <= 0) {
+        if (brand) {
+          const goalRes = evaluateSponsorContractGoal(brand.id, team.sponsor.progress);
+          if (goalRes.met) {
+            contractCompletionBonus = brand.contractCompletionBonus;
+            team.renewalOfferBrandId = brand.id;
+            if (team.blockedSponsorBrandId === brand.id) team.blockedSponsorBrandId = null;
+            contractOutcome = 'completed';
+            contractOutcomeMessage = `✅ CONTRATO ENTREGUE (${brand.name}): Meta "${brand.contractGoalTitle}" cumprida (${goalRes.currentLabel})! +₵${contractCompletionBonus.toLocaleString('pt-BR')} de bônus final + oferta de Renovação com +20% nas luvas!`;
+            if (team.isPlayer) {
+              pushLeagueNews(
+                next,
+                `🤝 T${next.seasonNumber} E${raceMeta.raceNumber}: ${team.code} cumpriu o contrato com ${brand.name} (+₵${contractCompletionBonus}) e ganhou oferta de renovação!`
+              );
+            }
+          } else {
+            team.blockedSponsorBrandId = brand.id;
+            team.renewalOfferBrandId = null;
+            contractOutcome = 'failed';
+            contractOutcomeMessage = `❌ CONTRATO ROMPIDO (${brand.name}): Meta "${brand.contractGoalTitle}" fracassou (${goalRes.currentLabel})! A marca bloqueou sua equipe no próximo ciclo — você é obrigado a fechar com outro patrocinador!`;
+            if (team.isPlayer) {
+              pushLeagueNews(
+                next,
+                `🚫 T${next.seasonNumber} E${raceMeta.raceNumber}: ${brand.name} rompeu com ${team.code} por não entregar a meta do contrato!`
+              );
+            }
+          }
+        }
         team.sponsor = null;
       } else {
         const nextOffered = drawSponsorClauses(team.sponsor.brandId, rng);
         team.sponsor.offeredClauseIds = nextOffered;
-        team.sponsor.selectedClauseId = nextOffered[0] ?? null;
+        team.sponsor.selectedClauseId = team.isPlayer
+          ? (nextOffered[0] ?? null)
+          : pickBestAiSponsorClause(nextOffered, buildAiSponsorContext(next, team)) ?? nextOffered[0] ?? null;
       }
     } else if (!participated) {
       sponsorDetail = 'Sem humanos na pista — sem pagamento de patrocínio ou Cota de TV.';
@@ -3941,7 +4351,7 @@ export function applyCareerRaceResult(career: CareerState, raceState: RaceState)
       housingUpkeepCost +
       facilitiesUpkeepCost +
       satelliteRoyaltyCost;
-    const netDelta = tvQuotaIncome + giftShopIncome + sponsorBonusIncome - totalCost;
+    const netDelta = tvQuotaIncome + giftShopIncome + sponsorBonusIncome + contractCompletionBonus - totalCost;
     team.cash += netDelta;
 
     if (team.isPlayer) {
@@ -3953,6 +4363,9 @@ export function applyCareerRaceResult(career: CareerState, raceState: RaceState)
         sponsorClauseSucceeded,
         sponsorBonusIncome,
         sponsorDetail,
+        contractCompletionBonus,
+        contractOutcome,
+        contractOutcomeMessage,
         rationsCost,
         ammoCost,
         mechanicSalaryCost,
@@ -4040,23 +4453,13 @@ export function applyCareerRaceResult(career: CareerState, raceState: RaceState)
         }
       }
       if (!team.sponsor && getTeamHumans(next, team.teamId, true).some((h) => h.assignedCarId)) {
-        const unlocked = getUnlockedSponsors(team.fame);
-        if (unlocked.length > 0) {
-          const b = unlocked[unlocked.length - 1];
-          team.cash += b.signingBonus;
-          const off = drawSponsorClauses(b.id, rng);
-          team.sponsor = {
-            brandId: b.id,
-            racesRemaining: b.durationRaces,
-            totalRaces: b.durationRaces,
-            offeredClauseIds: off,
-            selectedClauseId: off[0] ?? null,
-          };
-        }
+        signAiSmartSponsor(next, team, rng);
       }
       // AI MID-SEASON INVESTING! Just like Player, rich AI buys car upgrades & HQ structures between races above cashFloor!
       runAiBudgetPlanner(next, team, 'mid_season');
       applyAiPreRaceConsumables(next, team);
+      // Re-select highest-EV Roguelike clause AFTER mid-season repairs/upgrades/consumables!
+      refreshAiSponsorClauseSelection(next, team);
     }
   }
 
@@ -4157,6 +4560,9 @@ export function applyCareerRaceResult(career: CareerState, raceState: RaceState)
       sponsorClauseSucceeded: playerDraft.sponsorClauseSucceeded,
       sponsorBonusIncome: playerDraft.sponsorBonusIncome,
       sponsorDetail: playerDraft.sponsorDetail,
+      contractCompletionBonus: playerDraft.contractCompletionBonus,
+      contractOutcome: playerDraft.contractOutcome,
+      contractOutcomeMessage: playerDraft.contractOutcomeMessage,
       rationsCost: playerDraft.rationsCost,
       ammoCost: playerDraft.ammoCost,
       mechanicSalaryCost: playerDraft.mechanicSalaryCost,
@@ -4172,6 +4578,31 @@ export function applyCareerRaceResult(career: CareerState, raceState: RaceState)
       teamFameDelta: playerDraft.teamFameDelta,
       teamFameNote: playerDraft.teamFameNote,
     };
+
+    const totalStageIncome =
+      playerDraft.tvQuotaIncome +
+      playerDraft.giftShopIncome +
+      playerDraft.sponsorBonusIncome +
+      playerDraft.contractCompletionBonus +
+      satelliteDividendIncome +
+      betPayout;
+    const totalStageExpense =
+      playerDraft.rationsCost +
+      playerDraft.ammoCost +
+      playerDraft.mechanicSalaryCost +
+      playerDraft.housingUpkeepCost +
+      playerDraft.facilitiesUpkeepCost +
+      betStake;
+    recordPlayerFinanceEntry(next, {
+      season: next.seasonNumber,
+      raceNumber: raceMeta.raceNumber,
+      label: `🏁 T${next.seasonNumber} E${raceMeta.raceNumber} • ${raceMeta.trackName}`,
+      category: 'race',
+      income: totalStageIncome,
+      expense: totalStageExpense,
+      net: playerReport.netDelta,
+      cashAfter: player.cash,
+    });
   }
 
   // 3. Update Race Record & Season Completion
@@ -4383,6 +4814,18 @@ export function enterOffseason(career: CareerState): CareerState {
     if (t.isPlayer) {
       playerConstructorRank = idx + 1;
       playerConstructorPrize = prize;
+      if (prize > 0) {
+        recordPlayerFinanceEntry(next, {
+          season: next.seasonNumber,
+          raceNumber: null,
+          label: `🏆 Prêmio Construtores T${next.seasonNumber} (${idx + 1}º lugar)`,
+          category: 'prize',
+          income: prize,
+          expense: 0,
+          net: prize,
+          cashAfter: t.cash,
+        });
+      }
     }
   }
 

@@ -24,11 +24,13 @@ import {
 } from '../../sim/balanceConfig';
 import { CAR_ARCHETYPES } from '../../sim/data';
 import { NPC_ALIENS } from '../../sim/aliensData';
-import { SPONSOR_BRANDS } from '../../sim/sponsors';
+import { SPONSOR_BRANDS, evaluateSponsorContractGoal } from '../../sim/sponsors';
 import {
   calculateHumanSellPrice,
+  canPlayerSignSponsorBrand,
   canPlayerStartSeason,
   getCarRepairCost,
+  getEffectiveSponsorSigningBonus,
   getFacilityDowngradeCost,
   getHousingDowngradeCost,
   getMalnutritionMeta,
@@ -952,6 +954,14 @@ export const OpeningAndMarketView: React.FC<OpeningAndMarketViewProps> = ({
                         <div className="text-zinc-300 text-[11px]">
                           {player.sponsor!.racesRemaining}/{player.sponsor!.totalRaces} corridas restantes • {brand?.identityTag}
                         </div>
+                        {brand && (() => {
+                          const gs = evaluateSponsorContractGoal(brand.id, player.sponsor!.progress);
+                          return (
+                            <div className="text-[10px] text-amber-300 mt-0.5">
+                              🎯 Meta: {brand.contractGoalTitle} ({gs.met ? '✓ Cumprida!' : gs.currentLabel}) • Bônus +₵{brand.contractCompletionBonus}
+                            </div>
+                          );
+                        })()}
                       </div>
                     </div>
                     <button
@@ -973,16 +983,23 @@ export const OpeningAndMarketView: React.FC<OpeningAndMarketViewProps> = ({
             {sortedSponsors.map((brand, idx) => {
               const unlocked = player.fame >= brand.minFame;
               const isActive = player.sponsor?.brandId === brand.id;
-              const isRecommended = unlocked && idx === 0 && !player.sponsor;
+              const canSign = canPlayerSignSponsorBrand(player, brand.id);
+              const isBlocked = unlocked && !player.sponsor && player.blockedSponsorBrandId === brand.id && !canSign;
+              const { bonus: effBonus, isRenewal } = getEffectiveSponsorSigningBonus(player, brand.id);
+              const isRecommended = unlocked && idx === 0 && !player.sponsor && !isBlocked;
               return (
                 <div
                   key={brand.id}
                   className={`p-4 rounded-xl border flex flex-col justify-between gap-3 ${
                     isActive
                       ? 'bg-emerald-950/25 border-emerald-400'
-                      : unlocked
-                        ? 'bg-[#0e1018] border-zinc-800 hover:border-zinc-600'
-                        : 'bg-zinc-950/60 border-zinc-900 opacity-55'
+                      : isBlocked
+                        ? 'bg-red-950/20 border-red-900/60 opacity-60'
+                        : isRenewal
+                          ? 'bg-amber-950/25 border-amber-400/75'
+                          : unlocked
+                            ? 'bg-[#0e1018] border-zinc-800 hover:border-zinc-600'
+                            : 'bg-zinc-950/60 border-zinc-900 opacity-55'
                   }`}
                 >
                   <div>
@@ -998,7 +1015,17 @@ export const OpeningAndMarketView: React.FC<OpeningAndMarketViewProps> = ({
                             TIER {brand.tier}
                           </span>
                           <span className="text-[10px] text-cyan-300">Fama {brand.minFame}+</span>
-                          {isRecommended && (
+                          {isRenewal && (
+                            <span className="px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-400/70 text-[9px] text-amber-300 font-black">
+                              ★ RENOVAÇÃO +20%
+                            </span>
+                          )}
+                          {isBlocked && (
+                            <span className="px-1.5 py-0.5 rounded bg-red-500/20 border border-red-500/60 text-[9px] text-red-300 font-black">
+                              🚫 BLOQUEADA
+                            </span>
+                          )}
+                          {isRecommended && !isRenewal && (
                             <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-500/60 text-[9px] text-emerald-300 font-black">
                               ★ RECOMENDADO
                             </span>
@@ -1014,9 +1041,9 @@ export const OpeningAndMarketView: React.FC<OpeningAndMarketViewProps> = ({
 
                     <div className="mt-3 grid grid-cols-3 gap-1.5 text-center text-[10px]">
                       <div className="p-1.5 rounded bg-zinc-950 border border-zinc-800">
-                        <div className="text-zinc-500">LUVAS</div>
+                        <div className="text-zinc-500">{isRenewal ? 'LUVAS +20%' : 'LUVAS'}</div>
                         <div className="text-emerald-400 font-bold flex items-center justify-center gap-0.5">
-                          <Coins className="w-3 h-3" /> ₵{brand.signingBonus}
+                          <Coins className="w-3 h-3" /> ₵{effBonus}
                         </div>
                       </div>
                       <div className="p-1.5 rounded bg-zinc-950 border border-zinc-800">
@@ -1024,12 +1051,17 @@ export const OpeningAndMarketView: React.FC<OpeningAndMarketViewProps> = ({
                         <div className="text-white font-bold">{brand.durationRaces} corr.</div>
                       </div>
                       <div className="p-1.5 rounded bg-zinc-950 border border-zinc-800">
-                        <div className="text-zinc-500">MULTA</div>
-                        <div className="text-red-400 font-bold">₵{brand.cancelFeePerRace}/et.</div>
+                        <div className="text-zinc-500">ENTREGA</div>
+                        <div className="text-amber-300 font-bold">+₵{brand.contractCompletionBonus}</div>
                       </div>
                     </div>
 
-                    <div className="mt-2.5 text-[10px] text-zinc-400">
+                    <div className="mt-2 p-2 rounded bg-zinc-950 border border-zinc-800/80 text-[10px]">
+                      <div className="text-amber-300 font-bold">🎯 Meta: {brand.contractGoalTitle}</div>
+                      <div className="text-zinc-400 leading-snug mt-0.5">{brand.contractGoalDescription}</div>
+                    </div>
+
+                    <div className="mt-2 text-[10px] text-zinc-400">
                       <span className="text-cyan-300 font-bold flex items-center gap-1">
                         <Sparkles className="w-3 h-3" /> {brand.identityTag}
                       </span>
@@ -1037,7 +1069,7 @@ export const OpeningAndMarketView: React.FC<OpeningAndMarketViewProps> = ({
                         {brand.clauses.slice(0, 2).map((c) => (
                           <div key={c.id} className="truncate">• {c.title}: {c.description}</div>
                         ))}
-                        <div>+ {brand.clauses.length - 2} cláusulas Roguelike no deck</div>
+                        <div>+ {brand.clauses.length - 2} cláusulas Roguelike no deck ({brand.clauses.length} total) • Multa ₵{brand.cancelFeePerRace}/et.</div>
                       </div>
                     </div>
                   </div>
@@ -1047,7 +1079,7 @@ export const OpeningAndMarketView: React.FC<OpeningAndMarketViewProps> = ({
                       musicEngine.playCashRegister();
                       onSignSponsor(brand.id);
                     }}
-                    disabled={!unlocked || Boolean(player.sponsor)}
+                    disabled={!canSign}
                     className="w-full py-2 rounded-lg bg-orange-600 hover:bg-orange-500 disabled:bg-zinc-800 disabled:text-zinc-500 text-white font-black uppercase flex items-center justify-center gap-1.5 cursor-pointer"
                   >
                     {!unlocked ? (
@@ -1056,11 +1088,13 @@ export const OpeningAndMarketView: React.FC<OpeningAndMarketViewProps> = ({
                       </>
                     ) : isActive ? (
                       'CONTRATO ATIVO'
+                    ) : isBlocked ? (
+                      '🚫 BLOQUEADA (META FALHOU)'
                     ) : player.sponsor ? (
                       'Rescinda o atual primeiro'
                     ) : (
                       <>
-                        <Shield className="w-3.5 h-3.5" /> Assinar (+₵{brand.signingBonus} Luvas)
+                        <Shield className="w-3.5 h-3.5" /> {isRenewal ? 'Renovar' : 'Assinar'} (+₵{effBonus} Luvas)
                       </>
                     )}
                   </button>

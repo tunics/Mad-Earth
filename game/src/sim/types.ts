@@ -422,6 +422,7 @@ export interface RaceConfig {
 
 export interface PostRaceSummaryRow {
   position: number;
+  gridSlot?: number;
   racerId: string;
   driverName: string;
   nickname: string;

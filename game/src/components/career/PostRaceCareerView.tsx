@@ -106,6 +106,19 @@ export const PostRaceCareerView: React.FC<PostRaceCareerViewProps> = ({
         />
       )}
 
+      {/* Contract Deliverable Final Outcome Banner (Renewal Offer vs. Dropped/Blocked!) */}
+      {report.contractOutcome && report.contractOutcomeMessage && (
+        <div
+          className={`p-3.5 rounded-xl border-2 text-xs font-bold ${
+            report.contractOutcome === 'completed'
+              ? 'bg-emerald-950/50 border-emerald-400/80 text-emerald-200'
+              : 'bg-red-950/55 border-red-500/80 text-red-200'
+          }`}
+        >
+          {report.contractOutcomeMessage}
+        </div>
+      )}
+
       {/* Miraculous Explosion Survival Celebration Banner! */}
       {miraculousList.length > 0 && (
         <div className="space-y-2">
@@ -361,6 +374,15 @@ export const PostRaceCareerView: React.FC<PostRaceCareerViewProps> = ({
               </div>
               <div className="text-[10px] text-zinc-400">{report.sponsorDetail}</div>
             </div>
+
+            {(report.contractCompletionBonus ?? 0) > 0 && (
+              <div className="flex justify-between px-2.5 py-1.5 rounded bg-emerald-950/40 border border-emerald-400/50">
+                <span className="text-emerald-200 font-bold">🤝 Bônus Final de Entrega de Contrato</span>
+                <span className="text-emerald-300 font-black">
+                  +₵{(report.contractCompletionBonus ?? 0).toLocaleString('pt-BR')}
+                </span>
+              </div>
+            )}
 
             <div className="flex justify-between px-2.5 py-1 rounded bg-zinc-950/60 text-red-300/90">
               <span>🥫 Rações ({player.rationLevel})</span>

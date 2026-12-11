@@ -1456,6 +1456,7 @@ function finalizeRace(state: RaceState): void {
 
     return {
       position: pos,
+      gridSlot: r.gridSlot,
       racerId: r.id,
       driverName: r.driver.name,
       nickname: r.driver.earnedTitle ?? r.driver.lastName,

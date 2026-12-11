@@ -15,6 +15,7 @@ import {
   Music,
   Newspaper,
   Play,
+  Receipt,
   Sparkles,
   Trash2,
   Trophy,
@@ -32,12 +33,20 @@ import {
   type UpgradeKey,
 } from '../../sim/balanceConfig';
 import { CAR_ARCHETYPES } from '../../sim/data';
-import { SPONSOR_BRANDS, getSponsorBrandById, getSponsorClauseById } from '../../sim/sponsors';
+import {
+  SPONSOR_BRANDS,
+  evaluateSponsorContractGoal,
+  getSponsorBrandById,
+  getSponsorClauseById,
+} from '../../sim/sponsors';
 import { NPC_ALIENS } from '../../sim/aliensData';
 import { getEffectiveTeamDoctrine } from '../../sim/aiDoctrines';
 import {
+  canPlayerSignSponsorBrand,
   computeBetOddsForGrid,
+  computeCashflowForecast,
   getCarRepairCost,
+  getEffectiveSponsorSigningBonus,
   getFacilityDowngradeCost,
   getHousingDowngradeCost,
   getMalnutritionMeta,
@@ -55,6 +64,7 @@ import { exportCareerJson } from '../../sim/saveStorage';
 import { MUSIC_TRACKS, musicEngine, type MusicTrackId } from '../../audio/musicEngine';
 import { AlienPortrait } from '../AlienPortrait';
 import { HumanPortrait } from '../HumanPortrait';
+import { FinanceLedgerModal } from './FinanceLedgerModal';
 import { HumanDossierModal } from './HumanDossierModal';
 import { OpeningAndMarketView } from './OpeningAndMarketView';
 import { PostRaceCareerView } from './PostRaceCareerView';
@@ -135,11 +145,13 @@ export const CareerHub: React.FC<CareerHubProps> = (props) => {
   const [betKind, setBetKind] = useState<'win' | 'podium'>('podium');
   const [betStake, setBetStake] = useState<number>(250);
   const [dossierHumanId, setDossierHumanId] = useState<string | null>(null);
+  const [showFinanceLedger, setShowFinanceLedger] = useState<boolean>(false);
   const [dismissedSummarySeason, setDismissedSummarySeason] = useState<number | null>(null);
   const [musicOn, setMusicOn] = useState<boolean>(musicEngine.isPlaying());
   const [trackId, setTrackId] = useState<MusicTrackId>(musicEngine.getTrackId());
 
   const player = getPlayerTeam(career);
+  const cashForecast = computeCashflowForecast(career);
   const playerAlien = career.aliens[player.ownerAlienId];
   const myHumans = getTeamHumans(career, player.teamId, true);
   const humanSlotLimit = getTeamHumanSlotLimit(player);
@@ -282,15 +294,34 @@ export const CareerHub: React.FC<CareerHubProps> = (props) => {
 
         {/* KPIs + Audio + Save */}
         <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
-          <div
-            className={`px-3 py-1.5 rounded-lg border font-black ${
+          <button
+            onClick={() => {
+              musicEngine.playMenuBlip();
+              setShowFinanceLedger(true);
+            }}
+            title="Clique para abrir Extrato & Previsão de Fluxo de Caixa (Conservador vs. Patrocínio)"
+            className={`px-3 py-1.5 rounded-lg border font-black flex items-center gap-2 transition-all cursor-pointer ${
               player.cash >= 0
-                ? 'bg-emerald-950/40 border-emerald-500/45 text-emerald-300'
-                : 'bg-red-950/50 border-red-500/60 text-red-300'
+                ? 'bg-emerald-950/45 hover:bg-emerald-900/50 border-emerald-500/55 hover:border-emerald-400 text-emerald-300'
+                : 'bg-red-950/55 hover:bg-red-900/55 border-red-500/70 hover:border-red-400 text-red-300'
             }`}
           >
-            {player.cash < 0 ? '-' : ''}₵{Math.abs(player.cash).toLocaleString('pt-BR')}
-          </div>
+            <span
+              className={`w-2 h-2 rounded-full ${
+                cashForecast.status === 'green'
+                  ? 'bg-emerald-400 shadow-[0_0_6px_#34d399]'
+                  : cashForecast.status === 'yellow'
+                    ? 'bg-amber-400 shadow-[0_0_6px_#fbbf24]'
+                    : 'bg-red-500 animate-pulse shadow-[0_0_6px_#ef4444]'
+              }`}
+            />
+            <span>
+              {player.cash < 0 ? '-' : ''}₵{Math.abs(player.cash).toLocaleString('pt-BR')}
+            </span>
+            <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-black/40 border border-white/15 text-zinc-200 flex items-center gap-1">
+              <Receipt className="w-3 h-3 text-emerald-300" /> Extrato
+            </span>
+          </button>
 
           <div className="px-2.5 py-1.5 rounded-lg bg-cyan-950/35 border border-cyan-500/40 text-cyan-300 font-bold">
             FAMA {player.fame}
@@ -624,6 +655,9 @@ export const CareerHub: React.FC<CareerHubProps> = (props) => {
             {player.sponsor ? (
               (() => {
                 const brand = getSponsorBrandById(player.sponsor!.brandId);
+                const goalStatus = brand
+                  ? evaluateSponsorContractGoal(brand.id, player.sponsor!.progress)
+                  : null;
                 return (
                   <div className="p-4 rounded-xl bg-[#0e111b] border border-cyan-500/45 space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -637,14 +671,40 @@ export const CareerHub: React.FC<CareerHubProps> = (props) => {
                         )}
                         <div>
                           <div className="text-xs font-black uppercase text-cyan-300">
-                            CLÁUSULA ROGUELIKE DA ETAPA — {brand?.name} ({player.sponsor!.racesRemaining} corrida(s) restantes)
+                            CLÁUSULA ROGUELIKE DA ETAPA — {brand?.name} ({player.sponsor!.racesRemaining}/{player.sponsor!.totalRaces} corridas restantes)
                           </div>
                           <div className="text-[11px] text-zinc-400 italic">
-                            &quot;{brand?.slogan}&quot; — Escolha 1 das 3 metas sorteadas para valer em {nextRace.trackName}:
+                            &quot;{brand?.slogan}&quot; — Escolha 1 das 3 metas sorteadas (deck de {brand?.clauses.length ?? 9} cartas) para {nextRace.trackName}:
                           </div>
                         </div>
                       </div>
                     </div>
+
+                    {brand && goalStatus && (
+                      <div className="p-2.5 rounded-lg bg-zinc-950/90 border border-zinc-800 space-y-1.5">
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-[10px]">
+                          <span className="font-bold text-zinc-200">
+                            🎯 META DO CONTRATO ({brand.contractGoalTitle}):{' '}
+                            <span className="text-zinc-400 font-normal">{brand.contractGoalDescription}</span>
+                          </span>
+                          <span
+                            className={`font-black ${
+                              goalStatus.met ? 'text-emerald-400' : 'text-amber-300'
+                            }`}
+                          >
+                            {goalStatus.met ? '✓ CUMPRIDA!' : goalStatus.currentLabel} • Bônus +₵{brand.contractCompletionBonus.toLocaleString('pt-BR')}
+                          </span>
+                        </div>
+                        <div className="w-full h-1.5 rounded-full bg-zinc-900 overflow-hidden">
+                          <div
+                            className={`h-full transition-all ${
+                              goalStatus.met ? 'bg-emerald-400' : 'bg-cyan-400'
+                            }`}
+                            style={{ width: `${goalStatus.pct}%` }}
+                          />
+                        </div>
+                      </div>
+                    )}
 
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                       {player.sponsor!.offeredClauseIds.map((cid) => {
@@ -1403,58 +1463,99 @@ export const CareerHub: React.FC<CareerHubProps> = (props) => {
                     (() => {
                       const brand = getSponsorBrandById(player.sponsor!.brandId);
                       const fee = brand ? brand.cancelFeePerRace * player.sponsor!.racesRemaining : 0;
+                      const goalStatus = brand
+                        ? evaluateSponsorContractGoal(brand.id, player.sponsor!.progress)
+                        : null;
                       return (
-                        <div className="p-3 rounded-lg bg-zinc-950 border border-emerald-500/40 flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-2.5">
-                            {brand && <img src={brand.logoPath} alt={brand.name} className="w-11 h-11 rounded object-cover" />}
-                            <div>
-                              <div className="font-black text-white">{brand?.name}</div>
-                              <div className="text-[10px] text-zinc-400">
-                                Restam {player.sponsor!.racesRemaining}/{player.sponsor!.totalRaces} corridas
+                        <div className="p-3 rounded-lg bg-zinc-950 border border-emerald-500/40 space-y-2">
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2.5">
+                              {brand && <img src={brand.logoPath} alt={brand.name} className="w-11 h-11 rounded object-cover" />}
+                              <div>
+                                <div className="font-black text-white">{brand?.name}</div>
+                                <div className="text-[10px] text-zinc-400">
+                                  Restam {player.sponsor!.racesRemaining}/{player.sponsor!.totalRaces} corridas
+                                </div>
                               </div>
                             </div>
+                            <button
+                              onClick={() => {
+                                musicEngine.playCashRegister();
+                                props.onCancelSponsor();
+                              }}
+                              className="px-2.5 py-1.5 rounded bg-red-950 hover:bg-red-900 border border-red-600/60 text-red-200 text-[10px] font-bold cursor-pointer"
+                            >
+                              Rescindir (Multa ₵{fee})
+                            </button>
                           </div>
-                          <button
-                            onClick={() => {
-                              musicEngine.playCashRegister();
-                              props.onCancelSponsor();
-                            }}
-                            className="px-2.5 py-1.5 rounded bg-red-950 hover:bg-red-900 border border-red-600/60 text-red-200 text-[10px] font-bold cursor-pointer"
-                          >
-                            Rescindir (Multa ₵{fee})
-                          </button>
+                          {brand && goalStatus && (
+                            <div className="text-[10px] pt-1.5 border-t border-zinc-800 space-y-1">
+                              <div className="flex justify-between gap-2">
+                                <span className="text-zinc-300">🎯 {brand.contractGoalTitle}</span>
+                                <span className={goalStatus.met ? 'text-emerald-400 font-bold' : 'text-amber-300'}>
+                                  {goalStatus.met ? '✓ Cumprida!' : goalStatus.currentLabel}
+                                </span>
+                              </div>
+                              <div className="w-full h-1.5 rounded-full bg-zinc-900 overflow-hidden">
+                                <div
+                                  className={`h-full ${goalStatus.met ? 'bg-emerald-400' : 'bg-cyan-400'}`}
+                                  style={{ width: `${goalStatus.pct}%` }}
+                                />
+                              </div>
+                            </div>
+                          )}
                         </div>
                       );
                     })()
                   ) : (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-60 overflow-y-auto">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-64 overflow-y-auto">
                       {[...SPONSOR_BRANDS]
                         .filter((b) => player.fame >= b.minFame)
                         .sort((a, b) => b.tier - a.tier || b.signingBonus - a.signingBonus)
-                        .map((b, idx) => (
-                          <button
-                            key={b.id}
-                            onClick={() => {
-                              musicEngine.playCashRegister();
-                              props.onSignSponsor(b.id);
-                            }}
-                            className={`p-2.5 rounded-lg border flex items-center gap-2.5 text-left cursor-pointer ${
-                              idx === 0
-                                ? 'bg-emerald-950/30 border-emerald-500/60 hover:bg-emerald-950/50'
-                                : 'bg-zinc-950 hover:bg-zinc-900 border-zinc-700'
-                            }`}
-                          >
-                            <img src={b.logoPath} alt={b.name} className="w-10 h-10 rounded object-cover shrink-0" />
-                            <div className="min-w-0">
-                              <div className="font-black text-white truncate">
-                                {b.name}{' '}
-                                <span className="text-[9px] text-yellow-300">T{b.tier}</span>
-                                {idx === 0 && <span className="text-[9px] text-emerald-300 ml-1">★ REC</span>}
+                        .map((b, idx) => {
+                          const canSign = canPlayerSignSponsorBrand(player, b.id);
+                          const { bonus, isRenewal } = getEffectiveSponsorSigningBonus(player, b.id);
+                          const isBlocked = !canSign && player.blockedSponsorBrandId === b.id;
+                          return (
+                            <button
+                              key={b.id}
+                              disabled={!canSign}
+                              onClick={() => {
+                                musicEngine.playCashRegister();
+                                props.onSignSponsor(b.id);
+                              }}
+                              className={`p-2.5 rounded-lg border flex items-center gap-2.5 text-left ${
+                                isBlocked
+                                  ? 'bg-red-950/20 border-red-900/50 opacity-55 cursor-not-allowed'
+                                  : isRenewal
+                                    ? 'bg-amber-950/30 border-amber-400/70 hover:bg-amber-950/50 cursor-pointer'
+                                    : idx === 0
+                                      ? 'bg-emerald-950/30 border-emerald-500/60 hover:bg-emerald-950/50 cursor-pointer'
+                                      : 'bg-zinc-950 hover:bg-zinc-900 border-zinc-700 cursor-pointer'
+                              }`}
+                            >
+                              <img src={b.logoPath} alt={b.name} className="w-10 h-10 rounded object-cover shrink-0" />
+                              <div className="min-w-0">
+                                <div className="font-black text-white truncate">
+                                  {b.name}{' '}
+                                  <span className="text-[9px] text-yellow-300">T{b.tier}</span>
+                                  {isRenewal && (
+                                    <span className="text-[9px] text-amber-300 ml-1">★ RENOVAR +20%</span>
+                                  )}
+                                  {isBlocked && (
+                                    <span className="text-[9px] text-red-400 ml-1">🚫 BLOQUEADA</span>
+                                  )}
+                                </div>
+                                <div className="text-[10px] text-emerald-400">
+                                  +₵{bonus} • {b.durationRaces} corr. • Entrega +₵{b.contractCompletionBonus}
+                                </div>
+                                <div className="text-[9px] text-zinc-400 truncate">
+                                  🎯 {b.contractGoalTitle}: {b.contractGoalDescription}
+                                </div>
                               </div>
-                              <div className="text-[10px] text-emerald-400">+₵{b.signingBonus} • {b.durationRaces} corr.</div>
-                            </div>
-                          </button>
-                        ))}
+                            </button>
+                          );
+                        })}
                     </div>
                   )}
                 </div>
@@ -1853,6 +1954,13 @@ export const CareerHub: React.FC<CareerHubProps> = (props) => {
                 const alien = career.aliens[target.ownerAlienId];
                 const roster = getTeamHumans(career, target.teamId, true);
                 const brand = target.sponsor ? getSponsorBrandById(target.sponsor.brandId) : null;
+                const chosenClause = target.sponsor?.selectedClauseId
+                  ? getSponsorClauseById(target.sponsor.selectedClauseId)
+                  : null;
+                const rivalGoal =
+                  brand && target.sponsor
+                    ? evaluateSponsorContractGoal(brand.id, target.sponsor.progress)
+                    : null;
                 return (
                   <div className="p-4 rounded-xl bg-[#0d0f17] border border-cyan-500/45 space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-3">
@@ -1874,7 +1982,20 @@ export const CareerHub: React.FC<CareerHubProps> = (props) => {
                           </div>
                           <div className="text-[11px] text-orange-300">
                             Dono Atual: {alien?.name ?? 'Alien'} • Patrocínio: {brand?.name ?? 'Nenhum'}
+                            {chosenClause && (
+                              <span className="text-cyan-300 ml-1.5">
+                                ({chosenClause.riskTag}: {chosenClause.title})
+                              </span>
+                            )}
                           </div>
+                          {rivalGoal && brand && target.sponsor && (
+                            <div className="text-[10px] text-zinc-400">
+                              🎯 Meta {brand.name} ({target.sponsor.racesRemaining}c rest.):{' '}
+                              <span className={rivalGoal.met ? 'text-emerald-400 font-bold' : 'text-amber-300'}>
+                                {rivalGoal.met ? '✓ Cumprida' : rivalGoal.currentLabel}
+                              </span>
+                            </div>
+                          )}
                           <div className="text-[11px] text-zinc-400 mt-0.5">
                             Caixa Est.: <strong className="text-emerald-400">₵{target.cash.toLocaleString('pt-BR')}</strong> • Fama:{' '}
                             <strong className="text-cyan-300">{target.fame}</strong> • Alojamento Nv {target.housingLevel}/4 ({getTeamHumanSlotLimit(target)} vagas) • Ração:{' '}
@@ -2135,6 +2256,11 @@ export const CareerHub: React.FC<CareerHubProps> = (props) => {
           career={career}
           onClose={() => setDossierHumanId(null)}
         />
+      )}
+
+      {/* CLICKABLE HEADER FINANCE LEDGER & CONSERVATIVE CASHFLOW FORECAST MODAL */}
+      {showFinanceLedger && (
+        <FinanceLedgerModal career={career} onClose={() => setShowFinanceLedger(false)} />
       )}
     </div>
   );

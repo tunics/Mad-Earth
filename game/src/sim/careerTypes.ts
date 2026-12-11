@@ -108,6 +108,26 @@ export interface SponsorClause {
   title: string;
   description: string;
   riskTag: 'SEGURA' | 'TÁTICA' | 'ARRISCADA';
+  estimatedReward: number;
+}
+
+export interface SponsorContractProgress {
+  clausesSucceeded: number;
+  racesAlive: number;
+  totalKills: number;
+  totalDamage: number;
+  totalDrift: number;
+  totalAudience: number;
+  totalGridDeaths: number;
+  totalMinesAndKills: number;
+  top6Finishes: number;
+  top4Finishes: number;
+  podiums: number;
+  wins: number;
+  luckyOrEjectCount: number;
+  showmanCount: number;
+  twoCarsAliveRaces: number;
+  usedPremiumRation: boolean;
 }
 
 export interface SponsorBrand {
@@ -120,6 +140,9 @@ export interface SponsorBrand {
   durationRaces: number;
   signingBonus: number;
   cancelFeePerRace: number;
+  contractGoalTitle: string;
+  contractGoalDescription: string;
+  contractCompletionBonus: number;
   identityTag: string;
   primaryColor: string;
   accentColor: string;
@@ -131,8 +154,9 @@ export interface ActiveSponsorContract {
   brandId: string;
   racesRemaining: number;
   totalRaces: number;
-  offeredClauseIds: string[]; // 3 drawn roguelike clauses for the upcoming race
+  offeredClauseIds: string[]; // 3 drawn roguelike clauses (1 SEGURA, 1 TÁTICA, 1 ARRISCADA)
   selectedClauseId: string | null;
+  progress?: SponsorContractProgress;
 }
 
 export interface CareerTeamState {
@@ -155,6 +179,8 @@ export interface CareerTeamState {
   facilities: Record<FacilityKey, 0 | 1 | 2 | 3>;
   rationLevel: RationLevelId;
   sponsor: ActiveSponsorContract | null;
+  blockedSponsorBrandId?: string | null; // Dropped after failing contract deliverable (must pick another brand next!)
+  renewalOfferBrandId?: string | null; // Completed contract deliverable -> +20% loyalty signing bonus if renewed!
   cars: GarageCar[];
   receivedStarterMechanic?: boolean; // Parity: free starter mechanic ONLY comes with a team's 1st car EVER!
 
@@ -255,6 +281,9 @@ export interface PostRaceFinanceReport {
   sponsorClauseSucceeded: boolean;
   sponsorBonusIncome: number;
   sponsorDetail: string;
+  contractCompletionBonus?: number;
+  contractOutcome?: 'completed' | 'failed' | null;
+  contractOutcomeMessage?: string | null;
   rationsCost: number;
   ammoCost: number;
   mechanicSalaryCost: number;
@@ -359,6 +388,18 @@ export interface OffseasonEventLog {
   playerConstructorPrize?: number;
 }
 
+export interface FinanceLedgerEntry {
+  id: string;
+  season: number;
+  raceNumber: number | null;
+  label: string;
+  category: 'race' | 'sponsor' | 'prize' | 'purchase' | 'other';
+  income: number;
+  expense: number;
+  net: number;
+  cashAfter: number;
+}
+
 export type GameOverReason = 'no_assets' | 'mafia_debt';
 
 export type CareerPhase =
@@ -411,6 +452,7 @@ export interface CareerState {
   lastSeasonSummary: SeasonEndSummary | null;
   gameOverReason?: GameOverReason | null;
   leagueNews: string[];
+  financeHistory?: FinanceLedgerEntry[];
 
   // Counters
   nextHumanCounter: number;
