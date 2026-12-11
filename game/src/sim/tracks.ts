@@ -1,4 +1,5 @@
 import type {
+  CustomTrackBlueprint,
   SpeedZoneName,
   TrackBillboard,
   TrackDefinition,
@@ -6,12 +7,157 @@ import type {
   TrackProp,
   TrackSample,
   TrackTheme,
+  TrackThemePresetId,
 } from './types';
 import { clamp } from './data';
 
-interface Vec2 {
+export interface Vec2 {
   x: number;
   z: number;
+}
+
+export const TRACK_THEME_PRESETS: Record<TrackThemePresetId, { label: string; theme: TrackTheme }> = {
+  paris: {
+    label: 'Paris Dieselpunk (Cinza/Laranja)',
+    theme: {
+      skyColor: '#0b0c12',
+      fogColor: '#0b0c12',
+      fogDensity: 0.0011,
+      groundBase: '#18161a',
+      asphaltBase: '#383842',
+      dirtBase: '#332822',
+      wallColor: '#3b3836',
+      wallCapColor: '#b93822',
+      curbPrimary: '#c81d25',
+      curbSecondary: '#e5e5e5',
+      sunColor: '#ffdfb8',
+      hemiSkyColor: '#88a8e6',
+      hemiGroundColor: '#2e1f18',
+      accentGlowColor: '#ff5500',
+    },
+  },
+  atacama: {
+    label: 'Atacama Deserto (Âmbar/Ferrugem)',
+    theme: {
+      skyColor: '#1b110c',
+      fogColor: '#1e120d',
+      fogDensity: 0.001,
+      groundBase: '#332016',
+      asphaltBase: '#3a3432',
+      dirtBase: '#573521',
+      wallColor: '#543c2c',
+      wallCapColor: '#f59e0b',
+      curbPrimary: '#f59e0b',
+      curbSecondary: '#18181b',
+      sunColor: '#ffbe7a',
+      hemiSkyColor: '#d97b43',
+      hemiGroundColor: '#3d1e10',
+      accentGlowColor: '#ff7b00',
+    },
+  },
+  neotokyo: {
+    label: 'Neo-Tokyo Cyberpunk (Azul/Neon)',
+    theme: {
+      skyColor: '#070b18',
+      fogColor: '#070b18',
+      fogDensity: 0.00125,
+      groundBase: '#0e1628',
+      asphaltBase: '#2b3246',
+      dirtBase: '#1a2438',
+      wallColor: '#252e45',
+      wallCapColor: '#00e5ff',
+      curbPrimary: '#ff007f',
+      curbSecondary: '#00e5ff',
+      sunColor: '#b7dcff',
+      hemiSkyColor: '#38bdf8',
+      hemiGroundColor: '#2b1038',
+      accentGlowColor: '#00e5ff',
+    },
+  },
+  spscrap: {
+    label: 'SP Scrap Tóxico (Verde Radioativo)',
+    theme: {
+      skyColor: '#0c120d',
+      fogColor: '#0e1610',
+      fogDensity: 0.00115,
+      groundBase: '#182119',
+      asphaltBase: '#333b35',
+      dirtBase: '#2c3322',
+      wallColor: '#353d34',
+      wallCapColor: '#39ff14',
+      curbPrimary: '#39ff14',
+      curbSecondary: '#18181b',
+      sunColor: '#e2ffbf',
+      hemiSkyColor: '#7be382',
+      hemiGroundColor: '#1f2616',
+      accentGlowColor: '#39ff14',
+    },
+  },
+};
+
+export function smoothControlPoints(points: Vec2[], iterations = 1): Vec2[] {
+  let pts = points.map((p) => ({ x: p.x, z: p.z }));
+  const n = pts.length;
+  if (n < 4) return pts;
+  for (let it = 0; it < iterations; it++) {
+    const next: Vec2[] = [];
+    for (let i = 0; i < n; i++) {
+      const prev = pts[(i - 1 + n) % n];
+      const cur = pts[i];
+      const nxt = pts[(i + 1) % n];
+      next.push({
+        x: Math.round((prev.x * 0.22 + cur.x * 0.56 + nxt.x * 0.22) * 10) / 10,
+        z: Math.round((prev.z * 0.22 + cur.z * 0.56 + nxt.z * 0.22) * 10) / 10,
+      });
+    }
+    pts = next;
+  }
+  return pts;
+}
+
+export interface PinchRiskPoint {
+  x: number;
+  z: number;
+  radius: number;
+  minSafeRadius: number;
+}
+
+export function analyzeTrackPinchRisks(
+  points: Vec2[],
+  trackWidth: number,
+  shoulderWidth: number
+): { risks: PinchRiskPoint[]; minRadius: number; minSafeRadius: number } {
+  const minSafeRadius = trackWidth * 0.5 + shoulderWidth + 2.5;
+  if (points.length < 4) return { risks: [], minRadius: 999, minSafeRadius };
+  const sampleCount = 220;
+  const pos: Vec2[] = [];
+  for (let i = 0; i < sampleCount; i++) {
+    pos.push(evalClosedCatmullRom(points, i / sampleCount));
+  }
+  const risks: PinchRiskPoint[] = [];
+  let minRadius = 999;
+  for (let i = 0; i < sampleCount; i++) {
+    const a = pos[(i - 2 + sampleCount) % sampleCount];
+    const b = pos[i];
+    const c = pos[(i + 2) % sampleCount];
+    const abx = b.x - a.x;
+    const abz = b.z - a.z;
+    const bcx = c.x - b.x;
+    const bcz = c.z - b.z;
+    const acx = c.x - a.x;
+    const acz = c.z - a.z;
+    const lab = Math.hypot(abx, abz);
+    const lbc = Math.hypot(bcx, bcz);
+    const lac = Math.hypot(acx, acz);
+    const area2 = Math.abs(abx * acz - abz * acx);
+    if (area2 < 1e-4 || lab < 1e-3 || lbc < 1e-3 || lac < 1e-3) continue;
+    const radius = (lab * lbc * lac) / (2 * area2);
+    if (radius < minRadius) minRadius = radius;
+    if (radius < minSafeRadius) {
+      risks.push({ x: b.x, z: b.z, radius, minSafeRadius });
+    }
+  }
+  return { risks, minRadius, minSafeRadius };
 }
 
 function evalClosedCatmullRom(points: Vec2[], tNorm: number): Vec2 {
@@ -160,14 +306,15 @@ function buildTrackFromSpline(
   });
 
   const props: TrackProp[] = [...extraProps];
+  const halfTotal = trackWidth * 0.5 + shoulderWidth;
   const poleEvery = Math.floor(sampleCount / 22);
   for (let i = 4; i < sampleCount; i += poleEvery) {
     const sm = samples[i];
     const side = i % (poleEvery * 2) === 0 ? 1 : -1;
-    const distFromCenter = trackWidth * 0.5 + shoulderWidth + 3.2;
+    const distFromCenter = halfTotal + 3.2;
     const px = sm.x + sm.rx * side * distFromCenter;
     const pz = sm.z + sm.rz * side * distFromCenter;
-    if (isFarFromTrack(px, pz, samples, trackWidth * 0.5 + shoulderWidth + 1.8)) {
+    if (isFarFromTrack(px, pz, samples, halfTotal + 1.8)) {
       props.push({
         kind: 'light_pole',
         x: px,
@@ -177,6 +324,128 @@ function buildTrackFromSpline(
         scaleZ: 1,
         rotationY: Math.atan2(-sm.rx * side, -sm.rz * side),
       });
+    }
+  }
+
+  // Auto-populate authentic motorsport stadium atmosphere if track has few stadium props:
+  // 1) Pit Garages & Main Grandstand along Start/Finish straight!
+  const hasPit = props.some((p) => p.kind === 'pit_garage');
+  const hasGrandstand = props.some((p) => p.kind === 'grandstand');
+  const startSm = samples[0];
+  if (!hasPit) {
+    const pitDist = halfTotal + 13.5;
+    for (const side of [1, -1] as const) {
+      const px = startSm.x + startSm.rx * side * pitDist;
+      const pz = startSm.z + startSm.rz * side * pitDist;
+      if (isFarFromTrack(px, pz, samples, halfTotal + 6.5)) {
+        props.push({
+          kind: 'pit_garage',
+          x: px,
+          z: pz,
+          scaleX: 12,
+          scaleY: 7.5,
+          scaleZ: 44,
+          rotationY: Math.atan2(startSm.tx, startSm.tz) + (side > 0 ? 0 : Math.PI),
+        });
+        break;
+      }
+    }
+  }
+  if (!hasGrandstand) {
+    // Place 3-4 grandstands on clean straight/corner overlooks around the circuit!
+    const gsIndices = [
+      Math.floor(sampleCount * 0.02),
+      Math.floor(sampleCount * 0.28),
+      Math.floor(sampleCount * 0.56),
+      Math.floor(sampleCount * 0.82),
+    ];
+    for (const idx of gsIndices) {
+      const sm = samples[idx % sampleCount];
+      for (const side of [-1, 1] as const) {
+        const gsDist = halfTotal + 15.5;
+        const gx = sm.x + sm.rx * side * gsDist;
+        const gz = sm.z + sm.rz * side * gsDist;
+        const clearOfProps = props.every((p) => Math.hypot(p.x - gx, p.z - gz) > 26);
+        if (clearOfProps && isFarFromTrack(gx, gz, samples, halfTotal + 8.5)) {
+          props.push({
+            kind: 'grandstand',
+            x: gx,
+            z: gz,
+            scaleX: 14,
+            scaleY: 12,
+            scaleZ: 34,
+            rotationY: Math.atan2(-sm.rx * side, -sm.rz * side),
+          });
+          break;
+        }
+      }
+    }
+  }
+
+  // 2) Corner-outside Tire Barriers along tight turns (authentic racing readability!)
+  const hasTires = props.some((p) => p.kind === 'tire_stack');
+  if (!hasTires) {
+    for (let i = 8; i < sampleCount; i += 14) {
+      const sm = samples[i];
+      if (Math.abs(sm.curvature) < 0.022) continue;
+      // Outside of turn is opposite to curvature sign!
+      const outsideSide = sm.curvature > 0 ? -1 : 1;
+      const tDist = halfTotal + 2.6;
+      const tx = sm.x + sm.rx * outsideSide * tDist;
+      const tz = sm.z + sm.rz * outsideSide * tDist;
+      if (isFarFromTrack(tx, tz, samples, halfTotal + 1.2)) {
+        props.push({
+          kind: 'tire_stack',
+          x: tx,
+          z: tz,
+          scaleX: 1.5,
+          scaleY: 1.8,
+          scaleZ: 7.0,
+          rotationY: Math.atan2(sm.tx, sm.tz),
+        });
+      }
+    }
+  }
+
+  // 3) Jumbotron & Broadcast Radar Dish if none present
+  if (!props.some((p) => p.kind === 'jumbotron')) {
+    const jIdx = Math.floor(sampleCount * 0.42);
+    const jSm = samples[jIdx];
+    for (const side of [1, -1] as const) {
+      const jx = jSm.x + jSm.rx * side * (halfTotal + 14);
+      const jz = jSm.z + jSm.rz * side * (halfTotal + 14);
+      if (isFarFromTrack(jx, jz, samples, halfTotal + 7)) {
+        props.push({
+          kind: 'jumbotron',
+          x: jx,
+          z: jz,
+          scaleX: 18,
+          scaleY: 18,
+          scaleZ: 4,
+          rotationY: Math.atan2(-jSm.rx * side, -jSm.rz * side),
+        });
+        break;
+      }
+    }
+  }
+  if (!props.some((p) => p.kind === 'radar_dish')) {
+    const rIdx = Math.floor(sampleCount * 0.7);
+    const rSm = samples[rIdx];
+    for (const side of [1, -1] as const) {
+      const rx = rSm.x + rSm.rx * side * (halfTotal + 19);
+      const rz = rSm.z + rSm.rz * side * (halfTotal + 19);
+      if (isFarFromTrack(rx, rz, samples, halfTotal + 10)) {
+        props.push({
+          kind: 'radar_dish',
+          x: rx,
+          z: rz,
+          scaleX: 8,
+          scaleY: 16,
+          scaleZ: 8,
+          rotationY: 0,
+        });
+        break;
+      }
     }
   }
 
@@ -394,6 +663,8 @@ export function createParis2077Track(): TrackDefinition {
     { kind: 'ruin_block', x: -116, z: -214, scaleX: 58, scaleY: 20, scaleZ: 26, rotationY: 0 },
     { kind: 'ruin_block', x: 38, z: -216, scaleX: 74, scaleY: 24, scaleZ: 26, rotationY: 0.03 },
     { kind: 'ruin_block', x: -64, z: 210, scaleX: 68, scaleY: 18, scaleZ: 28, rotationY: -0.04 },
+    { kind: 'crane', x: 112, z: -206, scaleX: 6, scaleY: 44, scaleZ: 6, rotationY: 0.6 },
+    { kind: 'wreck_pile', x: -46, z: 18, scaleX: 10, scaleY: 5, scaleZ: 10, rotationY: 0.4 },
   ];
 
   return buildTrackFromSpline(
@@ -480,6 +751,8 @@ export function createAtacamaRefineryTrack(): TrackDefinition {
     { kind: 'tank', x: 70, z: 138, scaleX: 11, scaleY: 12, scaleZ: 11, rotationY: 0 },
     { kind: 'ruin_block', x: 218, z: 42, scaleX: 28, scaleY: 20, scaleZ: 64, rotationY: 0 },
     { kind: 'ruin_block', x: -214, z: -20, scaleX: 24, scaleY: 18, scaleZ: 88, rotationY: 0 },
+    { kind: 'crane', x: 146, z: -158, scaleX: 6, scaleY: 46, scaleZ: 6, rotationY: -0.7 },
+    { kind: 'wreck_pile', x: -62, z: 122, scaleX: 12, scaleY: 5.5, scaleZ: 12, rotationY: 0.8 },
   ];
 
   return buildTrackFromSpline(
@@ -568,6 +841,8 @@ export function createNeoTokyoTrack(): TrackDefinition {
     { kind: 'ruin_block', x: -184, z: -60, scaleX: 28, scaleY: 42, scaleZ: 96, rotationY: 0 },
     { kind: 'ruin_block', x: -184, z: 92, scaleX: 28, scaleY: 32, scaleZ: 68, rotationY: 0 },
     { kind: 'chimney', x: 96, z: 124, scaleX: 5, scaleY: 42, scaleZ: 5, rotationY: 0 },
+    { kind: 'crane', x: 180, z: -24, scaleX: 6, scaleY: 48, scaleZ: 6, rotationY: -1.1 },
+    { kind: 'jumbotron', x: -84, z: -102, scaleX: 20, scaleY: 20, scaleZ: 4, rotationY: 0.6 },
   ];
 
   return buildTrackFromSpline(
@@ -651,6 +926,8 @@ export function createSPScrapRingTrack(): TrackDefinition {
     { kind: 'ruin_block', x: -94, z: 86, scaleX: 26, scaleY: 18, scaleZ: 24, rotationY: -0.3 },
     { kind: 'ruin_block', x: 182, z: 112, scaleX: 34, scaleY: 22, scaleZ: 46, rotationY: 0.1 },
     { kind: 'ruin_block', x: -198, z: -96, scaleX: 26, scaleY: 22, scaleZ: 56, rotationY: 0 },
+    { kind: 'crane', x: -120, z: 182, scaleX: 6, scaleY: 42, scaleZ: 6, rotationY: 0.3 },
+    { kind: 'wreck_pile', x: 118, z: -14, scaleX: 11, scaleY: 5, scaleZ: 11, rotationY: 0.2 },
   ];
 
   return buildTrackFromSpline(
@@ -677,11 +954,130 @@ export const TRACK_CATALOG = [
 
 export type TrackId = (typeof TRACK_CATALOG)[number]['id'];
 
+const CUSTOM_TRACKS_STORAGE_KEY = 'mad_earth_custom_tracks_v1';
 const trackCache = new Map<string, TrackDefinition>();
+
+export function buildTrackFromBlueprint(bp: CustomTrackBlueprint): TrackDefinition {
+  const preset = TRACK_THEME_PRESETS[bp.themePresetId] ?? TRACK_THEME_PRESETS.paris;
+  const theme = bp.theme ?? preset.theme;
+  const safePts = bp.controlPoints.length >= 4 ? bp.controlPoints : [
+    { x: -130, z: 60 },
+    { x: -130, z: -90 },
+    { x: 0, z: -145 },
+    { x: 130, z: -90 },
+    { x: 130, z: 60 },
+    { x: 0, z: 135 },
+  ];
+  return buildTrackFromSpline(
+    bp.id,
+    bp.name.toUpperCase(),
+    bp.subtitle || 'Circuito Customizado // Editor 3D',
+    bp.profileTag || 'Circuito Customizado',
+    theme,
+    safePts,
+    clamp(bp.trackWidth || 19, 15, 25),
+    clamp(bp.shoulderWidth || 4.2, 2.5, 6.5),
+    bp.oilSpecs ?? [],
+    bp.billboards ?? [],
+    bp.props ?? []
+  );
+}
+
+export function loadCustomTrackBlueprints(): CustomTrackBlueprint[] {
+  try {
+    const raw = localStorage.getItem(CUSTOM_TRACKS_STORAGE_KEY);
+    if (!raw) return [];
+    const arr = JSON.parse(raw);
+    return Array.isArray(arr) ? (arr as CustomTrackBlueprint[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveCustomTrackBlueprint(bp: CustomTrackBlueprint): CustomTrackBlueprint[] {
+  const existing = loadCustomTrackBlueprints().filter((x) => x.id !== bp.id);
+  const next = [bp, ...existing];
+  try {
+    localStorage.setItem(CUSTOM_TRACKS_STORAGE_KEY, JSON.stringify(next));
+  } catch {
+    // ignore storage quota
+  }
+  trackCache.delete(bp.id);
+  return next;
+}
+
+export function deleteCustomTrackBlueprint(id: string): CustomTrackBlueprint[] {
+  const next = loadCustomTrackBlueprints().filter((x) => x.id !== id);
+  try {
+    localStorage.setItem(CUSTOM_TRACKS_STORAGE_KEY, JSON.stringify(next));
+  } catch {
+    // ignore
+  }
+  trackCache.delete(id);
+  return next;
+}
+
+export function getAllAvailableTracks(): Array<{ id: string; name: string; profile: string; isCustom?: boolean }> {
+  const builtIn = TRACK_CATALOG.map((t) => ({ id: t.id, name: t.name, profile: t.profile, isCustom: false }));
+  const custom = loadCustomTrackBlueprints().map((bp) => ({
+    id: bp.id,
+    name: `★ ${bp.name}`,
+    profile: bp.profileTag || 'Customizado',
+    isCustom: true,
+  }));
+  return [...builtIn, ...custom];
+}
+
+export function getBuiltInBlueprint(trackId: string): CustomTrackBlueprint {
+  const built = getTrackById(trackId);
+  // Downsample track spline back to ~22 editable control points so user can remix any official circuit!
+  const step = Math.max(1, Math.floor(built.samples.length / 22));
+  const controlPoints: Vec2[] = [];
+  for (let i = 0; i < built.samples.length; i += step) {
+    controlPoints.push({
+      x: Math.round(built.samples[i].x),
+      z: Math.round(built.samples[i].z),
+    });
+  }
+  const themePresetId: TrackThemePresetId =
+    trackId === 'atacama-refinery'
+      ? 'atacama'
+      : trackId === 'neo-tokyo'
+        ? 'neotokyo'
+        : trackId === 'sp-scrap-ring'
+          ? 'spscrap'
+          : 'paris';
+
+  return {
+    id: `custom-${Date.now().toString(36)}`,
+    name: `${built.name} REMIX`,
+    subtitle: built.subtitle,
+    profileTag: built.profileTag,
+    themePresetId,
+    controlPoints,
+    trackWidth: built.trackWidth,
+    shoulderWidth: built.shoulderWidth,
+    oilSpecs: built.oilSpots.map((o) => ({
+      tNorm: o.s / Math.max(1, built.totalLength),
+      lateralFraction: clamp(o.lateral / Math.max(1, built.trackWidth * 0.42), -0.8, 0.8),
+      radius: o.radius,
+    })),
+    billboards: built.billboards.map((b) => ({ ...b })),
+    props: built.props
+      .filter((p) => p.kind !== 'light_pole' && p.kind !== 'tire_stack')
+      .map((p) => ({ ...p })),
+  };
+}
 
 export function getTrackById(trackId: string): TrackDefinition {
   const cached = trackCache.get(trackId);
   if (cached) return cached;
+  const custom = loadCustomTrackBlueprints().find((bp) => bp.id === trackId);
+  if (custom) {
+    const built = buildTrackFromBlueprint(custom);
+    trackCache.set(built.id, built);
+    return built;
+  }
   const entry = TRACK_CATALOG.find((t) => t.id === trackId) ?? TRACK_CATALOG[0];
   const built = entry.build();
   trackCache.set(built.id, built);

@@ -137,14 +137,48 @@ export interface TrackBillboard {
   color: string;
 }
 
+export type TrackPropKind =
+  | 'cooling_tower'
+  | 'ruin_block'
+  | 'chimney'
+  | 'light_pole'
+  | 'tank'
+  | 'grandstand'
+  | 'pit_garage'
+  | 'jumbotron'
+  | 'tire_stack'
+  | 'crane'
+  | 'radar_dish'
+  | 'wreck_pile'
+  | 'custom_glb';
+
 export interface TrackProp {
-  kind: 'cooling_tower' | 'ruin_block' | 'chimney' | 'light_pole' | 'tank';
+  kind: TrackPropKind;
   x: number;
   z: number;
   scaleX: number;
   scaleY: number;
   scaleZ: number;
   rotationY: number;
+  modelUrl?: string; // Optional .glb path inside game/public/models/ (e.g. './models/props/tower.glb')
+  color?: string;
+}
+
+export type TrackThemePresetId = 'paris' | 'atacama' | 'neotokyo' | 'spscrap';
+
+export interface CustomTrackBlueprint {
+  id: string;
+  name: string;
+  subtitle: string;
+  profileTag: string;
+  themePresetId: TrackThemePresetId;
+  theme?: TrackTheme;
+  controlPoints: Array<{ x: number; z: number }>;
+  trackWidth: number;
+  shoulderWidth: number;
+  oilSpecs: Array<{ tNorm: number; lateralFraction: number; radius: number }>;
+  billboards: TrackBillboard[];
+  props: TrackProp[];
 }
 
 export interface TrackTheme {

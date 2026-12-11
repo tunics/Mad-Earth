@@ -27,7 +27,7 @@ import { BALANCE_CONFIG } from './sim/balanceConfig';
 import { createRaceController, type RaceController } from './sim/raceEngine';
 import { getEffectiveSkill, TRAITS } from './sim/data';
 import type { DriverProfile, RacerCarOverride, RaceState, RacerState } from './sim/types';
-import { TRACK_CATALOG } from './sim/tracks';
+import { getAllAvailableTracks } from './sim/tracks';
 import {
   applyRaceResultToSeason,
   assignEarnedTitle,
@@ -88,6 +88,7 @@ import { SeasonHub } from './components/SeasonHub';
 import { TitleAndIntroScreen } from './components/career/TitleAndIntroScreen';
 import { CareerHub } from './components/career/CareerHub';
 import { SkillTooltipWrap } from './components/career/SkillBadgeTooltip';
+import { TrackEditorView } from './components/TrackEditorView';
 
 const GRID_OPTIONS = [12, 16, 20, 24] as const;
 const LAP_OPTIONS = [4, 6, 8] as const;
@@ -108,8 +109,8 @@ interface ActiveRaceSetup {
 }
 
 export const App: React.FC = () => {
-  // Top-level Phase 3 navigation: Title Screen <-> Career Manager <-> Sandbox/Lab <-> Live 3D Race
-  const [screenMode, setScreenMode] = useState<'title' | 'career' | 'sandbox'>('title');
+  // Top-level Phase 3 & 4 navigation: Title Screen <-> Career Manager <-> Sandbox/Lab <-> Track Editor <-> Live 3D Race
+  const [screenMode, setScreenMode] = useState<'title' | 'career' | 'sandbox' | 'track_editor'>('title');
   const [career, setCareer] = useState<CareerState | null>(() => loadCareerFromLocalStorage());
   const careerRef = useRef<CareerState | null>(career);
   careerRef.current = career;
@@ -201,13 +202,13 @@ export const App: React.FC = () => {
     });
   };
 
-  const handleOpenQuickRace = () => {
+  const handleOpenQuickRace = (trackId?: string) => {
     setActiveRaceSetup({
       mode: 'quick',
       seed: 2077,
       gridSize: season.config.gridSize,
       totalLaps: 6,
-      trackId: 'paris-2077',
+      trackId: typeof trackId === 'string' && trackId.trim() ? trackId : 'paris-2077',
     });
   };
 
@@ -517,6 +518,16 @@ export const App: React.FC = () => {
             setScreenMode('career');
           }}
           onOpenSandbox={() => setScreenMode('sandbox')}
+          onOpenTrackEditor={() => setScreenMode('track_editor')}
+        />
+      );
+    }
+
+    if (screenMode === 'track_editor') {
+      return (
+        <TrackEditorView
+          onBack={() => setScreenMode('title')}
+          onTestTrack={(trackId) => handleOpenQuickRace(trackId)}
         />
       );
     }
@@ -578,7 +589,7 @@ export const App: React.FC = () => {
         onPickTitle={(driverId, title) => setSeason((prev) => assignEarnedTitle(prev, driverId, title))}
         onAutoAssignTitles={() => setSeason((prev) => autoAssignPendingTitles(prev))}
         onNewSeason={handleNewSeason}
-        onOpenQuickRace={handleOpenQuickRace}
+        onOpenQuickRace={() => handleOpenQuickRace()}
         onBackToTitle={() => setScreenMode('title')}
       />
     );
@@ -827,7 +838,7 @@ export const App: React.FC = () => {
                 onChange={(e) => updateQuickRace({ trackId: e.target.value })}
                 className="h-[30px] px-2 rounded bg-zinc-900 border border-zinc-700 text-zinc-200 cursor-pointer"
               >
-                {TRACK_CATALOG.map((t) => (
+                {getAllAvailableTracks().map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.name}
                   </option>

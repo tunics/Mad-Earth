@@ -1,0 +1,32 @@
+=== MAD EARTH — PIPELINE DE MODELOS 3D (.GLB) ===
+
+Você pode substituir QUALQUER carro ou prop do jogo por um modelo 3D .glb
+(gerado no Tripo3D, Meshy, Hyper3D ou baixado grátis no Kenney.nl / Poly Pizza)!
+
+1) Coloque seus arquivos .glb dentro desta pasta:
+   - Carros: game/public/models/cars/
+     Ex.: standard.glb, interceptor.glb, tank.glb, showcar.glb
+   - Cenário / Props: game/public/models/props/
+     Ex.: grandstand.glb, pit_garage.glb, tower_eiffel.glb, crane.glb
+
+2) Para substituir automaticamente um carro ou prop em TODAS as pistas,
+   registre o caminho no arquivo manifest.json nesta mesma pasta:
+   {
+     "cars": {
+       "tank": "./models/cars/tank.glb",
+       "showcar": "./models/cars/showcar.glb"
+     },
+     "props": {
+       "grandstand": "./models/props/grandstand.glb",
+       "cooling_tower": "./models/props/tower_eiffel.glb"
+     }
+   }
+
+3) Para colocar um monumento único numa pista específica (ex.: Torre Eiffel em ruínas),
+   basta abrir o "Editor de Pistas 3D" no menu inicial, escolher a ferramenta
+   "Modelo .GLB", informar "./models/props/seu_modelo.glb" e clicar no mapa!
+
+Dica de performance (60 FPS na web):
+- Carros: ideal entre 3.000 e 8.000 triângulos (abaixo de 1 MB).
+- Props repetidos (arquibancadas, pneus, postes): ideal entre 400 e 2.500 triângulos.
+- O jogo centraliza automaticamente a base do modelo no chão (y = 0) e ajusta a escala!

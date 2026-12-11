@@ -5,8 +5,10 @@ import type {
   RacerState,
   TrackBillboard,
   TrackDefinition,
+  TrackProp,
   WreckState,
 } from '../sim/types';
+import { modelLibrary } from './ModelLibrary';
 
 interface CarVisual {
   group: THREE.Group;
@@ -88,7 +90,10 @@ export class RaceScene {
   private onSelectRacer?: (racerId: string) => void;
 
   private smokeAccumulator = 0;
+  private previewElapsed = 0;
   private chimneyPositions: THREE.Vector3[] = [];
+  private rotatingDishes: THREE.Object3D[] = [];
+  private cheeringCrowds: Array<{ obj: THREE.Object3D; baseY: number; phase: number }> = [];
   private disposed = false;
 
   constructor(container: HTMLElement, onSelectRacer?: (racerId: string) => void) {
@@ -218,6 +223,10 @@ export class RaceScene {
   public loadTrack(track: TrackDefinition): void {
     this.clearGroup(this.trackGroup);
     this.chimneyPositions = [];
+    this.rotatingDishes = [];
+    this.cheeringCrowds = [];
+    // Pre-fetch optional models/manifest.json asynchronously so any user .glb overrides attach cleanly
+    void modelLibrary.loadManifest();
 
     // Apply per-circuit atmosphere, lighting & ground palette
     const theme = track.theme;
@@ -270,19 +279,22 @@ export class RaceScene {
     // 3. Curbs / Zebras along corners
     this.buildCornerCurbs(samples, halfRoad, theme.curbPrimary, theme.curbSecondary);
 
-    // 4. Concrete industrial walls along inner & outer barrier lines
+    // 4. Concrete industrial walls along inner & outer barrier lines (anti-pinch safe offset!)
     const wallMat = new THREE.MeshStandardMaterial({
       color: new THREE.Color(theme.wallColor),
       roughness: 0.9,
       metalness: 0.15,
     });
+    const capTex = this.createHazardCapTexture(theme.wallCapColor);
+    capTex.wrapS = THREE.RepeatWrapping;
+    capTex.wrapT = THREE.RepeatWrapping;
     const capMat = new THREE.MeshStandardMaterial({
-      color: new THREE.Color(theme.wallCapColor),
-      roughness: 0.65,
-      metalness: 0.2,
+      map: capTex,
+      roughness: 0.58,
+      metalness: 0.22,
     });
-    this.buildWallExtrusion(samples, -halfShoulder - 0.5, 2.2, 1.0, wallMat, capMat);
-    this.buildWallExtrusion(samples, halfShoulder + 0.5, 2.2, 1.0, wallMat, capMat);
+    this.buildWallExtrusion(samples, -halfShoulder - 0.55, 2.2, 1.0, wallMat, capMat);
+    this.buildWallExtrusion(samples, halfShoulder + 0.55, 2.2, 1.0, wallMat, capMat);
 
     // 5. Start / Finish checkered strip + industrial gantry
     this.buildStartFinishGantry(track);
@@ -313,6 +325,68 @@ export class RaceScene {
     this.buildProps(track);
   }
 
+  /**
+   * Anti-pinch / anti-folding offset polyline generator for tight hairpins!
+   * Prevents ribbon triangles & inner concrete walls from crossing the center of curvature
+   * ("empipinando") when |offset * curvature| approaches or exceeds 1.0.
+   */
+  private computeSafeOffsetLoop(
+    samples: TrackDefinition['samples'],
+    offset: number
+  ): Array<{ x: number; z: number }> {
+    const n = samples.length;
+    const effOffsets = new Array<number>(n);
+
+    // 1. Clamp inner offset smoothly when curvature radius is tighter than offset
+    for (let i = 0; i < n; i++) {
+      const k = samples[i].curvature;
+      const prod = offset * k;
+      if (prod > 0.66) {
+        effOffsets[i] = Math.sign(offset) * Math.min(Math.abs(offset), 0.66 / Math.max(1e-5, Math.abs(k)));
+      } else {
+        effOffsets[i] = offset;
+      }
+    }
+
+    // 2. Smooth offset transition across neighboring slices (zero abrupt kinks!)
+    for (let pass = 0; pass < 4; pass++) {
+      const next = new Array<number>(n);
+      for (let i = 0; i < n; i++) {
+        const a = effOffsets[(i - 1 + n) % n];
+        const b = effOffsets[i];
+        const c = effOffsets[(i + 1) % n];
+        next[i] = a * 0.25 + b * 0.5 + c * 0.25;
+      }
+      for (let i = 0; i < n; i++) effOffsets[i] = next[i];
+    }
+
+    const pts = samples.map((sm, i) => ({
+      x: sm.x + sm.rx * effOffsets[i],
+      z: sm.z + sm.rz * effOffsets[i],
+    }));
+
+    // 3. Unravel any residual backward-folded segment along tight inner hairpins
+    for (let pass = 0; pass < 6; pass++) {
+      let anyFolded = false;
+      for (let i = 0; i < n; i++) {
+        const cur = pts[i];
+        const nxt = pts[(i + 1) % n];
+        const sm = samples[i];
+        const fwdDot = (nxt.x - cur.x) * sm.tx + (nxt.z - cur.z) * sm.tz;
+        if (fwdDot < 0.05) {
+          anyFolded = true;
+          const prev = pts[(i - 1 + n) % n];
+          const nxt2 = pts[(i + 2) % n];
+          cur.x = prev.x * 0.45 + cur.x * 0.1 + nxt2.x * 0.45;
+          cur.z = prev.z * 0.45 + cur.z * 0.1 + nxt2.z * 0.45;
+        }
+      }
+      if (!anyFolded) break;
+    }
+
+    return pts;
+  }
+
   private buildRibbonMesh(
     samples: TrackDefinition['samples'],
     leftOffset: number,
@@ -323,19 +397,18 @@ export class RaceScene {
     metalness: number
   ): THREE.Mesh {
     const n = samples.length;
+    const leftLoop = this.computeSafeOffsetLoop(samples, leftOffset);
+    const rightLoop = this.computeSafeOffsetLoop(samples, rightOffset);
     const positions: number[] = [];
     const normals: number[] = [];
     const uvs: number[] = [];
     const indices: number[] = [];
 
     for (let i = 0; i <= n; i++) {
-      const sm = samples[i % n];
-      const lx = sm.x + sm.rx * leftOffset;
-      const lz = sm.z + sm.rz * leftOffset;
-      const rx = sm.x + sm.rx * rightOffset;
-      const rz = sm.z + sm.rz * rightOffset;
+      const lp = leftLoop[i % n];
+      const rp = rightLoop[i % n];
 
-      positions.push(lx, y, lz, rx, y, rz);
+      positions.push(lp.x, y, lp.z, rp.x, y, rp.z);
       normals.push(0, 1, 0, 0, 1, 0);
       const vCoord = i * 0.45;
       uvs.push(0, vCoord, 1, vCoord);
@@ -383,6 +456,13 @@ export class RaceScene {
 
     const n = samples.length;
     const buildSide = (side: -1 | 1) => {
+      const innerOff = side * (halfRoad - 0.1);
+      const outerOff = side * (halfRoad + 1.15);
+      const aOff = side > 0 ? innerOff : outerOff;
+      const bOff = side > 0 ? outerOff : innerOff;
+      const aLoop = this.computeSafeOffsetLoop(samples, aOff);
+      const bLoop = this.computeSafeOffsetLoop(samples, bOff);
+
       const positions: number[] = [];
       const normals: number[] = [];
       const uvs: number[] = [];
@@ -394,16 +474,16 @@ export class RaceScene {
         const s1 = samples[(i + 1) % n];
         if (Math.abs(s0.curvature) < 0.011 && Math.abs(s1.curvature) < 0.011) continue;
 
-        const inner = side * (halfRoad - 0.1);
-        const outer = side * (halfRoad + 1.15);
-        const a0 = side > 0 ? inner : outer;
-        const b0 = side > 0 ? outer : inner;
+        const pA0 = aLoop[i];
+        const pB0 = bLoop[i];
+        const pA1 = aLoop[(i + 1) % n];
+        const pB1 = bLoop[(i + 1) % n];
 
         positions.push(
-          s0.x + s0.rx * a0, 0.095, s0.z + s0.rz * a0,
-          s0.x + s0.rx * b0, 0.095, s0.z + s0.rz * b0,
-          s1.x + s1.rx * a0, 0.095, s1.z + s1.rz * a0,
-          s1.x + s1.rx * b0, 0.095, s1.z + s1.rz * b0
+          pA0.x, 0.095, pA0.z,
+          pB0.x, 0.095, pB0.z,
+          pA1.x, 0.095, pA1.z,
+          pB1.x, 0.095, pB1.z
         );
         normals.push(0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0);
         uvs.push(0, i * 0.7, 1, i * 0.7, 0, (i + 1) * 0.7, 1, (i + 1) * 0.7);
@@ -437,30 +517,49 @@ export class RaceScene {
   ): void {
     const n = samples.length;
     const halfT = thickness * 0.5;
+    // Compute a single clean anti-pinch wall centerline, then offset +/- halfT perpendicular to its own tangent!
+    const wallCenter = this.computeSafeOffsetLoop(samples, offset);
+    const inPts: Array<{ x: number; z: number }> = [];
+    const outPts: Array<{ x: number; z: number }> = [];
+
+    for (let i = 0; i < n; i++) {
+      const prev = wallCenter[(i - 1 + n) % n];
+      const nxt = wallCenter[(i + 1) % n];
+      const dx = nxt.x - prev.x;
+      const dz = nxt.z - prev.z;
+      const len = Math.hypot(dx, dz) || 1;
+      const rx = -dz / len;
+      const rz = dx / len;
+      inPts.push({ x: wallCenter[i].x - rx * halfT, z: wallCenter[i].z - rz * halfT });
+      outPts.push({ x: wallCenter[i].x + rx * halfT, z: wallCenter[i].z + rz * halfT });
+    }
+
     const positions: number[] = [];
     const indices: number[] = [];
+    const capPos: number[] = [];
+    const capNorm: number[] = [];
+    const capUvs: number[] = [];
+    const capIdx: number[] = [];
 
     for (let i = 0; i <= n; i++) {
-      const sm = samples[i % n];
-      const oIn = offset - halfT;
-      const oOut = offset + halfT;
-      const ix = sm.x + sm.rx * oIn;
-      const iz = sm.z + sm.rz * oIn;
-      const ox = sm.x + sm.rx * oOut;
-      const oz = sm.z + sm.rz * oOut;
+      const ip = inPts[i % n];
+      const op = outPts[i % n];
 
       // 4 verts per slice: 0=in-bot, 1=in-top, 2=out-top, 3=out-bot
-      positions.push(ix, 0, iz, ix, height, iz, ox, height, oz, ox, 0, oz);
+      positions.push(ip.x, 0, ip.z, ip.x, height, ip.z, op.x, height, op.z, op.x, 0, op.z);
+      capPos.push(ip.x, height + 0.03, ip.z, op.x, height + 0.03, op.z);
+      capNorm.push(0, 1, 0, 0, 1, 0);
+      capUvs.push(0, i * 0.6, 1, i * 0.6);
 
       if (i < n) {
         const a = i * 4;
         const b = (i + 1) * 4;
-        // Inner face
         indices.push(a, a + 1, b, b, a + 1, b + 1);
-        // Top face
         indices.push(a + 1, a + 2, b + 1, b + 1, a + 2, b + 2);
-        // Outer face
         indices.push(a + 2, a + 3, b + 2, b + 2, a + 3, b + 3);
+
+        const cBase = i * 2;
+        capIdx.push(cBase, cBase + 1, cBase + 2, cBase + 1, cBase + 3, cBase + 2);
       }
     }
 
@@ -474,17 +573,13 @@ export class RaceScene {
     wallMesh.receiveShadow = true;
     this.trackGroup.add(wallMesh);
 
-    // Top thin warning cap
-    const capMesh = this.buildRibbonMesh(
-      samples,
-      offset - halfT * 0.85,
-      offset + halfT * 0.85,
-      height + 0.03,
-      this.createHazardCapTexture(),
-      0.65,
-      0.2
-    );
-    capMesh.material = capMat;
+    const capGeo = new THREE.BufferGeometry();
+    capGeo.setAttribute('position', new THREE.Float32BufferAttribute(capPos, 3));
+    capGeo.setAttribute('normal', new THREE.Float32BufferAttribute(capNorm, 3));
+    capGeo.setAttribute('uv', new THREE.Float32BufferAttribute(capUvs, 2));
+    capGeo.setIndex(capIdx);
+    const capMesh = new THREE.Mesh(capGeo, capMat);
+    capMesh.receiveShadow = true;
     this.trackGroup.add(capMesh);
   }
 
@@ -571,99 +666,413 @@ export class RaceScene {
     return group;
   }
 
+  private attachOptionalGlbProp(
+    container: THREE.Group,
+    prop: TrackProp,
+    fallbackBuilder: () => void
+  ): void {
+    fallbackBuilder();
+
+    const applyUrl = (url: string | undefined) => {
+      if (!url) return;
+      const targetHeight = Math.max(2, prop.scaleY || 12);
+      void modelLibrary.loadNormalizedModel(url, targetHeight, 'height').then((loaded) => {
+        if (!loaded || this.disposed || !container.parent) return;
+        while (container.children.length > 0) container.remove(container.children[0]);
+        container.add(loaded);
+      });
+    };
+
+    const directUrl = prop.modelUrl?.trim();
+    if (directUrl) {
+      applyUrl(directUrl);
+      return;
+    }
+
+    const syncManifest = modelLibrary.getManifestSync();
+    if (syncManifest) {
+      applyUrl(syncManifest.props?.[prop.kind]);
+    } else {
+      void modelLibrary.loadManifest().then((m) => applyUrl(m.props?.[prop.kind]));
+    }
+  }
+
   private buildProps(track: TrackDefinition): void {
     const rustMat = new THREE.MeshStandardMaterial({ color: 0x4b352a, roughness: 0.88, metalness: 0.25 });
     const concreteMat = new THREE.MeshStandardMaterial({ color: 0x2a2930, roughness: 0.92, metalness: 0.12 });
     const darkMetalMat = new THREE.MeshStandardMaterial({ color: 0x1d1f26, roughness: 0.65, metalness: 0.55 });
+    const yellowCraneMat = new THREE.MeshStandardMaterial({ color: 0xd99216, roughness: 0.55, metalness: 0.4 });
+    const rubberMat = new THREE.MeshStandardMaterial({ color: 0x141418, roughness: 0.92, metalness: 0.08 });
+    const accentGlowMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(track.theme.accentGlowColor) });
     const lampMat = new THREE.MeshBasicMaterial({ color: 0xffd28a });
+    const bayLightMat = new THREE.MeshBasicMaterial({ color: 0xfef3c7 });
+    const crowdColors = [0x39ff14, 0xff4d94, 0x00e5ff, 0xfacc15, 0xa855f7, 0xff6b00];
 
     for (const prop of track.props) {
+      const wrapper = new THREE.Group();
+      wrapper.position.set(prop.x, 0, prop.z);
+      wrapper.rotation.y = prop.rotationY;
+      this.trackGroup.add(wrapper);
+
       if (prop.kind === 'cooling_tower') {
-        const g = new THREE.Group();
-        g.position.set(prop.x, 0, prop.z);
-        const base = new THREE.Mesh(
-          new THREE.CylinderGeometry(prop.scaleX * 0.72, prop.scaleX, prop.scaleY, 18, 1, true),
-          rustMat
-        );
-        base.position.y = prop.scaleY * 0.5;
-        base.castShadow = true;
-        base.receiveShadow = true;
-        g.add(base);
+        this.attachOptionalGlbProp(wrapper, prop, () => {
+          const base = new THREE.Mesh(
+            new THREE.CylinderGeometry(prop.scaleX * 0.72, prop.scaleX, prop.scaleY, 18, 1, true),
+            rustMat
+          );
+          base.position.y = prop.scaleY * 0.5;
+          base.castShadow = true;
+          base.receiveShadow = true;
+          wrapper.add(base);
 
-        // Inner dark core glow
-        const inner = new THREE.Mesh(
-          new THREE.CylinderGeometry(prop.scaleX * 0.68, prop.scaleX * 0.85, prop.scaleY * 0.85, 16),
-          new THREE.MeshBasicMaterial({ color: 0x3b1208 })
-        );
-        inner.position.y = prop.scaleY * 0.42;
-        g.add(inner);
+          const inner = new THREE.Mesh(
+            new THREE.CylinderGeometry(prop.scaleX * 0.68, prop.scaleX * 0.85, prop.scaleY * 0.85, 16),
+            new THREE.MeshBasicMaterial({ color: 0x3b1208 })
+          );
+          inner.position.y = prop.scaleY * 0.42;
+          wrapper.add(inner);
 
-        // Steel ribs around tower
-        for (let r = 0; r < 6; r++) {
-          const ang = (r / 6) * Math.PI * 2;
-          const rib = new THREE.Mesh(new THREE.BoxGeometry(1.2, prop.scaleY * 0.95, 2.2), darkMetalMat);
-          rib.position.set(Math.sin(ang) * prop.scaleX * 0.88, prop.scaleY * 0.48, Math.cos(ang) * prop.scaleX * 0.88);
-          rib.rotation.y = ang;
-          g.add(rib);
-        }
-        this.trackGroup.add(g);
+          for (let r = 0; r < 6; r++) {
+            const ang = (r / 6) * Math.PI * 2;
+            const rib = new THREE.Mesh(new THREE.BoxGeometry(1.2, prop.scaleY * 0.95, 2.2), darkMetalMat);
+            rib.position.set(Math.sin(ang) * prop.scaleX * 0.88, prop.scaleY * 0.48, Math.cos(ang) * prop.scaleX * 0.88);
+            rib.rotation.y = ang;
+            wrapper.add(rib);
+          }
+        });
         this.chimneyPositions.push(new THREE.Vector3(prop.x, prop.scaleY + 1, prop.z));
       } else if (prop.kind === 'chimney') {
-        const cyl = new THREE.Mesh(
-          new THREE.CylinderGeometry(prop.scaleX * 0.55, prop.scaleX * 0.8, prop.scaleY, 12),
-          rustMat
-        );
-        cyl.position.set(prop.x, prop.scaleY * 0.5, prop.z);
-        cyl.castShadow = true;
-        cyl.receiveShadow = true;
-        this.trackGroup.add(cyl);
+        this.attachOptionalGlbProp(wrapper, prop, () => {
+          const cyl = new THREE.Mesh(
+            new THREE.CylinderGeometry(prop.scaleX * 0.55, prop.scaleX * 0.8, prop.scaleY, 12),
+            rustMat
+          );
+          cyl.position.y = prop.scaleY * 0.5;
+          cyl.castShadow = true;
+          cyl.receiveShadow = true;
+          wrapper.add(cyl);
+        });
         this.chimneyPositions.push(new THREE.Vector3(prop.x, prop.scaleY + 0.5, prop.z));
       } else if (prop.kind === 'tank') {
-        const tank = new THREE.Mesh(
-          new THREE.CylinderGeometry(prop.scaleX, prop.scaleX, prop.scaleY, 14),
-          darkMetalMat
-        );
-        tank.position.set(prop.x, prop.scaleY * 0.5, prop.z);
-        tank.castShadow = true;
-        tank.receiveShadow = true;
-        this.trackGroup.add(tank);
+        this.attachOptionalGlbProp(wrapper, prop, () => {
+          const tank = new THREE.Mesh(
+            new THREE.CylinderGeometry(prop.scaleX, prop.scaleX, prop.scaleY, 14),
+            darkMetalMat
+          );
+          tank.position.y = prop.scaleY * 0.5;
+          tank.castShadow = true;
+          tank.receiveShadow = true;
+          wrapper.add(tank);
+        });
       } else if (prop.kind === 'ruin_block') {
-        const g = new THREE.Group();
-        g.position.set(prop.x, 0, prop.z);
-        g.rotation.y = prop.rotationY;
-        const body = new THREE.Mesh(
-          new THREE.BoxGeometry(prop.scaleX, prop.scaleY, prop.scaleZ),
-          concreteMat
-        );
-        body.position.y = prop.scaleY * 0.5;
-        body.castShadow = true;
-        body.receiveShadow = true;
-        g.add(body);
+        this.attachOptionalGlbProp(wrapper, prop, () => {
+          const body = new THREE.Mesh(
+            new THREE.BoxGeometry(prop.scaleX, prop.scaleY, prop.scaleZ),
+            concreteMat
+          );
+          body.position.y = prop.scaleY * 0.5;
+          body.castShadow = true;
+          body.receiveShadow = true;
+          wrapper.add(body);
 
-        // Roof industrial vents / units
-        const vent = new THREE.Mesh(
-          new THREE.BoxGeometry(prop.scaleX * 0.32, 3.2, prop.scaleZ * 0.28),
-          darkMetalMat
-        );
-        vent.position.set(prop.scaleX * 0.15, prop.scaleY + 1.6, -prop.scaleZ * 0.12);
-        vent.castShadow = true;
-        g.add(vent);
-        this.trackGroup.add(g);
+          const vent = new THREE.Mesh(
+            new THREE.BoxGeometry(prop.scaleX * 0.32, 3.2, prop.scaleZ * 0.28),
+            darkMetalMat
+          );
+          vent.position.set(prop.scaleX * 0.15, prop.scaleY + 1.6, -prop.scaleZ * 0.12);
+          vent.castShadow = true;
+          wrapper.add(vent);
+        });
       } else if (prop.kind === 'light_pole') {
-        const g = new THREE.Group();
-        g.position.set(prop.x, 0, prop.z);
-        g.rotation.y = prop.rotationY;
+        this.attachOptionalGlbProp(wrapper, prop, () => {
+          const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.38, 12, 6), darkMetalMat);
+          pole.position.y = 6;
+          pole.castShadow = true;
+          const arm = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.3, 3.2), darkMetalMat);
+          arm.position.set(0, 11.8, 1.4);
+          const lamp = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.35, 0.7), lampMat);
+          lamp.position.set(0, 11.55, 2.8);
+          wrapper.add(pole, arm, lamp);
+        });
+      } else if (prop.kind === 'grandstand') {
+        // Tiered Alien Stadium Grandstand with roof overhang, neon trim & animated cheering spectators!
+        this.attachOptionalGlbProp(wrapper, prop, () => {
+          const width = Math.max(18, prop.scaleZ || 34);
+          const depth = Math.max(10, prop.scaleX || 14);
+          const height = Math.max(9, prop.scaleY || 12);
+          const tiers = 5;
 
-        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.38, 12, 6), darkMetalMat);
-        pole.position.y = 6;
-        pole.castShadow = true;
-        const arm = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.3, 3.2), darkMetalMat);
-        arm.position.set(0, 11.8, 1.4);
-        const lamp = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.35, 0.7), lampMat);
-        lamp.position.set(0, 11.55, 2.8);
-        g.add(pole, arm, lamp);
-        this.trackGroup.add(g);
+          // Concrete stepped risers facing +Z (toward the track!)
+          for (let t = 0; t < tiers; t++) {
+            const tierD = depth / tiers;
+            const tierH = (height * 0.68) * ((t + 1) / tiers);
+            const step = new THREE.Mesh(new THREE.BoxGeometry(width, tierH, tierD + 0.15), concreteMat);
+            step.position.set(0, tierH * 0.5, depth * 0.5 - tierD * (t + 0.5));
+            step.castShadow = true;
+            step.receiveShadow = true;
+            wrapper.add(step);
+          }
+
+          // Animated Alien Spectators row group
+          const crowdGroup = new THREE.Group();
+          const specGeo = new THREE.BoxGeometry(0.68, 1.15, 0.68);
+          for (let t = 0; t < tiers; t++) {
+            const tierD = depth / tiers;
+            const yTop = (height * 0.68) * ((t + 1) / tiers) + 0.6;
+            const zRow = depth * 0.5 - tierD * (t + 0.5);
+            const count = Math.floor(width / 1.9);
+            for (let c = 0; c < count; c++) {
+              if ((c + t * 3) % 5 === 0) continue; // organic gaps
+              const col = crowdColors[(c * 7 + t * 13) % crowdColors.length];
+              const spec = new THREE.Mesh(specGeo, new THREE.MeshBasicMaterial({ color: col }));
+              spec.position.set(-width * 0.45 + c * 1.85, yTop, zRow);
+              crowdGroup.add(spec);
+            }
+          }
+          wrapper.add(crowdGroup);
+          this.cheeringCrowds.push({
+            obj: crowdGroup,
+            baseY: 0,
+            phase: (prop.x * 0.05 + prop.z * 0.03) % (Math.PI * 2),
+          });
+
+          // Rear steel columns & cantilevered corrugated stadium roof + glowing front neon edge
+          for (const sideX of [-width * 0.45, 0, width * 0.45]) {
+            const col = new THREE.Mesh(new THREE.BoxGeometry(0.85, height + 2.5, 0.85), darkMetalMat);
+            col.position.set(sideX, (height + 2.5) * 0.5, -depth * 0.46);
+            col.castShadow = true;
+            wrapper.add(col);
+          }
+          const roof = new THREE.Mesh(new THREE.BoxGeometry(width + 1.5, 0.65, depth * 0.95), darkMetalMat);
+          roof.position.set(0, height + 2.4, 0.2);
+          roof.rotation.x = 0.08;
+          roof.castShadow = true;
+          wrapper.add(roof);
+
+          const neonStrip = new THREE.Mesh(new THREE.BoxGeometry(width + 1.2, 0.45, 0.4), accentGlowMat);
+          neonStrip.position.set(0, height + 2.1, depth * 0.46);
+          wrapper.add(neonStrip);
+        });
+      } else if (prop.kind === 'pit_garage') {
+        // Multi-Bay Industrial Pit-Lane Garage Complex
+        this.attachOptionalGlbProp(wrapper, prop, () => {
+          const len = Math.max(24, prop.scaleZ || 44);
+          const dep = Math.max(8, prop.scaleX || 12);
+          const h = Math.max(6, prop.scaleY || 7.5);
+
+          const mainBody = new THREE.Mesh(new THREE.BoxGeometry(dep, h, len), concreteMat);
+          mainBody.position.y = h * 0.5;
+          mainBody.castShadow = true;
+          mainBody.receiveShadow = true;
+          wrapper.add(mainBody);
+
+          // Glowing awning fascia along front face (-X / +X)
+          const fascia = new THREE.Mesh(new THREE.BoxGeometry(dep + 1.4, 1.1, len + 0.6), darkMetalMat);
+          fascia.position.y = h + 0.5;
+          wrapper.add(fascia);
+          const trim = new THREE.Mesh(new THREE.BoxGeometry(dep + 1.6, 0.35, len + 0.7), accentGlowMat);
+          trim.position.y = h + 0.1;
+          wrapper.add(trim);
+
+          // 5 lit garage bay doors on both sides
+          const bays = 5;
+          const bayStep = len / (bays + 0.5);
+          for (let b = 0; b < bays; b++) {
+            const zPos = -len * 0.4 + b * bayStep;
+            const doorL = new THREE.Mesh(new THREE.PlaneGeometry(bayStep * 0.65, h * 0.62), bayLightMat);
+            doorL.position.set(-dep * 0.5 - 0.05, h * 0.34, zPos);
+            doorL.rotation.y = -Math.PI / 2;
+            const doorR = new THREE.Mesh(new THREE.PlaneGeometry(bayStep * 0.65, h * 0.62), bayLightMat);
+            doorR.position.set(dep * 0.5 + 0.05, h * 0.34, zPos);
+            doorR.rotation.y = Math.PI / 2;
+            wrapper.add(doorL, doorR);
+          }
+
+          // Roof HVAC units
+          for (let u = -1; u <= 1; u++) {
+            const ac = new THREE.Mesh(new THREE.BoxGeometry(dep * 0.4, 1.8, 4.2), rustMat);
+            ac.position.set(0, h + 1.6, u * (len * 0.28));
+            ac.castShadow = true;
+            wrapper.add(ac);
+          }
+        });
+      } else if (prop.kind === 'jumbotron') {
+        // Giant 8K Stadium Broadcast Screen Tower
+        this.attachOptionalGlbProp(wrapper, prop, () => {
+          const w = Math.max(14, prop.scaleX || 18);
+          const h = Math.max(14, prop.scaleY || 18);
+          const leg = new THREE.Mesh(new THREE.BoxGeometry(1.4, h * 0.65, 1.4), darkMetalMat);
+          const legL = leg.clone();
+          legL.position.set(-w * 0.3, h * 0.32, 0);
+          const legR = leg.clone();
+          legR.position.set(w * 0.3, h * 0.32, 0);
+          wrapper.add(legL, legR);
+
+          const frame = new THREE.Mesh(new THREE.BoxGeometry(w, h * 0.48, 1.6), darkMetalMat);
+          frame.position.y = h * 0.78;
+          frame.castShadow = true;
+          wrapper.add(frame);
+
+          const tex = this.createBannerTexture('LIVE 8K FEED', track.name, track.theme.accentGlowColor);
+          const screenMat = new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide });
+          const fScreen = new THREE.Mesh(new THREE.PlaneGeometry(w - 1.2, h * 0.42), screenMat);
+          fScreen.position.set(0, h * 0.78, 0.86);
+          const bScreen = new THREE.Mesh(new THREE.PlaneGeometry(w - 1.2, h * 0.42), screenMat);
+          bScreen.position.set(0, h * 0.78, -0.86);
+          bScreen.rotation.y = Math.PI;
+          wrapper.add(fScreen, bScreen);
+
+          // Red broadcast beacons on top
+          const beaconMat = new THREE.MeshBasicMaterial({ color: 0xff2222 });
+          for (const bx of [-w * 0.45, w * 0.45]) {
+            const b = new THREE.Mesh(new THREE.SphereGeometry(0.55, 8, 8), beaconMat);
+            b.position.set(bx, h * 1.05, 0);
+            wrapper.add(b);
+          }
+        });
+      } else if (prop.kind === 'tire_stack') {
+        // Painted Racing Tire Barrier along corner outsides
+        this.attachOptionalGlbProp(wrapper, prop, () => {
+          const len = Math.max(4, prop.scaleZ || 7);
+          const count = Math.max(3, Math.round(len / 1.5));
+          const tireGeo = new THREE.CylinderGeometry(0.72, 0.72, 0.58, 10);
+          const stripeMat = new THREE.MeshStandardMaterial({
+            color: new THREE.Color(track.theme.curbPrimary),
+            roughness: 0.75,
+          });
+          for (let i = 0; i < count; i++) {
+            const zPos = -len * 0.5 + (i + 0.5) * (len / count);
+            for (let stack = 0; stack < 3; stack++) {
+              const tMesh = new THREE.Mesh(tireGeo, stack === 1 && i % 2 === 0 ? stripeMat : rubberMat);
+              tMesh.position.set(0, 0.29 + stack * 0.56, zPos);
+              tMesh.castShadow = true;
+              wrapper.add(tMesh);
+            }
+          }
+        });
+      } else if (prop.kind === 'crane') {
+        // Towering Industrial Construction Crane
+        this.attachOptionalGlbProp(wrapper, prop, () => {
+          const h = Math.max(26, prop.scaleY || 44);
+          const mast = new THREE.Mesh(new THREE.BoxGeometry(2.6, h, 2.6), yellowCraneMat);
+          mast.position.y = h * 0.5;
+          mast.castShadow = true;
+          wrapper.add(mast);
+
+          const cab = new THREE.Mesh(new THREE.BoxGeometry(3.8, 3.2, 4.2), darkMetalMat);
+          cab.position.set(0, h - 2.5, 1.5);
+          wrapper.add(cab);
+
+          const boom = new THREE.Mesh(new THREE.BoxGeometry(2.0, 2.0, 34), yellowCraneMat);
+          boom.position.set(0, h + 0.5, 9);
+          boom.castShadow = true;
+          wrapper.add(boom);
+
+          const counter = new THREE.Mesh(new THREE.BoxGeometry(3.4, 2.6, 5.5), concreteMat);
+          counter.position.set(0, h + 0.2, -9);
+          wrapper.add(counter);
+
+          const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, h * 0.45, 5), darkMetalMat);
+          cable.position.set(0, h * 0.76, 22);
+          wrapper.add(cable);
+        });
+      } else if (prop.kind === 'radar_dish') {
+        // Rotating 8K Galactic Broadcast Satellite Dish
+        this.attachOptionalGlbProp(wrapper, prop, () => {
+          const base = new THREE.Mesh(new THREE.CylinderGeometry(3.8, 4.8, 7, 8), concreteMat);
+          base.position.y = 3.5;
+          base.castShadow = true;
+          wrapper.add(base);
+
+          const turret = new THREE.Group();
+          turret.position.y = 7.4;
+          const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.2, 3.2, 8), darkMetalMat);
+          neck.position.y = 1.6;
+          turret.add(neck);
+
+          const dish = new THREE.Mesh(
+            new THREE.CylinderGeometry(5.5, 1.4, 2.2, 16, 1, true),
+            new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.4, metalness: 0.5, side: THREE.DoubleSide })
+          );
+          dish.position.set(0, 4.4, 1.0);
+          dish.rotation.x = 0.85;
+          dish.castShadow = true;
+          turret.add(dish);
+
+          const feed = new THREE.Mesh(new THREE.SphereGeometry(0.55, 8, 8), accentGlowMat);
+          feed.position.set(0, 5.8, 3.2);
+          turret.add(feed);
+
+          wrapper.add(turret);
+          this.rotatingDishes.push(turret);
+        });
+      } else if (prop.kind === 'wreck_pile') {
+        // Mad Max Crushed Scrap Car Mound
+        this.attachOptionalGlbProp(wrapper, prop, () => {
+          const mound = new THREE.Mesh(new THREE.DodecahedronGeometry(prop.scaleX * 0.48, 0), rustMat);
+          mound.scale.set(1.2, 0.55, 1.0);
+          mound.position.y = prop.scaleY * 0.35;
+          mound.castShadow = true;
+          wrapper.add(mound);
+
+          for (let k = 0; k < 3; k++) {
+            const hulk = new THREE.Mesh(new THREE.BoxGeometry(4.2, 1.4, 2.1), k === 1 ? darkMetalMat : rustMat);
+            hulk.position.set((k - 1) * 2.2, 1.4 + k * 0.9, (k % 2 === 0 ? 1 : -1) * 1.4);
+            hulk.rotation.set(0.3 * k, k * 1.1, 0.25 * (k - 1));
+            hulk.castShadow = true;
+            wrapper.add(hulk);
+          }
+        });
+      } else if (prop.kind === 'custom_glb') {
+        // Direct user-imported .glb asset (falls back to labeled crate until .glb file is placed!)
+        this.attachOptionalGlbProp(wrapper, prop, () => {
+          const h = Math.max(4, prop.scaleY || 10);
+          const crate = new THREE.Mesh(
+            new THREE.BoxGeometry(Math.max(4, prop.scaleX || 8), h, Math.max(4, prop.scaleZ || 8)),
+            new THREE.MeshStandardMaterial({ color: 0x0ea5e9, wireframe: true })
+          );
+          crate.position.y = h * 0.5;
+          wrapper.add(crate);
+        });
       }
+    }
+  }
+
+  /**
+   * Lightweight render tick for the Visual Track Editor's live 3D preview (no race state required!)
+   */
+  public renderPreviewFrame(dt: number): void {
+    if (this.disposed) return;
+    this.previewElapsed += dt;
+    this.animateTrackAtmosphere(dt, this.previewElapsed);
+    this.updateParticles(dt);
+    this.updateCameraTransform(dt);
+    this.renderer.render(this.scene, this.camera);
+  }
+
+  private animateTrackAtmosphere(dt: number, elapsed: number): void {
+    for (const dish of this.rotatingDishes) {
+      dish.rotation.y += dt * 0.55;
+    }
+    for (const c of this.cheeringCrowds) {
+      c.obj.position.y = c.baseY + Math.abs(Math.sin(elapsed * 4.5 + c.phase)) * 0.28;
+    }
+    this.smokeAccumulator += dt;
+    if (this.smokeAccumulator > 0.14 && this.chimneyPositions.length > 0) {
+      this.smokeAccumulator = 0;
+      const c = this.chimneyPositions[Math.floor(Math.random() * this.chimneyPositions.length)];
+      this.spawnParticle(
+        c.x + (Math.random() - 0.5) * 2,
+        c.y,
+        c.z + (Math.random() - 0.5) * 2,
+        3.5 + Math.random() * 2,
+        5.5 + Math.random() * 3,
+        -1.5 + Math.random() * 2,
+        0x27272f,
+        2.8,
+        2.2,
+        7.5
+      );
     }
   }
 
@@ -961,24 +1370,8 @@ export class RaceScene {
       }
     }
 
-    // 9. Ambient chimney smoke (atmosphere!)
-    this.smokeAccumulator += dt;
-    if (this.smokeAccumulator > 0.14 && this.chimneyPositions.length > 0) {
-      this.smokeAccumulator = 0;
-      const c = this.chimneyPositions[Math.floor(Math.random() * this.chimneyPositions.length)];
-      this.spawnParticle(
-        c.x + (Math.random() - 0.5) * 2,
-        c.y,
-        c.z + (Math.random() - 0.5) * 2,
-        3.5 + Math.random() * 2,
-        5.5 + Math.random() * 3,
-        -1.5 + Math.random() * 2,
-        0x27272f,
-        2.8,
-        2.2,
-        7.5
-      );
-    }
+    // 9. Ambient chimney smoke, rotating 8K radar dishes & cheering alien grandstands!
+    this.animateTrackAtmosphere(dt, state.elapsed);
 
     // 10. Update particles
     this.updateParticles(dt);
@@ -998,6 +1391,11 @@ export class RaceScene {
   private createCarVisual(racer: RacerState): CarVisual {
     const group = new THREE.Group();
     group.userData.racerId = racer.id;
+
+    // Procedural car chassis lives in a dedicated child group so a custom .glb override from
+    // public/models/manifest.json can swap it cleanly while keeping raycasting & floating HUD intact!
+    const proceduralBody = new THREE.Group();
+    group.add(proceduralBody);
 
     const primary = new THREE.Color(racer.driver.primaryColor);
     const accent = new THREE.Color(racer.driver.accentColor);
@@ -1028,12 +1426,12 @@ export class RaceScene {
     hull.position.set(0, 0.38 + bodyHeight * 0.5, 0);
     hull.castShadow = true;
     hull.receiveShadow = true;
-    group.add(hull);
+    proceduralBody.add(hull);
 
     // Racing stripe down center
     const stripe = new THREE.Mesh(new THREE.BoxGeometry(width * 0.3, 0.06, length * 0.96), accentMat);
     stripe.position.set(0, 0.38 + bodyHeight + 0.02, 0);
-    group.add(stripe);
+    proceduralBody.add(stripe);
 
     // Armored cabin
     const cabin = new THREE.Mesh(
@@ -1042,7 +1440,7 @@ export class RaceScene {
     );
     cabin.position.set(0, 0.38 + bodyHeight + 0.28, -0.25);
     cabin.castShadow = true;
-    group.add(cabin);
+    proceduralBody.add(cabin);
 
     // 4 wheels (front 2 mounted in steerable pivots so counter-steering is clearly visible!)
     const wheelGeo = new THREE.CylinderGeometry(0.48, 0.48, 0.48, 10);
@@ -1057,7 +1455,7 @@ export class RaceScene {
       tire.castShadow = true;
       const rim = new THREE.Mesh(rimGeo, metalMat);
       pivot.add(tire, rim);
-      group.add(pivot);
+      proceduralBody.add(pivot);
       return pivot;
     };
 
@@ -1073,21 +1471,21 @@ export class RaceScene {
       plow.position.set(0, 0.65, length * 0.5 + 0.25);
       plow.rotation.x = 0.25;
       plow.castShadow = true;
-      group.add(plow);
+      proceduralBody.add(plow);
 
       const sidePlateGeo = new THREE.BoxGeometry(0.22, 0.65, length * 0.62);
       const spL = new THREE.Mesh(sidePlateGeo, metalMat);
       spL.position.set(-width * 0.52, 0.85, 0);
       const spR = new THREE.Mesh(sidePlateGeo, metalMat);
       spR.position.set(width * 0.52, 0.85, 0);
-      group.add(spL, spR);
+      proceduralBody.add(spL, spR);
 
       const turret = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.45, 1.0), metalMat);
       turret.position.set(0, 0.38 + bodyHeight + 0.72, -0.25);
       const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 1.5, 6), darkMat);
       barrel.rotation.x = Math.PI / 2;
       barrel.position.set(0, 0.38 + bodyHeight + 0.74, 0.65);
-      group.add(turret, barrel);
+      proceduralBody.add(turret, barrel);
     } else if (archetype === 'interceptor') {
       // Sleek rear spoiler + nose splitter
       const wing = new THREE.Mesh(new THREE.BoxGeometry(width + 0.45, 0.12, 0.68), accentMat);
@@ -1098,11 +1496,11 @@ export class RaceScene {
       stL.position.set(-width * 0.32, 0.38 + bodyHeight + 0.32, -length * 0.44);
       const stR = new THREE.Mesh(strutGeo, darkMat);
       stR.position.set(width * 0.32, 0.38 + bodyHeight + 0.32, -length * 0.44);
-      group.add(wing, stL, stR);
+      proceduralBody.add(wing, stL, stR);
 
       const gun = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.22, 1.25), metalMat);
       gun.position.set(0, 0.38 + bodyHeight + 0.14, length * 0.24);
-      group.add(gun);
+      proceduralBody.add(gun);
     } else if (archetype === 'showcar') {
       // Glowing neon underglow + broadcast camera rig on roof
       const underglow = new THREE.Mesh(
@@ -1116,18 +1514,18 @@ export class RaceScene {
       );
       underglow.rotation.x = -Math.PI / 2;
       underglow.position.y = 0.14;
-      group.add(underglow);
+      proceduralBody.add(underglow);
 
       const camBar = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.3, 0.45), accentMat);
       camBar.position.set(0, 0.38 + bodyHeight + 0.72, -0.2);
-      group.add(camBar);
+      proceduralBody.add(camBar);
     } else {
       // Standard Mad Max muscle car blower + roof gun
       const blower = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.35, 0.85), metalMat);
       blower.position.set(0, 0.38 + bodyHeight + 0.14, length * 0.22);
       const roofGun = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.24, 1.1), darkMat);
       roofGun.position.set(0, 0.38 + bodyHeight + 0.68, 0.15);
-      group.add(blower, roofGun);
+      proceduralBody.add(blower, roofGun);
     }
 
     // Headlights (front = +Z)
@@ -1137,7 +1535,7 @@ export class RaceScene {
     hlL.position.set(-width * 0.33, 0.75, length * 0.5 + 0.04);
     const hlR = new THREE.Mesh(hlGeo, headMat);
     hlR.position.set(width * 0.33, 0.75, length * 0.5 + 0.04);
-    group.add(hlL, hlR);
+    proceduralBody.add(hlL, hlR);
 
     // Brake lights (rear = -Z)
     const brakeMat = new THREE.MeshStandardMaterial({
@@ -1150,7 +1548,27 @@ export class RaceScene {
     blL.position.set(-width * 0.32, 0.78, -length * 0.5 - 0.04);
     const blR = new THREE.Mesh(blGeo, brakeMat);
     blR.position.set(width * 0.32, 0.78, -length * 0.5 - 0.04);
-    group.add(blL, blR);
+    proceduralBody.add(blL, blR);
+
+    // Optional .glb car model override via public/models/manifest.json ("cars": { "standard": "./models/cars/..." })
+    const attachCarGlb = (url: string | undefined) => {
+      if (!url) return;
+      void modelLibrary.loadNormalizedModel(url, length, 'length').then((loaded) => {
+        if (!loaded || this.disposed || !group.parent) return;
+        // Propagate team primary tint lightly to neutral/untextured meshes if desired, or keep PBR intact
+        loaded.traverse((obj) => {
+          obj.userData.racerId = racer.id;
+        });
+        proceduralBody.visible = false;
+        group.add(loaded);
+      });
+    };
+    const syncManifest = modelLibrary.getManifestSync();
+    if (syncManifest) {
+      attachCarGlb(syncManifest.cars?.[archetype]);
+    } else {
+      void modelLibrary.loadManifest().then((m) => attachCarGlb(m.cars?.[archetype]));
+    }
 
     // Floating tactical HUD label sprite
     const labelCanvas = document.createElement('canvas');
@@ -1670,13 +2088,23 @@ export class RaceScene {
     return new THREE.CanvasTexture(c);
   }
 
-  private createHazardCapTexture(): THREE.CanvasTexture {
+  private createHazardCapTexture(accentHex = '#b93822'): THREE.CanvasTexture {
     const c = document.createElement('canvas');
     c.width = 64;
     c.height = 64;
     const ctx = c.getContext('2d')!;
-    ctx.fillStyle = '#a6341b';
+    ctx.fillStyle = '#18181b';
     ctx.fillRect(0, 0, 64, 64);
+    ctx.fillStyle = accentHex;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(36, 0);
+    ctx.lineTo(64, 28);
+    ctx.lineTo(64, 64);
+    ctx.lineTo(28, 64);
+    ctx.lineTo(0, 36);
+    ctx.closePath();
+    ctx.fill();
     return new THREE.CanvasTexture(c);
   }
 

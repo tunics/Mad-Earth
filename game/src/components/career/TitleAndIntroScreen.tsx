@@ -4,6 +4,7 @@ import {
   ChevronUp,
   Flame,
   FlaskConical,
+  Layers,
   Music,
   Play,
   RotateCcw,
@@ -32,6 +33,7 @@ interface TitleAndIntroScreenProps {
   }) => void;
   onImportCareer: (career: CareerState) => void;
   onOpenSandbox: () => void;
+  onOpenTrackEditor: () => void;
 }
 
 type ScreenStep = 'title' | 'intro' | 'team_select';
@@ -44,6 +46,7 @@ export const TitleAndIntroScreen: React.FC<TitleAndIntroScreenProps> = ({
   onStartNewCareer,
   onImportCareer,
   onOpenSandbox,
+  onOpenTrackEditor,
 }) => {
   const [step, setStep] = useState<ScreenStep>('title');
   const [showAllTeams, setShowAllTeams] = useState<boolean>(false);
@@ -187,6 +190,17 @@ export const TitleAndIntroScreen: React.FC<TitleAndIntroScreenProps> = ({
               <Flame className="w-4 h-4" /> NOVO JOGO (MODO MANAGER)
             </button>
 
+            <button
+              onClick={() => {
+                musicEngine.playMenuConfirm();
+                onOpenTrackEditor();
+              }}
+              onMouseEnter={() => musicEngine.playMenuBlip()}
+              className="w-full py-2.5 px-4 rounded-xl bg-cyan-950/80 hover:bg-cyan-900/90 border border-cyan-500/60 text-cyan-200 font-bold uppercase tracking-wider text-xs flex items-center justify-center gap-2 shadow-[0_0_18px_rgba(6,182,212,0.22)] cursor-pointer transition-colors"
+            >
+              <Layers className="w-4 h-4 text-cyan-400" /> 🛠️ EDITOR DE PISTAS 3D (STUDIO)
+            </button>
+
             <div className="grid grid-cols-2 gap-2.5">
               <button
                 onClick={() => {
@@ -213,7 +227,7 @@ export const TitleAndIntroScreen: React.FC<TitleAndIntroScreenProps> = ({
         </div>
 
         <footer className="relative z-10 px-5 py-2.5 border-t border-zinc-900 text-center text-[11px] font-mono text-zinc-500">
-          IT&apos;S ONLY HUMANS AFTER ALL • FASE 3A MANAGER • SAVE LOCAL AUTOMÁTICO
+          IT&apos;S ONLY HUMANS AFTER ALL • FASE 4 VISUAL &amp; EDITOR 3D • SAVE LOCAL AUTOMÁTICO
         </footer>
       </div>
     );
