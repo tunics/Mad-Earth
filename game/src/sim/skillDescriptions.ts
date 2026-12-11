@@ -111,8 +111,8 @@ export const SKILL_TOOLTIPS: Record<AnySkillKey, SkillTooltipInfo> = {
     accentClass: 'text-yellow-300',
     summary: 'Atributo de nascimento — NÃO sobe com XP! Só muda via Consumíveis (1 corrida) ou Perks.',
     effects: [
-      'Chance de tiro de raspão (-28% de dano) e Salvamento Milagroso com 9–25 HP + 2s de escudo de ricochete!',
-      'Ejeção Milagrosa: mesmo se o carro explodir, o piloto pode sair vivo dos destroços (enorme bônus no traço Sortudo!).',
+      'Chance de tiro de raspão (-22% de dano) e Salvamento Milagroso com 6–16 HP + 1,2s de escudo de ricochete!',
+      'Ejeção Milagrosa rara: se o carro explodir, Sorte ≥ 40 dá chance mínima (e traço Sortudo ~25–30%) de sair vivo!',
       'Use Trevo de 4 Folhas ou Visita da Família no Alojamento para dar micro-boost na próxima etapa.',
     ],
     trainable: false,

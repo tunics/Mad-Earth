@@ -738,9 +738,9 @@ function stepGunBurst(state: RaceState, racer: RacerState, rng: SeededRng, dt: n
   const muzzleX = racer.x + fwdX * 2.5 + rightX * (racer.gunBarrelSide * 0.58);
   const muzzleZ = racer.z + fwdZ * 2.5 + rightZ * (racer.gunBarrelSide * 0.58);
 
-  // Calibrated per-round minigun chip damage (0.18-0.33 raw) for intense tracers + ~2.5-3.5 deaths/race
+  // Calibrated per-round minigun chip damage (0.20-0.36 raw) for intense tracers & ~10 deaths/season (~50-55% mortality)
   const shockMul = racer.neuralShockTimer > 0 ? 1.22 : 1.0;
-  const rawDamage = rng.range(0.18, 0.33) * (0.82 + atkEff / 220) * shockMul;
+  const rawDamage = rng.range(0.20, 0.36) * (0.82 + atkEff / 220) * shockMul;
 
   state.projectiles.push({
     id: state.nextEntityId++,
@@ -789,9 +789,9 @@ function tryFireMissile(
   racer.missileCooldown = 4.2;
 
   const atkEff = getEffectiveSkill(racer.driver, 'ataque');
-  // Calibrated missile damage: 32-40 raw (ignores 50% base defense -> top finisher weapon!)
+  // Calibrated missile damage: 35-44 raw (ignores 50% base defense -> lethal finisher weapon!)
   const shockMul = racer.neuralShockTimer > 0 ? 1.22 : 1.0;
-  const rawDamage = rng.range(32, 40) * (0.88 + atkEff / 340) * shockMul;
+  const rawDamage = rng.range(35, 44) * (0.88 + atkEff / 340) * shockMul;
   const angle = Math.atan2(target.x - racer.x, target.z - racer.z);
   const speed = 104;
 
@@ -897,8 +897,8 @@ function updateMines(
 
         const owner = state.racers.find((r) => r.id === mine.ownerId) ?? null;
         const selfMine = owner && owner.id === racer.id;
-        // Calibrated mine damage: 18-26 raw (~11-20 real HP + AoE shrapnel + spin)
-        const rawDamage = rng.int(18, 26);
+        // Calibrated mine damage: 20-29 raw (~13-22 real HP + AoE shrapnel + spin)
+        const rawDamage = rng.int(20, 29);
         applyDamage(
           state,
           physics,
@@ -1122,10 +1122,10 @@ function applyDamage(
     realDamage = Math.max(1, Math.round(rawDamage - defense));
   }
 
-  // Passive Luck Grazing Blow: high Sorte causes lucky ricochets / glancing hits (-28% damage!)
-  const grazeChance = clamp(sorEff * 0.28, 0, 22);
+  // Passive Luck Grazing Blow: high Sorte causes occasional lucky ricochets (-22% damage)
+  const grazeChance = clamp(sorEff * 0.2, 0, 16);
   if (rng.range(0, 100) < grazeChance) {
-    realDamage = isBullet ? Math.max(0.04, realDamage * 0.72) : Math.max(1, Math.round(realDamage * 0.72));
+    realDamage = isBullet ? Math.max(0.05, realDamage * 0.78) : Math.max(1, Math.round(realDamage * 0.78));
   }
 
   target.hp -= realDamage;
@@ -1144,11 +1144,11 @@ function applyDamage(
 
   if (target.hp <= 0) {
     const isSortudo = target.driver.trait === 'Sortudo';
-    const saveChance = clamp(4 + sorEff * 0.44 + (isSortudo ? 10 : 0), 4, 58);
+    const saveChance = clamp(3 + sorEff * 0.34 + (isSortudo ? 7 : 0), 3, 42);
     if (rng.range(0, 100) <= saveChance) {
-      const savedHp = Math.min(target.maxHp, Math.round(9 + sorEff * 0.14 + (isSortudo ? 4 : 0)));
+      const savedHp = Math.min(target.maxHp, Math.round(6 + sorEff * 0.1 + (isSortudo ? 3 : 0)));
       target.hp = savedHp;
-      target.luckyGraceTimer = 2.0; // 2.0s ricochet shield!
+      target.luckyGraceTimer = 1.2; // 1.2s ricochet shield (survives current burst, still on a razor's edge!)
       target.luckySaves += 1;
       target.nearDeath = true;
       target.audience += Math.round(160 * target.car.styleMultiplier);
@@ -1174,9 +1174,13 @@ function applyDamage(
     target.vx = 0;
     target.vz = 0;
 
-    // Roll Miraculous Explosion Ejection! Car is wrecked, race ends, BUT pilot walks out alive!
-    const ejectionChance = clamp(sorEff * 0.22 + (isSortudo ? 42 : 0), 0, 74);
-    const ejectedAlive = rng.range(0, 100) <= ejectionChance;
+    // Rare Miraculous Explosion Ejection! ~25-29% for Sortudo, 0-6% only for high-luck (>=40) non-Sortudo!
+    const ejectionChance = isSortudo
+      ? clamp(20 + sorEff * 0.12, 20, 30)
+      : sorEff >= 40
+        ? clamp((sorEff - 35) * 0.14, 0, 7)
+        : 0;
+    const ejectedAlive = ejectionChance > 0 && rng.range(0, 100) <= ejectionChance;
 
     spawnBurst(state, 'explosion', target.x, 1.6, target.z, 12.0, '#ff2a00', 1.1);
     physics.applyExplosionImpulse(target.x, target.z, 16, 12);
