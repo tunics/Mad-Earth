@@ -1,7 +1,13 @@
 import React, { useState } from 'react';
 import { Award, Crown, HelpCircle, Lock, Skull, Sparkles, Trophy, X } from 'lucide-react';
 import { TRAITS } from '../../sim/data';
-import { calculateHumanPrice, getMalnutritionMeta, getMechanicTier } from '../../sim/careerEngine';
+import {
+  calculateHumanPrice,
+  getHumanFameFloor,
+  getMalnutritionMeta,
+  getMechanicTier,
+  getTitleMechanicalSummary,
+} from '../../sim/careerEngine';
 import { SKILL_TOOLTIPS, type AnySkillKey } from '../../sim/skillDescriptions';
 import type { CareerState, WorldHumanRecord } from '../../sim/careerTypes';
 import { HumanPortrait } from '../HumanPortrait';
@@ -154,6 +160,22 @@ export const HumanDossierModal: React.FC<HumanDossierModalProps> = ({ human, car
                   </span>
                 )}
               </div>
+
+              {(() => {
+                const titleSummary = getTitleMechanicalSummary(human);
+                const floor = getHumanFameFloor(human);
+                if (!titleSummary && floor === 0) return null;
+                return (
+                  <div className="mt-1.5 px-2.5 py-1.5 rounded-lg bg-yellow-950/35 border border-yellow-500/40 text-[10px] text-yellow-200 space-y-0.5">
+                    <div className="font-bold">{titleSummary}</div>
+                    {human.earnedTitleHistory && human.earnedTitleHistory.length > 0 && (
+                      <div className="text-zinc-400">
+                        Apelidos anteriores: {human.earnedTitleHistory.map((t) => `"${t}"`).join(', ')}
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
             </div>
           </div>
 

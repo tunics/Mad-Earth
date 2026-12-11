@@ -464,25 +464,38 @@ export const LAST_NAMES = [
 ];
 
 export const EARNED_TITLES_CATALOG = {
+  legend: [
+    'Imortal de Mad Earth', 'Deus do Asfalto', 'O Eterno', 'Mito Galáctico', 'Inalcançável',
+    'A Lenda Viva', 'Titã do Death Prix', 'Soberano Absoluto', 'O Escolhido', 'Fênix Suprema',
+  ],
   champion: [
     'O Supremo', 'Coroa de Ferro', 'Imbatível', 'Soberano', 'Lenda do Asfalto',
     'Rei da Terra', 'Campeão de Sangue', 'Trono de Sucata', 'Invicto', 'O Único',
+    'Imperador do Grid', 'Coroado em Chamas', 'Majestade do Óleo', 'Mestre da Bandeira',
   ],
   survivor: [
     'Osso Duro', 'Imortal', 'Pé-de-Coelho', 'Carcaça Viva', 'Último Suspiro',
     'Inquebrável', 'Cicatriz', 'Barata Atômica', 'Milagre', 'Escapou do Inferno',
+    'Sobrevivente Nato', 'Abaixo do Radar', 'Teimoso', 'Casca Grossa',
   ],
   killer: [
     'Abutre', 'Açougueiro', 'Ceifador', 'Mão Pesada', 'Cova Rasa',
-    'Chacal', 'Navalha', 'Escorpião', 'Sangue Frio', 'Cão Louco', 'Matador de Estrelas',
+    'Chacal', 'Navalha', 'Escorpião', 'Sangue Frio', 'Cão Louco',
+    'Matador de Estrelas', 'Carrasco', 'Pólvora Viva', 'Bala Perdida', 'Exterminador',
   ],
   showman: [
     'Faísca', 'Neon', 'Rei da Fumaça', 'Fogo Frio', 'Trovão',
     'Estrela Cadente', 'Holofote', 'Puro Caos', 'Showtime', 'Vórtice',
+    'Audiência 8K', 'Ícone Pop', 'Chama Dourada', 'Câmera Lenta',
   ],
   chaos: [
     'Capota', 'Zicado', 'Ferro Velho', 'Sucata', 'Pneu Careca',
     'Bate-Estaca', 'Desastre', 'Lata Amassada', 'Freio Quebrado', 'Olho Torto',
+    'Imã de Mina', 'Fumaça Preta', 'Fita Isolante',
+  ],
+  mechanic: [
+    'Mão de Ferro', 'Solda Fria', 'Dr. Sucata', 'Gambiarra Suprema', 'Chave de Ouro',
+    'Sopro de Nitro', 'Engenheiro do Caos', 'Alquimista do Óleo', 'Forja Viva', 'Mestre das Peças',
   ],
 } as const;
 

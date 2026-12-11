@@ -1374,7 +1374,9 @@ function finalizeRace(state: RaceState): void {
 
     let nextTemporaryTrait: TemporaryTraitId | null = null;
     if (survived) {
-      if (r.famousKills > 0 || finalAudience >= 900) nextTemporaryTrait = 'Showman';
+      // Showman is now genuinely earned (famous kill OR huge 2100M+ audience with high-drift style!), not handed out every race!
+      if (pos === 1 && r.kills >= 1) nextTemporaryTrait = 'Destemido';
+      else if (r.famousKills > 0 || (finalAudience >= 2100 && r.driftTime >= 3.0)) nextTemporaryTrait = 'Showman';
       else if (r.hp <= 15 || r.luckySaves > 0) nextTemporaryTrait = 'Medroso';
       else if (pos === 1) nextTemporaryTrait = 'Destemido';
     }

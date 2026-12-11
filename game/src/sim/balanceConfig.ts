@@ -289,11 +289,67 @@ export const BALANCE_CONFIG = {
     ammoRestockBasePerCar: 160,
     sponsorPayoutScale: 1.0,
     seasonChampionPrizeCash: 2800,
-    teamChampionPrizeCash: 3200,
-    teamFameGainFromAudienceDivisor: 1450,
+    teamChampionPrizeCash: 6500, // 1st place in Constructor Standings below
+    // End-of-season Constructor Standings Prize Pool (1st -> 10th; bottom 2 get ₵0!)
+    constructorStandingsPrizes: [6500, 4800, 3500, 2400, 1600, 1000, 500, 200, 0, 0] as readonly number[],
+    teamFameGainFromAudienceDivisor: 1250,
     teamFameGainPerWin: 3,
+    teamFameGainPerPodium: 2,
     teamFameGainPerKill: 1,
-    teamFameDecayOffseason: 2,
+    teamFameDecayOffseason: 5,
+    teamFameBottom3ExtraDecay: 3,
+    // Dynamic Fame Rules (Pilot <-> Team link, transfer impact, bad-race erosion & Marketing shield!)
+    fame: {
+      driverAudienceDivisor: 420,
+      driverWinGain: 4,
+      driverKillGain: 2,
+      driverFamousKillBonus: 2,
+      teamBuyPilotFameRatio: 0.1, // Buying a famous driver gives +10% of their Fame to team (1x/season)
+      teamSellPilotFameRatio: 0.15, // Selling/releasing a famous driver costs -15% of their Fame!
+      teamOutsideTop5Loss: 1, // 6th-8th -> -1 Fame/race (shielded by Marketing Nv 1+!)
+      teamOutsideTop8Loss: 2, // 9th+ -> -2 Fame/race (shielded by Marketing Nv 2+!)
+      teamCarExplodedLoss: 1, // Each exploded car costs -1 Team Fame
+      marketingShieldPerLevel: [0, 1, 2, 3] as readonly number[],
+      driverMildDryDecay: 4, // 1-2 seasons without win
+      driverHeavyDryDecay: 10, // 3+ seasons without win
+      driverBenchDecay: 8, // Year off-track (mechanic/reserve/free agent)
+    },
+    // Rare Titles 2.0 Thresholds & Permanent Legend Fame Floors
+    titles: {
+      legendChampionships: 10, // 10x Champion -> Legendary Title + Fame locked at 100 forever!
+      killerCareerKills: 10,
+      killerFamousKills: 6,
+      killerSingleRaceTriple: 3,
+      survivorSeasonsMin: 3,
+      survivorRacesMin: 24, // 3 full seasons without ever finishing Top 5 in championship!
+      survivorNearDeathsMin: 20,
+      showmanCountMin: 20,
+      showmanAudienceMin: 50000, // 50B accumulated audience
+      chaosLuckySavesMin: 8,
+      chaosNearDeathsMin: 12,
+      mechanicSkillMin: 85,
+      mechanicRebuildsMin: 6,
+      fameFloorByCategory: {
+        legend: 100,
+        champion1: 50,
+        champion2: 65,
+        champion3Plus: 80,
+        killer: 40,
+        showman: 40,
+        survivor: 35,
+        chaos: 30,
+        mechanic: 25,
+      },
+      priceBonusByCategory: {
+        legend: 3500,
+        champion: 1400,
+        killer: 1000,
+        showman: 950,
+        survivor: 850,
+        chaos: 750,
+        mechanic: 800,
+      },
+    },
     // Alien Mafia Loan Shark thresholds!
     bankruptcyDebtLimit: -10000, // Closing/starting offseason at <= -₵10.000 -> Mafia comes to collect!
     mafiaWarnThreshold: -2500,
@@ -482,10 +538,23 @@ export const BALANCE_CONFIG = {
 
   // AI Economic Behavior for the 9 Rival Alien Owners
   ai: {
-    bidMaxCashFraction: 0.62,
+    bidMaxCashFraction: 0.65,
     upgradeCashReserve: 2400,
-    repairTriggerRatio: 0.84,
-    buySecondSlotThreshold: 10600,
+    repairTriggerRatio: 0.85,
+    buySecondSlotThreshold: 10200,
     bankruptcyNewOwnerCash: 2600,
+    // Tier-scaled starting capital injected when a new Backup Alien owner takes over a bankrupt franchise!
+    bankruptcyInjectionByLevel: {
+      1: 8500,
+      2: 7500,
+      3: 6200,
+      4: 5200,
+      5: 4500,
+      6: 4000,
+      7: 3500,
+      8: 3200,
+      9: 2800,
+      10: 2500,
+    } as Record<number, number>,
   },
 } as const;

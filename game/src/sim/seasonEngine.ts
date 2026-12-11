@@ -28,6 +28,8 @@ export interface PendingTitleChoice {
   categoryLabel: string;
   reason: string;
   options: string[];
+  isPromotion?: boolean;
+  existingTitle?: string | null;
 }
 
 export interface SeasonDriverRecord {
@@ -134,11 +136,13 @@ export interface SeasonState {
 }
 
 const TITLE_CATEGORY_LABELS: Record<TitleCategory, string> = {
+  legend: 'Lenda Absoluta (10× Campeão)',
   champion: 'Glória / Campeão',
   survivor: 'Sobrevivente',
   killer: 'Carnificina',
   showman: 'Espetáculo / Mídia',
   chaos: 'Caos da Pista',
+  mechanic: 'Mestre da Oficina',
 };
 
 export function createSeason(config: SeasonConfig): SeasonState {

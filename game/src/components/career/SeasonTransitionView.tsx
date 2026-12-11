@@ -19,19 +19,25 @@ import {
 import type { CareerState } from '../../sim/careerTypes';
 import { musicEngine } from '../../audio/musicEngine';
 import { AlienPortrait } from '../AlienPortrait';
+import { TitlePickerCard } from './TitlePickerCard';
 
 interface SeasonTransitionViewProps {
   career: CareerState;
+  onPickTitle: (humanId: string, title: string) => void;
   onOpenSeasonSummary: () => void;
   onContinueToOffseason: () => void;
 }
 
 export const SeasonTransitionView: React.FC<SeasonTransitionViewProps> = ({
   career,
+  onPickTitle,
   onOpenSeasonSummary,
   onContinueToOffseason,
 }) => {
   const player = getPlayerTeam(career);
+  const playerPendingTitles = career.pendingTitleChoices.filter(
+    (p) => career.worldHumans[p.driverId]?.currentTeamId === player.teamId
+  );
   const log = career.lastOffseasonLog;
   const endedSeason = log?.seasonEnded ?? Math.max(1, career.seasonNumber - 1);
   const nextSeason = career.seasonNumber;
@@ -71,10 +77,31 @@ export const SeasonTransitionView: React.FC<SeasonTransitionViewProps> = ({
               <span className="px-3 py-1 rounded-lg bg-zinc-950/80 border border-orange-500/40 text-orange-200">
                 🏁 Equipe Campeã: <strong>{log.teamChampionName ?? '-'}</strong>
               </span>
+              {typeof log.playerConstructorRank === 'number' && (
+                <span
+                  className={`px-3 py-1 rounded-lg border font-bold ${
+                    (log.playerConstructorPrize ?? 0) > 0
+                      ? 'bg-emerald-950/60 border-emerald-500/60 text-emerald-300'
+                      : 'bg-red-950/50 border-red-500/50 text-red-300'
+                  }`}
+                >
+                  💰 Construtores ({log.playerConstructorRank}º lugar):{' '}
+                  <strong>+₵{(log.playerConstructorPrize ?? 0).toLocaleString('pt-BR')}</strong>
+                </span>
+              )}
             </div>
           )}
         </div>
       </div>
+
+      {/* End-of-Season Champion / 10x Legend / 3-Season Underdog Survivor Title Chooser! */}
+      {playerPendingTitles.length > 0 && (
+        <TitlePickerCard
+          pending={playerPendingTitles[0]}
+          usedTitles={career.usedTitles}
+          onPickTitle={onPickTitle}
+        />
+      )}
 
       {/* Year-Turn Chronicle Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
@@ -89,7 +116,7 @@ export const SeasonTransitionView: React.FC<SeasonTransitionViewProps> = ({
               🔧 Carcaças intactas tiveram a integridade estrutural restaurada para <strong>100%</strong>.
             </div>
             <div>
-              📉 Decaimento anual de mídia: <strong>-{BALANCE_CONFIG.economy.teamFameDecayOffseason} Fama</strong> em todas as franquias.
+              📉 Fama das equipes reajustada pelo elenco famoso + <strong>Publicidade &amp; Marketing</strong> (base -{BALANCE_CONFIG.economy.teamFameDecayOffseason} Fama/ano).
             </div>
           </div>
 

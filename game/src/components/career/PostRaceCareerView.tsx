@@ -3,7 +3,6 @@ import {
   ArrowRight,
   CheckCircle2,
   Coins,
-  Crown,
   Lock,
   Plus,
   Skull,
@@ -17,6 +16,7 @@ import { musicEngine } from '../../audio/musicEngine';
 import { AlienPortrait } from '../AlienPortrait';
 import { HumanPortrait } from '../HumanPortrait';
 import { SkillTooltipWrap } from './SkillBadgeTooltip';
+import { TitlePickerCard } from './TitlePickerCard';
 
 interface PostRaceCareerViewProps {
   career: CareerState;
@@ -95,30 +95,13 @@ export const PostRaceCareerView: React.FC<PostRaceCareerViewProps> = ({
         </button>
       </div>
 
-      {/* Earned Unique Title Chooser for Player */}
+      {/* Earned Unique Title 2.0 Chooser for Player (with Custom Nickname + Promotion Keep-Existing!) */}
       {playerPendingTitles.length > 0 && (
-        <div className="p-4 rounded-xl bg-gradient-to-r from-yellow-950/75 via-amber-950/60 to-zinc-950 border-2 border-yellow-400/70 space-y-2.5">
-          <div className="flex items-center gap-2 text-xs text-yellow-300 font-black uppercase">
-            <Crown className="w-4 h-4" /> TÍTULO ÚNICO MERECIDO — {playerPendingTitles[0].driverName}
-          </div>
-          <div className="text-xs text-zinc-200">
-            {playerPendingTitles[0].reason} [{playerPendingTitles[0].categoryLabel}] — Escolha um epíteto único que nunca mais se repetirá no universo:
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {playerPendingTitles[0].options.map((title) => (
-              <button
-                key={title}
-                onClick={() => {
-                  musicEngine.playMenuConfirm();
-                  onPickTitle(playerPendingTitles[0].driverId, title);
-                }}
-                className="px-3 py-1.5 rounded-lg bg-yellow-400/20 hover:bg-yellow-400 hover:text-black border border-yellow-400 text-yellow-200 font-black text-xs cursor-pointer transition-colors"
-              >
-                &quot;{title}&quot;
-              </button>
-            ))}
-          </div>
-        </div>
+        <TitlePickerCard
+          pending={playerPendingTitles[0]}
+          usedTitles={career.usedTitles}
+          onPickTitle={onPickTitle}
+        />
       )}
 
       {/* Rival Alien Taunts (Mocking / Furious!) */}
@@ -372,6 +355,24 @@ export const PostRaceCareerView: React.FC<PostRaceCareerViewProps> = ({
           </div>
 
           <div className="pt-2 border-t border-zinc-800 space-y-1">
+            {typeof report.teamFameDelta === 'number' && (
+              <div className="flex items-center justify-between text-xs pb-1">
+                <span className="text-zinc-400">
+                  📡 Fama da Equipe ({report.teamFameNote ?? 'Estável'})
+                </span>
+                <span
+                  className={
+                    report.teamFameDelta > 0
+                      ? 'text-cyan-300 font-black'
+                      : report.teamFameDelta < 0
+                        ? 'text-red-400 font-black'
+                        : 'text-zinc-400 font-bold'
+                  }
+                >
+                  {report.teamFameDelta > 0 ? `+${report.teamFameDelta}` : report.teamFameDelta} → {player.fame}
+                </span>
+              </div>
+            )}
             <div className="flex justify-between text-sm font-black">
               <span className="text-zinc-300">RESULTADO DA ETAPA</span>
               <span className={report.netDelta >= 0 ? 'text-emerald-400' : 'text-red-400'}>

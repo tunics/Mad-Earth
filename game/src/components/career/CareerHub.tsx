@@ -34,6 +34,7 @@ import {
 import { CAR_ARCHETYPES } from '../../sim/data';
 import { SPONSOR_BRANDS, getSponsorBrandById, getSponsorClauseById } from '../../sim/sponsors';
 import { NPC_ALIENS } from '../../sim/aliensData';
+import { getEffectiveTeamDoctrine } from '../../sim/aiDoctrines';
 import {
   computeBetOddsForGrid,
   getCarRepairCost,
@@ -380,6 +381,7 @@ export const CareerHub: React.FC<CareerHubProps> = (props) => {
         {career.phase === 'season_transition' && (
           <SeasonTransitionView
             career={career}
+            onPickTitle={props.onPickTitle}
             onOpenSeasonSummary={() => setDismissedSummarySeason(null)}
             onContinueToOffseason={props.onAdvanceSeasonTransition}
           />
@@ -1881,6 +1883,53 @@ export const CareerHub: React.FC<CareerHubProps> = (props) => {
                         </div>
                       </div>
                     </div>
+
+                    {/* Spy AI Management Doctrine Card */}
+                    {!target.isPlayer && (() => {
+                      const doc = getEffectiveTeamDoctrine(career, target);
+                      const churnLabel =
+                        doc.pilotChurnMinDeltaPP <= 5
+                          ? 'Extrema (troca fácil)'
+                          : doc.pilotChurnMinDeltaPP <= 7
+                            ? 'Alta'
+                            : doc.pilotChurnMinDeltaPP <= 10
+                              ? 'Moderada'
+                              : 'Leal / Conservadora';
+                      return (
+                        <div className="p-3 rounded-lg bg-zinc-950/90 border border-zinc-800 space-y-1.5">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="text-[10px] font-black uppercase text-zinc-400">
+                              🧠 DOUTRINA ADMINISTRATIVA:
+                            </span>
+                            <span
+                              className="px-2 py-0.5 rounded font-black text-[10px]"
+                              style={{
+                                backgroundColor: `${doc.badgeColor}22`,
+                                border: `1px solid ${doc.badgeColor}88`,
+                                color: doc.badgeColor,
+                              }}
+                            >
+                              {doc.label}
+                            </span>
+                          </div>
+                          <div className="text-[11px] text-zinc-300 italic">{doc.tagline}</div>
+                          <div className="flex flex-wrap gap-3 text-[10px] text-zinc-400 pt-0.5">
+                            <span>
+                              Caixa Alvo: <strong className="text-emerald-300">₵{doc.cashFloor.toLocaleString('pt-BR')}</strong>
+                            </span>
+                            <span>
+                              Troca Pilotos: <strong className="text-orange-300">{churnLabel} (+{doc.pilotChurnMinDeltaPP} PP)</strong>
+                            </span>
+                            <span>
+                              Leilão: <strong className="text-yellow-300">{Math.round(doc.auctionAggression * 100)}%</strong>
+                            </span>
+                            <span>
+                              Alojamento Alvo: <strong className="text-cyan-300">Nv {doc.maxHousingTarget}</strong>
+                            </span>
+                          </div>
+                        </div>
+                      );
+                    })()}
 
                     {/* Spy HQ Structures & Chief Mechanic */}
                     {(() => {

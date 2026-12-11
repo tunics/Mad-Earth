@@ -160,6 +160,9 @@ function migrateCareerSave(parsed: CareerState): CareerState {
     if (!t.facilities) {
       t.facilities = { training: 0, marketing: 0, aesthetics: 0, giftshop: 0 };
     }
+    if (typeof t.receivedStarterMechanic !== 'boolean') {
+      t.receivedStarterMechanic = t.allTimeRaces > 0 || t.cars.length > 0;
+    }
   }
   for (const h of Object.values(parsed.worldHumans)) {
     if (typeof h.roleLockedUntilNextRace !== 'boolean') {
@@ -173,6 +176,35 @@ function migrateCareerSave(parsed: CareerState): CareerState {
     }
     if (h.malnutritionStage === undefined) {
       h.malnutritionStage = 0;
+    }
+    if (h.earnedTitleCategory === undefined) {
+      h.earnedTitleCategory = h.profile.earnedTitle
+        ? h.championshipSeasons.length >= 10
+          ? 'legend'
+          : h.championshipSeasons.length > 0
+            ? 'champion'
+            : h.kills >= 4
+              ? 'killer'
+              : 'survivor'
+        : null;
+    }
+    if (!Array.isArray(h.earnedTitleHistory)) {
+      h.earnedTitleHistory = [];
+    }
+    if (typeof h.seasonsWithoutWin !== 'number') {
+      h.seasonsWithoutWin = 0;
+    }
+    if (typeof h.everFinishedSeasonTop5 !== 'boolean') {
+      h.everFinishedSeasonTop5 = h.championshipSeasons.length > 0 || h.wins > 0;
+    }
+    if (typeof h.totalShowmanCount !== 'number') {
+      h.totalShowmanCount = h.seasonShowmanCount ?? 0;
+    }
+    if (typeof h.rebuildsCompleted !== 'number') {
+      h.rebuildsCompleted = 0;
+    }
+    if (typeof h.fameHypeSeason !== 'number') {
+      h.fameHypeSeason = 0;
     }
   }
   return parsed;

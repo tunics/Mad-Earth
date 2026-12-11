@@ -5,7 +5,7 @@ import type {
   TrainableSkillKey,
 } from './types';
 import type { ConsumableSpec, FacilityKey, RationLevelId, UpgradeKey } from './balanceConfig';
-import type { PendingTitleChoice, SeasonAwards, SeasonRaceRecord, SeasonEndReason } from './seasonEngine';
+import type { PendingTitleChoice, SeasonAwards, SeasonRaceRecord, SeasonEndReason, TitleCategory } from './seasonEngine';
 
 export type HumanRole = 'driver' | 'mechanic' | 'reserve' | 'driver_mechanic' | null;
 export type HumanStatus = 'active' | 'free_agent' | 'dead';
@@ -62,6 +62,13 @@ export interface WorldHumanRecord {
   driftTime: number;
   totalAudience: number;
   championshipSeasons: number[];
+  earnedTitleCategory?: TitleCategory | null;
+  earnedTitleHistory?: string[];
+  seasonsWithoutWin?: number;
+  everFinishedSeasonTop5?: boolean;
+  totalShowmanCount?: number;
+  rebuildsCompleted?: number;
+  fameHypeSeason?: number;
   teamsRacedFor: string[]; // Team codes/names history
   carsDriven: string[]; // Archetype labels driven
   exPlayerDriver: boolean;
@@ -149,6 +156,7 @@ export interface CareerTeamState {
   rationLevel: RationLevelId;
   sponsor: ActiveSponsorContract | null;
   cars: GarageCar[];
+  receivedStarterMechanic?: boolean; // Parity: free starter mechanic ONLY comes with a team's 1st car EVER!
 
   // Season standings counters
   seasonPoints: number;
@@ -258,6 +266,8 @@ export interface PostRaceFinanceReport {
   fallenPlayerHumanIds: string[];
   taunts: PostRaceRivalTaunt[];
   legendaryLowHpTriggers: string[];
+  teamFameDelta?: number;
+  teamFameNote?: string;
 }
 
 export interface SeasonSummaryHighlight {
@@ -339,6 +349,8 @@ export interface OffseasonEventLog {
   rareHumanPP: number | null;
   championName: string | null;
   teamChampionName: string | null;
+  playerConstructorRank?: number;
+  playerConstructorPrize?: number;
 }
 
 export type GameOverReason = 'no_assets' | 'mafia_debt';
