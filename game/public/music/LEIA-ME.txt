@@ -1,0 +1,10 @@
+TRILHA SONORA PERSONALIZADA — MAD EARTH // Human Death Prix
+
+Para substituir as faixas procedurais pelas suas músicas geradas em IA (Suno, Udio, etc.),
+basta salvar os arquivos de áudio nesta pasta com estes nomes exatos (.mp3 ou .ogg):
+
+  1. heavy-metal-80s.mp3   (Heavy Metal anos 80 — riffão clássico)
+  2. blues-rasgado.mp3     (Blues rasgadão de estrada)
+  3. stoner-doom.mp3       (Stoner Rock / Doom Metal pesado)
+
+O jogo detecta os arquivos automaticamente ao iniciar a música — sem precisar alterar nenhum código!

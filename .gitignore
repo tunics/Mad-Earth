@@ -4,6 +4,14 @@ game/dist/
 dist/
 *.tsbuildinfo
 
+# Secrets & local env files (never commit API keys!)
+.env
+.env.*
+!.env.example
+game/.env
+game/.env.*
+!game/.env.example
+
 # Obsidian vault local workspace/cache
 .obsidian/
 

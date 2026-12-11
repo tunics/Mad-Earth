@@ -189,6 +189,7 @@ export type DrivingStatus =
   | 'RÉ'
   | 'CAÇANDO'
   | 'FINALIZOU'
+  | 'EJETADO!'
   | 'ELIMINADO';
 
 export interface RacerState {
@@ -202,6 +203,9 @@ export interface RacerState {
   deathTime: number | null;
   deathLap: number | null;
   deathCause: string | null;
+  ejectedAlive: boolean;
+  ejectionMessage: string | null;
+  luckyGraceTimer: number;
 
   // Position & free-body vehicle motion
   lap: number; // 1..totalLaps
@@ -259,6 +263,10 @@ export interface RacerState {
   lastAttackerId: string | null;
   lockTargetId: string | null;
   lockProgress: number; // 0..1
+  // Phase 3C — Camarote 2.0 Stimuli (limited point-in-time shocks, zero direct steering!)
+  stimCharges: number;
+  adrenalineTimer: number;
+  neuralShockTimer: number;
 
   // Telemetry & stats
   kills: number;
@@ -372,6 +380,7 @@ export type RaceEventKind =
   | 'drop'
   | 'oil'
   | 'wreck_hit'
+  | 'camarote'
   | 'race';
 
 export interface RaceEvent {
@@ -386,16 +395,34 @@ export interface RaceEvent {
   focusRacerId?: string;
 }
 
+export interface RacerCarOverride {
+  startingHp?: number;
+  maxHpBonus?: number;
+  defenseBonus?: number;
+  bulletsBonus?: number;
+  minesBonus?: number;
+  missilesBonus?: number;
+  topSpeedKmhDelta?: number;
+  accelDelta?: number;
+  gripDelta?: number;
+  styleBonus?: number;
+  staminaDrainMultiplier?: number; // <1 slower fatigue, >1 faster fatigue
+  audienceMultiplier?: number;
+}
+
 export interface RaceConfig {
   seed: number;
   gridSize: number;
   totalLaps: number;
   trackId: string;
   customDrivers?: DriverProfile[];
+  carOverrides?: Record<string, RacerCarOverride>;
+  alliedTeamPairs?: Array<[string, string]>;
 }
 
 export interface PostRaceSummaryRow {
   position: number;
+  gridSlot?: number;
   racerId: string;
   driverName: string;
   nickname: string;
@@ -427,6 +454,8 @@ export interface PostRaceSummaryRow {
   newPerks: string[];
   deathLap: number | null;
   deathCause: string | null;
+  ejectedAlive?: boolean;
+  ejectionMessage?: string | null;
 }
 
 export interface RaceState {

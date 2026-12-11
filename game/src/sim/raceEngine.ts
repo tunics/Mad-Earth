@@ -28,14 +28,34 @@ import { forwardTrackDistance, getTrackById, sampleTrackAt } from './tracks';
 const MAX_EVENTS = 45;
 const MAX_SKIDMARKS = 300;
 
+const MIRACULOUS_EJECTION_TEMPLATES = [
+  'O carro virou cinzas, mas {name} saiu andando da fumaça sem um arranhão no cabelo!',
+  'A explosão lançou {name} direto numa pilha de pneus velhos — levantou xingando e pedindo outro carro!',
+  '{name} abriu a porta 0,1s antes da bola de fogo e surfou no capô até a caixa de brita!',
+  'A cabine ejetou por defeito de fábrica bem na hora do impacto — {name} caiu de pé acenando pras câmeras 8K!',
+  'Explosão de 900°C! Os médicos deram como morto, mas {name} só estava procurando o chinelo nos destroços!',
+  'A carcaça desintegrou, mas a sorte absurda de {name} desviou até os estilhaços — vivo pra contar história!',
+];
+
 export interface RaceController {
   state: RaceState;
   rng: SeededRng;
   step(dt: number): void;
   fireCamaroteWeapon(weapon: 'gun' | 'missile' | 'mine'): boolean;
+  triggerCamaroteStim(kind: 'adrenaline' | 'neural_shock'): boolean;
   setCamaroteRacer(racerId: string | null): void;
   setCamaroteAutoFire(enabled: boolean): void;
   getStandings(): RacerState[];
+}
+
+function areTeamsAllied(state: RaceState, teamA: string, teamB: string): boolean {
+  if (teamA === teamB) return true;
+  const pairs = state.config.alliedTeamPairs;
+  if (!pairs || pairs.length === 0) return false;
+  for (const [a, b] of pairs) {
+    if ((a === teamA && b === teamB) || (a === teamB && b === teamA)) return true;
+  }
+  return false;
 }
 
 export function createRaceController(config: RaceConfig): RaceController {
@@ -63,7 +83,27 @@ export function createRaceController(config: RaceConfig): RaceController {
     .map((x) => x.d);
 
   const racers: RacerState[] = qualified.map((driver, idx) => {
-    const car = CAR_ARCHETYPES[driver.archetype];
+    const baseCar = CAR_ARCHETYPES[driver.archetype];
+    const ov = config.carOverrides?.[driver.id];
+    const car = ov
+      ? {
+          ...baseCar,
+          topSpeedKmh: Math.max(210, baseCar.topSpeedKmh + (ov.topSpeedKmhDelta ?? 0)),
+          acceleration: Math.max(15, baseCar.acceleration + (ov.accelDelta ?? 0)),
+          grip: Math.max(0.75, baseCar.grip + (ov.gripDelta ?? 0)),
+          maxHp: Math.max(40, Math.round(baseCar.maxHp + (ov.maxHpBonus ?? 0))),
+          defense: Math.max(1, baseCar.defense + (ov.defenseBonus ?? 0)),
+          bullets: Math.max(120, Math.round(baseCar.bullets + (ov.bulletsBonus ?? 0))),
+          mines: Math.max(1, Math.round(baseCar.mines + (ov.minesBonus ?? 0))),
+          missiles: Math.max(0, Math.round(baseCar.missiles + (ov.missilesBonus ?? 0))),
+          styleMultiplier: Math.max(
+            0.7,
+            (baseCar.styleMultiplier + (ov.styleBonus ?? 0)) * (ov.audienceMultiplier ?? 1)
+          ),
+        }
+      : baseCar;
+    const startHp =
+      ov?.startingHp !== undefined ? clamp(Math.round(ov.startingHp), 1, car.maxHp) : car.maxHp;
     const row = Math.floor(idx / 2);
     const col = idx % 2;
     const totalDistance = -7 - row * 10.5;
@@ -85,6 +125,9 @@ export function createRaceController(config: RaceConfig): RaceController {
       deathTime: null,
       deathLap: null,
       deathCause: null,
+      ejectedAlive: false,
+      ejectionMessage: null,
+      luckyGraceTimer: 0,
 
       lap: 1,
       distance,
@@ -124,7 +167,7 @@ export function createRaceController(config: RaceConfig): RaceController {
       wallCooldown: 0,
       wreckCooldown: 0,
 
-      hp: car.maxHp,
+      hp: startHp,
       maxHp: car.maxHp,
       missiles: car.missiles,
       mines: car.mines,
@@ -139,6 +182,9 @@ export function createRaceController(config: RaceConfig): RaceController {
       lastAttackerId: null,
       lockTargetId: null,
       lockProgress: 0,
+      stimCharges: 2,
+      adrenalineTimer: 0,
+      neuralShockTimer: 0,
 
       kills: 0,
       famousKills: 0,
@@ -209,6 +255,12 @@ export function createRaceController(config: RaceConfig): RaceController {
       if (weapon === 'gun') return tryFireGun(state, racer, rng, true);
       if (weapon === 'missile') return tryFireMissile(state, racer, rng, true);
       return tryDropMine(state, racer);
+    },
+    triggerCamaroteStim(kind: 'adrenaline' | 'neural_shock') {
+      if (!state.camaroteRacerId || state.finished) return false;
+      const racer = state.racers.find((r) => r.id === state.camaroteRacerId);
+      if (!racer || !racer.alive || racer.finished) return false;
+      return applyCamaroteStim(state, racer, kind);
     },
     setCamaroteRacer(racerId: string | null) {
       state.camaroteRacerId = racerId;
@@ -307,12 +359,19 @@ function stepRace(state: RaceState, physics: Physics2DEngine, rng: SeededRng, dt
   const controls = new Map<string, DriverControlOutput>();
   for (const r of state.racers) {
     if (!r.alive) continue;
-    r.gunCooldown = Math.max(0, r.gunCooldown - dt);
-    r.missileCooldown = Math.max(0, r.missileCooldown - dt);
-    r.mineCooldown = Math.max(0, r.mineCooldown - dt);
+    r.adrenalineTimer = Math.max(0, r.adrenalineTimer - dt);
+    r.neuralShockTimer = Math.max(0, r.neuralShockTimer - dt);
+    r.luckyGraceTimer = Math.max(0, r.luckyGraceTimer - dt);
+    const cdRate = r.neuralShockTimer > 0 ? 1.75 : 1.0;
+    r.gunCooldown = Math.max(0, r.gunCooldown - dt * cdRate);
+    r.missileCooldown = Math.max(0, r.missileCooldown - dt * cdRate);
+    r.mineCooldown = Math.max(0, r.mineCooldown - dt * cdRate);
     r.oilCooldown = Math.max(0, r.oilCooldown - dt);
     r.wallCooldown = Math.max(0, r.wallCooldown - dt);
     r.wreckCooldown = Math.max(0, r.wreckCooldown - dt);
+    if (r.adrenalineTimer > 0 && !r.finished) {
+      r.audience += 4.5 * dt * r.car.styleMultiplier;
+    }
     controls.set(r.id, computeDriverControls(state, r, leaderDist, secondDist));
   }
 
@@ -498,8 +557,8 @@ function findBestTargetAhead(
 
   for (const other of state.racers) {
     if (other.id === racer.id || !other.alive || other.finished) continue;
-    // Teammates never target each other intentionally
-    if (other.driver.teamId === racer.driver.teamId) continue;
+    // Teammates and Holding/Satellite allied teams never target each other intentionally
+    if (areTeamsAllied(state, other.driver.teamId, racer.driver.teamId)) continue;
 
     const dx = other.x - racer.x;
     const dz = other.z - racer.z;
@@ -610,7 +669,7 @@ function updateTargetingAndCombat(
   if (racer.mines > 0 && racer.mineCooldown <= 0) {
     let pursuerClose = false;
     for (const other of state.racers) {
-      if (other.id === racer.id || !other.alive || other.driver.teamId === racer.driver.teamId) continue;
+      if (other.id === racer.id || !other.alive || areTeamsAllied(state, other.driver.teamId, racer.driver.teamId)) continue;
       const behind = forwardTrackDistance(other.distance, racer.distance, state.track.totalLength);
       if (behind > 5 && behind < 26) {
         pursuerClose = true;
@@ -679,8 +738,9 @@ function stepGunBurst(state: RaceState, racer: RacerState, rng: SeededRng, dt: n
   const muzzleX = racer.x + fwdX * 2.5 + rightX * (racer.gunBarrelSide * 0.58);
   const muzzleZ = racer.z + fwdZ * 2.5 + rightZ * (racer.gunBarrelSide * 0.58);
 
-  // Calibrated per-round minigun chip damage (0.18-0.33 raw) for intense tracers + ~2.5-3.5 deaths/race
-  const rawDamage = rng.range(0.18, 0.33) * (0.82 + atkEff / 220);
+  // Calibrated per-round minigun chip damage (0.20-0.36 raw) for intense tracers & ~10 deaths/season (~50-55% mortality)
+  const shockMul = racer.neuralShockTimer > 0 ? 1.22 : 1.0;
+  const rawDamage = rng.range(0.20, 0.36) * (0.82 + atkEff / 220) * shockMul;
 
   state.projectiles.push({
     id: state.nextEntityId++,
@@ -729,8 +789,9 @@ function tryFireMissile(
   racer.missileCooldown = 4.2;
 
   const atkEff = getEffectiveSkill(racer.driver, 'ataque');
-  // Calibrated missile damage: 32-40 raw (ignores 50% base defense -> top finisher weapon!)
-  const rawDamage = rng.range(32, 40) * (0.88 + atkEff / 340);
+  // Calibrated missile damage: 35-44 raw (ignores 50% base defense -> lethal finisher weapon!)
+  const shockMul = racer.neuralShockTimer > 0 ? 1.22 : 1.0;
+  const rawDamage = rng.range(35, 44) * (0.88 + atkEff / 340) * shockMul;
   const angle = Math.atan2(target.x - racer.x, target.z - racer.z);
   const speed = 104;
 
@@ -836,8 +897,8 @@ function updateMines(
 
         const owner = state.racers.find((r) => r.id === mine.ownerId) ?? null;
         const selfMine = owner && owner.id === racer.id;
-        // Calibrated mine damage: 18-26 raw (~11-20 real HP + AoE shrapnel + spin)
-        const rawDamage = rng.int(18, 26);
+        // Calibrated mine damage: 20-29 raw (~13-22 real HP + AoE shrapnel + spin)
+        const rawDamage = rng.int(20, 29);
         applyDamage(
           state,
           physics,
@@ -946,7 +1007,7 @@ function updateProjectiles(
     const hitRadius = p.kind === 'missile' ? 3.0 : 2.25;
     for (const target of state.racers) {
       if (!target.alive || target.finished || target.id === p.ownerId) continue;
-      if (target.driver.teamId === p.ownerTeamId) continue;
+      if (areTeamsAllied(state, target.driver.teamId, p.ownerTeamId)) continue;
 
       if (Math.hypot(p.x - target.x, p.z - target.z) < hitRadius) {
         const attacker = state.racers.find((r) => r.id === p.ownerId) ?? null;
@@ -987,7 +1048,7 @@ function updateProjectiles(
           const missileSplashRadius = 8.0;
           for (const nearby of state.racers) {
             if (!nearby.alive || nearby.finished || nearby.id === target.id) continue;
-            if (attacker && nearby.driver.teamId === attacker.driver.teamId) continue;
+            if (attacker && areTeamsAllied(state, nearby.driver.teamId, attacker.driver.teamId)) continue;
             const bDist = Math.hypot(nearby.x - target.x, nearby.z - target.z);
             if (bDist < missileSplashRadius) {
               const falloff = 1 - bDist / missileSplashRadius;
@@ -1043,10 +1104,13 @@ function applyDamage(
   isBullet = false
 ): void {
   if (!target.alive) return;
+  // Ricochet grace shield right after a Lucky Save so rapid minigun ticks don't instantly double-tap!
+  if (target.luckyGraceTimer > 0) return;
 
+  const sorEff = getEffectiveSkill(target.driver, 'sorte');
   let realDamage: number;
   if (isBullet) {
-    // Balanced fractional armor mitigation across archetypes (Interceptor ~0.82, Standard ~0.73, Tank ~0.55)
+    // Balanced fractional armor mitigation across archetypes (Interceptor ~0.81, Standard ~0.71, Tank ~0.57)
     const armorMitigation = clamp(1.0 - target.car.defense * 0.048, 0.5, 0.9);
     realDamage = Math.max(0.06, rawDamage * armorMitigation);
   } else {
@@ -1056,6 +1120,12 @@ function applyDamage(
     const estEff = getEffectiveSkill(target.driver, 'estamina');
     const defense = baseCarDef + preEff * 0.05 + estEff * 0.04;
     realDamage = Math.max(1, Math.round(rawDamage - defense));
+  }
+
+  // Passive Luck Grazing Blow: high Sorte causes occasional lucky ricochets (-22% damage)
+  const grazeChance = clamp(sorEff * 0.2, 0, 16);
+  if (rng.range(0, 100) < grazeChance) {
+    realDamage = isBullet ? Math.max(0.05, realDamage * 0.78) : Math.max(1, Math.round(realDamage * 0.78));
   }
 
   target.hp -= realDamage;
@@ -1073,34 +1143,77 @@ function applyDamage(
   }
 
   if (target.hp <= 0) {
-    const sorEff = getEffectiveSkill(target.driver, 'sorte');
-    const saveChance = clamp(4 + sorEff * 0.42, 4, 48);
+    const isSortudo = target.driver.trait === 'Sortudo';
+    const saveChance = clamp(3 + sorEff * 0.34 + (isSortudo ? 7 : 0), 3, 42);
     if (rng.range(0, 100) <= saveChance) {
-      target.hp = 1;
+      const savedHp = Math.min(target.maxHp, Math.round(6 + sorEff * 0.1 + (isSortudo ? 3 : 0)));
+      target.hp = savedHp;
+      target.luckyGraceTimer = 1.2; // 1.2s ricochet shield (survives current burst, still on a razor's edge!)
       target.luckySaves += 1;
       target.nearDeath = true;
-      target.audience += Math.round(150 * target.car.styleMultiplier);
-      spawnBurst(state, 'lucky', target.x, 2.0, target.z, 6.5, '#facc15', 0.8);
+      target.audience += Math.round(160 * target.car.styleMultiplier);
+      spawnBurst(state, 'lucky', target.x, 2.0, target.z, 6.8, '#facc15', 0.85);
       pushEvent(
         state,
         target.lap,
         'lucky_save',
-        `🍀 SALVO PELA SORTE! ${target.driver.shortName} sobrevive com 1 HP (${sourceLabel})!`,
+        `🍀 SALVO PELA SORTE! ${target.driver.shortName} segurou com ${savedHp} HP + ricochete (${sourceLabel})!`,
         '#facc15',
         { x: target.x, z: target.z, racerId: target.id }
       );
       return;
     }
 
+    // Car ACTUALLY explodes — race ends for them & permanent wreck spawns on track!
     target.hp = 0;
     target.alive = false;
     target.deathTime = state.elapsed;
     target.deathLap = target.lap;
     target.deathCause = sourceLabel;
-    target.status = 'ELIMINADO';
     target.speedMps = 0;
     target.vx = 0;
     target.vz = 0;
+
+    // Rare Miraculous Explosion Ejection! ~25-29% for Sortudo, 0-6% only for high-luck (>=40) non-Sortudo!
+    const ejectionChance = isSortudo
+      ? clamp(20 + sorEff * 0.12, 20, 30)
+      : sorEff >= 40
+        ? clamp((sorEff - 35) * 0.14, 0, 7)
+        : 0;
+    const ejectedAlive = ejectionChance > 0 && rng.range(0, 100) <= ejectionChance;
+
+    spawnBurst(state, 'explosion', target.x, 1.6, target.z, 12.0, '#ff2a00', 1.1);
+    physics.applyExplosionImpulse(target.x, target.z, 16, 12);
+    spawnPermanentWreck(state, target);
+
+    if (ejectedAlive) {
+      target.status = 'EJETADO!';
+      target.ejectedAlive = true;
+      target.luckySaves += 1;
+      target.nearDeath = true;
+      target.audience += Math.round(240 * target.car.styleMultiplier);
+      const tpl = rng.pick(MIRACULOUS_EJECTION_TEMPLATES);
+      const msg = tpl.replace(/\{name\}/g, target.driver.shortName);
+      target.ejectionMessage = msg;
+
+      if (attacker) {
+        // Rival wrecked the car for huge TV chaos, but no human kill since the pilot walked away!
+        attacker.audience += Math.round(55 * attacker.car.styleMultiplier);
+      }
+
+      spawnBurst(state, 'lucky', target.x, 2.5, target.z, 8.5, '#fbbf24', 1.0);
+      pushEvent(
+        state,
+        target.lap,
+        'lucky_save',
+        `🍀 MILAGRE NOS DESTROÇOS! ${msg} (Carro explodido por ${sourceLabel})`,
+        '#fbbf24',
+        { x: target.x, z: target.z, racerId: target.id }
+      );
+      return;
+    }
+
+    target.status = 'ELIMINADO';
     target.audience += Math.round(85 * target.car.styleMultiplier);
 
     const isFamousVictim = target.driver.skills.fama >= 35 || target.audience >= 700;
@@ -1110,10 +1223,6 @@ function applyDamage(
       if (isFamousVictim) attacker.famousKills += 1;
       attacker.audience += Math.round((60 + (isFamousVictim ? 130 : 0)) * attacker.car.styleMultiplier);
     }
-
-    spawnBurst(state, 'explosion', target.x, 1.6, target.z, 12.0, '#ff2a00', 1.1);
-    physics.applyExplosionImpulse(target.x, target.z, 16, 12);
-    spawnPermanentWreck(state, target);
 
     pushEvent(
       state,
@@ -1322,17 +1431,23 @@ function finalizeRace(state: RaceState): void {
     const evoPodium = pos === 1 ? 5 : pos === 2 ? 3 : pos === 3 ? 2 : 0;
     const evolutionPoints = survived
       ? Math.min(10, evoPodium + 1 + (r.hp <= 15 ? 2 : 0) + r.kills + r.famousKills)
-      : 0;
+      : r.ejectedAlive
+        ? 2
+        : 0;
 
     let nextTemporaryTrait: TemporaryTraitId | null = null;
     if (survived) {
-      if (r.famousKills > 0 || finalAudience >= 900) nextTemporaryTrait = 'Showman';
+      // Calibrated Showman (~0.8-1.2/race): famous kill OR huge 3500M+ audience with 6.5s+ heavy drift!
+      if (pos === 1 && r.kills >= 1) nextTemporaryTrait = 'Destemido';
+      else if (r.famousKills > 0 || (finalAudience >= 3500 && r.driftTime >= 6.5)) nextTemporaryTrait = 'Showman';
       else if (r.hp <= 15 || r.luckySaves > 0) nextTemporaryTrait = 'Medroso';
       else if (pos === 1) nextTemporaryTrait = 'Destemido';
+    } else if (r.ejectedAlive) {
+      nextTemporaryTrait = 'Medroso';
     }
 
     const newPerks: string[] = [];
-    if (survived && (r.luckySaves > 0 || (r.hp <= 15 && r.hadHitTaken >= 2))) {
+    if ((survived || r.ejectedAlive) && (r.luckySaves > 0 || (survived && r.hp <= 15 && r.hadHitTaken >= 2))) {
       newPerks.push('A Sorte Estava do Meu Lado');
     }
     if (survived && r.evadedHazards >= 3 && r.damageTaken === 0) {
@@ -1341,6 +1456,7 @@ function finalizeRace(state: RaceState): void {
 
     return {
       position: pos,
+      gridSlot: r.gridSlot,
       racerId: r.id,
       driverName: r.driver.name,
       nickname: r.driver.earnedTitle ?? r.driver.lastName,
@@ -1372,11 +1488,94 @@ function finalizeRace(state: RaceState): void {
       newPerks,
       deathLap: r.deathLap,
       deathCause: r.deathCause,
+      ejectedAlive: r.ejectedAlive,
+      ejectionMessage: r.ejectionMessage,
     };
   });
 
   state.summary = summary;
   state.totalAudience = summary.reduce((acc, row) => acc + row.audience, 0);
+}
+
+function applyCamaroteStim(
+  state: RaceState,
+  racer: RacerState,
+  kind: 'adrenaline' | 'neural_shock'
+): boolean {
+  if (racer.stimCharges <= 0 || !racer.alive || racer.finished) return false;
+  racer.stimCharges -= 1;
+
+  const perm = racer.driver.trait;
+  const temp = racer.driver.temporaryTrait;
+
+  if (kind === 'adrenaline') {
+    let duration = 8.0;
+    let audienceGain = 40;
+    let msg = `💉 INJEÇÃO DE ADRENALINA! ${racer.driver.shortName} cravou o pé no assoalho (+14% ritmo por 8s)!`;
+
+    if (temp === 'Showman') {
+      duration = 8.5;
+      audienceGain = 78;
+      msg = `💉 ADRENALINA NO SHOWMAN ${racer.driver.shortName}! Drift em chamas — a arquibancada alienígena foi ao delírio!`;
+    } else if (temp === 'Medroso') {
+      duration = 5.5;
+      racer.oilOnTires = Math.min(1, racer.oilOnTires + 0.14);
+      audienceGain = 30;
+      msg = `💉 ADRENALINA EM ${racer.driver.shortName} (Medroso)! Entrou em pânico acelerando com as mãos tremendo!`;
+    } else if (temp === 'Destemido' || perm === 'Psicopata' || perm === 'Ambicioso') {
+      duration = 10.0;
+      audienceGain = 52;
+      msg = `💉 INJEÇÃO DE ADRENALINA! ${racer.driver.shortName} (${temp ?? perm}) arrancou em modo turbo por 10s!`;
+    }
+
+    racer.adrenalineTimer = Math.max(racer.adrenalineTimer, duration);
+    racer.audience += Math.round(audienceGain * racer.car.styleMultiplier);
+    spawnBurst(state, 'drop', racer.x, 1.5, racer.z, 4.6, '#22d3ee', 0.45);
+    pushEvent(state, racer.lap, 'camarote', msg, '#22d3ee', {
+      x: racer.x,
+      z: racer.z,
+      racerId: racer.id,
+    });
+    return true;
+  }
+
+  // kind === 'neural_shock'
+  let duration = 6.5;
+  let audienceGain = 36;
+  let msg = `⚡ CHOQUE NEURAL em ${racer.driver.shortName}! Recarga de armas 1.75x e +22% dano por 6.5s!`;
+
+  racer.gunCooldown = 0;
+  racer.missileCooldown = Math.min(racer.missileCooldown, 0.35);
+
+  if (temp === 'Medroso') {
+    duration = 4.5;
+    audienceGain = 42;
+    if (state.weaponsUnlocked && racer.mines > 0) {
+      racer.mineCooldown = 0;
+      tryDropMine(state, racer);
+      msg = `⚡ CHOQUE NEURAL em ${racer.driver.shortName} (Medroso)! Levou um susto e largou uma mina defensiva na hora!`;
+    } else {
+      msg = `⚡ CHOQUE NEURAL em ${racer.driver.shortName} (Medroso)! Reflexo de pânico liberou as armas mais rápido!`;
+    }
+  } else if (perm === 'Psicopata' || perm === 'Vingativo') {
+    duration = 8.5;
+    audienceGain = 55;
+    msg = `⚡ CHOQUE NEURAL! ${racer.driver.shortName} (${perm}) entrou em fúria sanguinária (+22% dano e recarga turbo por 8.5s)!`;
+  } else if (perm === 'Calculista' || perm === 'Veterano') {
+    racer.lockProgress = 1;
+    audienceGain = 40;
+    msg = `⚡ CHOQUE NEURAL em ${racer.driver.shortName} (${perm})! Mira travada 100% instantaneamente com sobrecarga de armas!`;
+  }
+
+  racer.neuralShockTimer = Math.max(racer.neuralShockTimer, duration);
+  racer.audience += Math.round(audienceGain * racer.car.styleMultiplier);
+  spawnBurst(state, 'lucky', racer.x, 1.6, racer.z, 4.8, '#e879f9', 0.45);
+  pushEvent(state, racer.lap, 'camarote', msg, '#e879f9', {
+    x: racer.x,
+    z: racer.z,
+    racerId: racer.id,
+  });
+  return true;
 }
 
 /**

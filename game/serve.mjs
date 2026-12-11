@@ -14,13 +14,23 @@ const MIME = {
   '.json': 'application/json; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.mp3': 'audio/mpeg',
+  '.ogg': 'audio/ogg',
   '.ico': 'image/x-icon',
 };
 
 const server = http.createServer((req, res) => {
   const cleanUrl = (req.url || '/').split('?')[0];
   let filePath = path.join(DIST_DIR, cleanUrl === '/' ? 'index.html' : cleanUrl);
-  if (!filePath.startsWith(DIST_DIR) || !fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
+  const exists = filePath.startsWith(DIST_DIR) && fs.existsSync(filePath) && !fs.statSync(filePath).isDirectory();
+  if (!exists) {
+    if (cleanUrl.startsWith('/music/') || cleanUrl.startsWith('/sponsors/') || cleanUrl.startsWith('/assets/')) {
+      res.writeHead(404);
+      res.end();
+      return;
+    }
     filePath = path.join(DIST_DIR, 'index.html');
   }
   const ext = path.extname(filePath).toLowerCase();

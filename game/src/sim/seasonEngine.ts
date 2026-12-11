@@ -28,6 +28,8 @@ export interface PendingTitleChoice {
   categoryLabel: string;
   reason: string;
   options: string[];
+  isPromotion?: boolean;
+  existingTitle?: string | null;
 }
 
 export interface SeasonDriverRecord {
@@ -134,11 +136,13 @@ export interface SeasonState {
 }
 
 const TITLE_CATEGORY_LABELS: Record<TitleCategory, string> = {
+  legend: 'Lenda Absoluta (10× Campeão)',
   champion: 'Glória / Campeão',
   survivor: 'Sobrevivente',
   killer: 'Carnificina',
   showman: 'Espetáculo / Mídia',
   chaos: 'Caos da Pista',
+  mechanic: 'Mestre da Oficina',
 };
 
 export function createSeason(config: SeasonConfig): SeasonState {
@@ -490,6 +494,12 @@ export function applyRaceResultToSeason(
           queueTitleChoiceIfEligible(next, rec, 'chaos', `Sobreviveu a chuva de balas com ${row.hp} HP`, rng);
         }
       }
+    } else if (row.ejectedAlive) {
+      survivors += 1;
+      rec.nearDeaths += 1;
+      rec.history.push(
+        `🍀 E${raceMeta.raceNumber} (${raceMeta.trackName}): Carro explodiu na V${row.deathLap ?? '?'}, mas ejetou VIVO dos destroços!`
+      );
     } else {
       deaths += 1;
       rec.alive = false;

@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "voices:samples": "node scripts/generate-voice-samples.mjs",
+    "voices:preview": "node scripts/generate-voice-samples.mjs --serve"
   },
   "dependencies": {
     "lucide-react": "^0.511.0",
