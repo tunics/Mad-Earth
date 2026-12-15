@@ -50,7 +50,7 @@ Mesmo que ainda não tenham interface completa na Fase 1, todo piloto já nasce 
 
 ### Regra de Nascimento (Apenas 2 Nomes)
 - Todo humano nasce apenas com **Nome + Sobrenome** (ex.: *Pietra Moreira*, *Nando Castro*, *Luna Nakamura*).
-- **Nenhum novato nasce com apelido.** No *Human Death Prix*, humanos começam como peças descartáveis sem fama — **um apelido/título precisa ser merecido na pista**.
+- **Nenhum novato nasce com apelido.** No *Mad Earth Grand Prix*, humanos começam como peças descartáveis sem fama — **um apelido/título precisa ser merecido na pista**.
 
 ### Conquista e Unicidade de Títulos (Fases 2 e 3)
 Quando um piloto atinge um marco relevante na temporada ou carreira, o jogador pode **escolher um Título** entre opções da categoria desbloqueada (ex.: *Pietra "Osso Duro" Moreira*):
@@ -99,7 +99,7 @@ Determinam tanto a classificação individual quanto a **Classificação de Equi
 | Assassinato de piloto famoso | +2 adicionais *(total +3 pelo kill)* |
 
 - **Pontos de Equipe:** todos os pontos de campeonato e audiência obtidos por um piloto também somam para sua equipe. Se o humano morrer, os pontos e a fama da equipe **permanecem** na tabela.
-- **Desempates do Campeonato:** 1) Kills, 2) Audiência acumulada, 3) Vitórias, 4) Pódios. *(No Human Death Prix, sangue e espetáculo desempatam antes de troféu.)*
+- **Desempates do Campeonato:** 1) Kills, 2) Audiência acumulada, 3) Vitórias, 4) Pódios. *(No Mad Earth Grand Prix, sangue e espetáculo desempatam antes de troféu.)*
 - **Bônus do Campeão:** o campeão vivo da temporada recebe `+200` de audiência como celebração final (valor moderado para não apagar o Campeão de Audiência).
 
 ### Títulos do Evento

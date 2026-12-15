@@ -557,8 +557,8 @@ export function applyRaceResultToSeason(
         champ,
         'champion',
         next.endReason === 'last_survivor'
-          ? 'Último humano de pé no Human Death Prix!'
-          : 'Campeão oficial do Human Death Prix!',
+          ? 'Último humano de pé no Mad Earth Grand Prix!'
+          : 'Campeão oficial do Mad Earth Grand Prix!',
         rng
       );
     }

@@ -206,10 +206,10 @@ export const SeasonHub: React.FC<SeasonHubProps> = ({
           <div className="w-2.5 h-2.5 rounded-full bg-orange-500 shadow-[0_0_10px_#ff6b00]" />
           <div>
             <div className="text-base font-black tracking-wider text-white leading-none">
-              MAD EARTH <span className="text-orange-500">//</span> TEMPORADA DO HUMAN DEATH PRIX
+              MAD EARTH GRAND PRIX <span className="text-orange-500">//</span> TEMPORADA
             </div>
             <div className="text-[10px] font-mono text-zinc-400 tracking-widest uppercase mt-0.5">
-              FASE 2 • 8 ETAPAS • SEM REPOSIÇÃO NA TEMPORADA (COMPRAS SÓ NO FIM) • DESEMPATE: KILLS &gt; AUDIÊNCIA
+              FASE 2 • 8 ETAPAS • GRID DECRESCENTE (MODO SIMULADOR) • DESEMPATE: KILLS &gt; AUDIÊNCIA
             </div>
           </div>
         </div>
@@ -422,7 +422,7 @@ export const SeasonHub: React.FC<SeasonHubProps> = ({
                             : 'TEMPORADA CONCLUÍDA (8/8 ETAPAS) — MERCADO DE HUMANOS LIBERADO'}
                       </div>
                       <h2 className="text-2xl font-black text-white mt-0.5">
-                        PREMIAÇÃO OFICIAL DO HUMAN DEATH PRIX
+                        PREMIAÇÃO OFICIAL DO MAD EARTH GRAND PRIX
                       </h2>
                     </div>
                     <div className="text-right font-mono text-xs">

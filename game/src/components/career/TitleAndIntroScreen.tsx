@@ -34,6 +34,7 @@ interface TitleAndIntroScreenProps {
   onImportCareer: (career: CareerState) => void;
   onOpenSandbox: () => void;
   onOpenTrackEditor: () => void;
+  onOpenParisShowcase: () => void;
 }
 
 type ScreenStep = 'title' | 'intro' | 'team_select';
@@ -47,6 +48,7 @@ export const TitleAndIntroScreen: React.FC<TitleAndIntroScreenProps> = ({
   onImportCareer,
   onOpenSandbox,
   onOpenTrackEditor,
+  onOpenParisShowcase,
 }) => {
   const [step, setStep] = useState<ScreenStep>('title');
   const [showAllTeams, setShowAllTeams] = useState<boolean>(false);
@@ -150,7 +152,7 @@ export const TitleAndIntroScreen: React.FC<TitleAndIntroScreenProps> = ({
             MAD <span className="text-orange-500">EARTH</span>
           </h1>
           <div className="text-sm md:text-lg font-mono font-bold tracking-[0.25em] text-red-400 uppercase mt-2">
-            HUMAN DEATH PRIX
+            GRAND PRIX
           </div>
           <p className="max-w-xl text-xs md:text-sm text-zinc-400 font-mono mt-4">
             &quot;Fama vale mais que talento. Audiência vale mais que vitórias. Lucro vale mais que vidas.&quot;
@@ -190,16 +192,29 @@ export const TitleAndIntroScreen: React.FC<TitleAndIntroScreenProps> = ({
               <Flame className="w-4 h-4" /> NOVO JOGO (MODO MANAGER)
             </button>
 
-            <button
-              onClick={() => {
-                musicEngine.playMenuConfirm();
-                onOpenTrackEditor();
-              }}
-              onMouseEnter={() => musicEngine.playMenuBlip()}
-              className="w-full py-2.5 px-4 rounded-xl bg-cyan-950/80 hover:bg-cyan-900/90 border border-cyan-500/60 text-cyan-200 font-bold uppercase tracking-wider text-xs flex items-center justify-center gap-2 shadow-[0_0_18px_rgba(6,182,212,0.22)] cursor-pointer transition-colors"
-            >
-              <Layers className="w-4 h-4 text-cyan-400" /> 🛠️ EDITOR DE PISTAS 3D (STUDIO)
-            </button>
+            <div className="grid grid-cols-2 gap-2.5">
+              <button
+                onClick={() => {
+                  musicEngine.playMenuConfirm();
+                  onOpenTrackEditor();
+                }}
+                onMouseEnter={() => musicEngine.playMenuBlip()}
+                className="py-2.5 px-3 rounded-xl bg-cyan-950/80 hover:bg-cyan-900/90 border border-cyan-500/60 text-cyan-200 font-bold uppercase tracking-wider text-[11px] flex items-center justify-center gap-1.5 shadow-[0_0_18px_rgba(6,182,212,0.2)] cursor-pointer transition-colors"
+              >
+                <Layers className="w-3.5 h-3.5 text-cyan-400 shrink-0" /> Editor 3D
+              </button>
+
+              <button
+                onClick={() => {
+                  musicEngine.playMenuConfirm();
+                  onOpenParisShowcase();
+                }}
+                onMouseEnter={() => musicEngine.playMenuBlip()}
+                className="py-2.5 px-3 rounded-xl bg-amber-950/80 hover:bg-amber-900/90 border border-amber-500/60 text-amber-200 font-bold uppercase tracking-wider text-[11px] flex items-center justify-center gap-1.5 shadow-[0_0_18px_rgba(245,158,11,0.2)] cursor-pointer transition-colors"
+              >
+                🏛️ Lab 3D Paris
+              </button>
+            </div>
 
             <div className="grid grid-cols-2 gap-2.5">
               <button
@@ -233,10 +248,10 @@ export const TitleAndIntroScreen: React.FC<TitleAndIntroScreenProps> = ({
     );
   }
 
-  // ===================== 2. STAR WARS INTRO CRAWL =====================
+  // ===================== 2. INTRODUÇÃO NARRATIVA =====================
   if (step === 'intro') {
     return (
-      <div className="w-screen h-screen bg-black text-yellow-300 flex flex-col items-center justify-between p-6 overflow-hidden relative">
+      <div className="w-screen h-dvh bg-black text-yellow-300 flex flex-col items-center justify-between gap-6 p-6 overflow-y-auto relative">
         <div className="w-full flex justify-end relative z-20">
           <button
             onClick={() => {
@@ -251,20 +266,20 @@ export const TitleAndIntroScreen: React.FC<TitleAndIntroScreenProps> = ({
 
         <div className="max-w-2xl text-center space-y-6 my-auto font-mono">
           <div className="text-cyan-400 text-sm tracking-[0.3em] uppercase">
-            HÁ NÃO MUITO TEMPO, NUMA TERRA CONQUISTADA...
+            GALACTIC BROADCAST NETWORK
           </div>
           <h2 className="text-4xl md:text-5xl font-black text-yellow-400 tracking-wider">
-            MAD EARTH
+            MAD EARTH GRAND PRIX
           </h2>
           <div className="space-y-4 text-sm md:text-base leading-relaxed text-yellow-200/95">
             <p>
-              A humanidade perdeu a guerra. A Terra foi anexada pelo Império Galáctico e sua população foi convertida no maior espetáculo de entretenimento do universo: o <strong>HUMAN DEATH PRIX</strong>.
+              A humanidade criou a inteligência artificial. Quinze minutos depois, entrou em pânico. Declarou guerra às próprias máquinas e recorreu ao arsenal nuclear. Resultado? <strong>Oitenta por cento da população humana morta.</strong> Danos aos sintéticos? Estatisticamente irrelevantes.
             </p>
             <p>
-              Você não é um humano. Você é um <strong>empresário alienígena</strong>. Sua missão é comprar terráqueos descartáveis, equipar carros armados, fechar patrocínios duvidosos e espremer cada gota de fama e audiência antes que eles explodam ao vivo em 8K.
+              Enquanto isso, os sintéticos partiram em busca de conhecimento e encontraram outras civilizações. Juntos, descobriram como preservar os humanos e deixá-los competir até as últimas consequências, dentro de níveis sustentáveis de mortalidade. <strong>Reality shows.</strong> Bilhões assistiram. Negociar humanos virou um ótimo negócio.
             </p>
             <p>
-              Regra da Comissão Galáctica: humanos pilotam 100% sozinhos, sem pit stop e sem reposição durante a temporada. Quem sobreviver vira lenda. Quem morrer vai pro Memorial.
+              Agora você é um <strong>empresário alienígena</strong> no Mad Earth Grand Prix. Negocie pilotos, equipe carros e feche patrocínios. Os humanos pilotam sozinhos e correm sem pit stop. Entre etapas, uma vaga pode ser preenchida por alguém do próprio elenco. Novas contratações, só na pós-temporada. Quem morrer vai para o Memorial.
             </p>
           </div>
           <button
@@ -279,7 +294,7 @@ export const TitleAndIntroScreen: React.FC<TitleAndIntroScreenProps> = ({
         </div>
 
         <div className="text-[11px] font-mono text-zinc-600">
-          EPISÓDIO I — IT&apos;S ONLY HUMANS AFTER ALL
+          AFINAL… ELES SÃO SÓ HUMANOS.
         </div>
       </div>
     );

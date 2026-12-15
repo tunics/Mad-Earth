@@ -1,0 +1,94 @@
+{
+  "version": "1.0",
+  "asset": "ME_LMK_Eiffel_LED",
+  "lods": {
+    "L0": {
+      "tris": 11484,
+      "draw_calls": 5,
+      "materials": [
+        "ME_Opaque",
+        "ME_NeonPink",
+        "ME_NeonCyan",
+        "ME_NeonAmber",
+        "ME_Decals"
+      ],
+      "bbox_min": [
+        -16.82,
+        -16.82,
+        -0.283
+      ],
+      "bbox_max": [
+        17.052,
+        16.82,
+        80.48
+      ]
+    },
+    "L1": {
+      "tris": 9324,
+      "draw_calls": 5,
+      "materials": [
+        "ME_Opaque",
+        "ME_NeonPink",
+        "ME_NeonCyan",
+        "ME_NeonAmber",
+        "ME_Decals"
+      ],
+      "bbox_min": [
+        -16.82,
+        -16.82,
+        -0.283
+      ],
+      "bbox_max": [
+        17.052,
+        16.82,
+        80.48
+      ]
+    },
+    "L2": {
+      "tris": 1392,
+      "draw_calls": 4,
+      "materials": [
+        "ME_Opaque",
+        "ME_NeonPink",
+        "ME_NeonCyan",
+        "ME_NeonAmber"
+      ],
+      "bbox_min": [
+        -16.82,
+        -16.82,
+        0.0
+      ],
+      "bbox_max": [
+        16.82,
+        16.82,
+        80.48
+      ]
+    },
+    "L3": {
+      "tris": 816,
+      "draw_calls": 4,
+      "materials": [
+        "ME_Opaque",
+        "ME_NeonPink",
+        "ME_NeonCyan",
+        "ME_NeonAmber"
+      ],
+      "bbox_min": [
+        -16.82,
+        -16.82,
+        0.0
+      ],
+      "bbox_max": [
+        16.82,
+        16.82,
+        80.48
+      ]
+    }
+  },
+  "glb_kb": {
+    "L0": 1196.3,
+    "L1": 1014.9,
+    "L2": 121.8,
+    "L3": 73.4
+  }
+}

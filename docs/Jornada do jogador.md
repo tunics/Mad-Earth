@@ -1,6 +1,6 @@
 # Jornada do Jogador — Fluxo Consolidado (Fase 3: Manager)
 
-Documento consolidado com a experiência passo a passo de **MAD EARTH — Human Death Prix**, incorporando todas as regras fechadas nos Casos 1 a 9.
+Documento consolidado com a experiência passo a passo de **MAD EARTH GRAND PRIX**, incorporando todas as regras fechadas nos Casos 1 a 9.
 
 > Referências complementares: [[FASE_3_ESPECIFICACAO]], [[Patrocinadores]], [[Equipes e Aliens]], [[Os humanos]] e [[Skills do mundo]].
 
@@ -14,7 +14,7 @@ Documento consolidado com a experiência passo a passo de **MAD EARTH — Human 
 ---
 
 ## 2. Novo Jogo & Seleção de Equipe
-- **Introdução estilo Star Wars** (curta e com botão **Pular**): resume a conquista da Terra e a criação do reality show *Human Death Prix*.
+- **Introdução curta com botão Pular** — apresenta a guerra iniciada pelos humanos, a catástrofe nuclear e a criação dos reality shows pelos sintéticos e seus aliados. O *Mad Earth Grand Prix* coloca o jogador no comando de uma equipe alienígena. A abertura segue [[Lore e Introdução narrativa do jogo]].
 - **Seleção das 10 Equipes Alienígenas (10 Níveis de Dificuldade):**
   - Exibe **3 equipes recomendadas em destaque** (*Nível 1 Fácil: `Blessed Slaughter`*, *Nível 4 Médio: `Kafka Logistics`*, *Nível 10 Hardcore: `Dent Garage`*) + botão para **expandir todas as 10 equipes**, cada uma com seu magnata alienígena caricato e **barra visual de dificuldade (1 a 10)**.
   - **Economia ancorada na Fama (sem passivas arbitrárias):** o dinheiro inicial e a **Fama inicial** escalam gradualmente do Nível 1 (caixa para 2 carros top cheios de upgrades e patrocínios de elite) até o Nível 10 (caixa na raspa, mal dando pro pior humano + carro pelado).

@@ -121,6 +121,9 @@
       border-left: 3px solid var(--orange);
       padding: 10px 12px;
       border-radius: 0 6px 6px 0;
+      white-space: pre-line;
+      max-height: 220px;
+      overflow-y: auto;
     }
     .controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: auto; }
     .play-btn {
@@ -147,7 +150,7 @@
   <div class="wrap">
     <header>
       <div>
-        <div class="kicker">★ HUMAN DEATH PRIX • VOICE AUDITION DECK ★</div>
+        <div class="kicker">★ MAD EARTH GRAND PRIX • VOICE AUDITION DECK ★</div>
         <h1>MAD <span>EARTH</span> — Amostras Gemini TTS</h1>
       </div>
       <div class="meta" id="metaInfo">Carregando manifesto...</div>
@@ -163,6 +166,9 @@
       <span class="fx-note" id="fxStatus">Clique em Ouvir em qualquer card</span>
     </div>
 
+    <h2>🎬 Intro do Universo — PT-BR vs Inglês (Algenib)</h2>
+    <div class="grid" id="introGrid"></div>
+
     <h2>🎙️ Narradores de Corrida — PT-BR vs Inglês Arcade</h2>
     <div class="grid" id="narratorGrid"></div>
 
@@ -176,15 +182,15 @@
         id: 'narrator_a_pt', group: 'narrator', lang: 'PT-BR',
         character: 'Narrador — Estilo A (Arena Heavy Metal)',
         role: "Locutor energético estilo Rock n' Roll Racing",
-        voiceName: 'Fenrir', recommendedFx: 'stadium', file: 'narrator_a_pt.wav',
-        text: 'LUZ VERDE! Que comece a carnificina no Human Death Prix! Última volta — quem sobreviver leva a glória!'
+        voiceName: 'Fenrir', recommendedFx: 'stadium', file: null, error: 'Abra a prévia pelo servidor para carregar a gravação.',
+        text: 'LUZ VERDE! Que comece a carnificina no Mad Earth Grand Prix! Última volta — quem sobreviver leva a glória!'
       },
       {
         id: 'narrator_a_en', group: 'narrator', lang: 'EN',
         character: 'Narrador — Estilo A (Arena Heavy Metal)',
         role: "Classic Rock n' Roll Racing arcade hype announcer",
-        voiceName: 'Fenrir', recommendedFx: 'stadium', file: 'narrator_a_en.wav',
-        text: 'LET THE CARNAGE BEGIN! Welcome to the Human Death Prix! Final lap — somebody is about to BLOW!'
+        voiceName: 'Fenrir', recommendedFx: 'stadium', file: null, error: 'Abra a prévia pelo servidor para carregar a gravação.',
+        text: 'LET THE CARNAGE BEGIN! Welcome to the Mad Earth Grand Prix! Final lap — somebody is about to BLOW!'
       },
       {
         id: 'narrator_b_pt', group: 'narrator', lang: 'PT-BR',
@@ -366,6 +372,7 @@
       card.className = 'card';
       const langClass = sample.lang === 'PT-BR' ? 'pt' : 'en';
       const hasFile = Boolean(sample.file);
+      const audioFile = sample.file || sample.previousFile;
       const infoBits = [];
       if (sample.durationSec) infoBits.push(`${sample.durationSec}s`);
       if (sample.bytes) infoBits.push(`${(sample.bytes / 1024).toFixed(0)} KB`);
@@ -386,7 +393,8 @@
           <button class="play-btn" ${hasFile ? '' : 'disabled'}>▶ Ouvir</button>
           <span class="file-info">${infoBits.join(' • ') || (sample.file || 'Não gerado')}</span>
         </div>
-        ${hasFile ? `<audio class="native-player" controls preload="none" src="./${sample.file}"></audio>` : `<div class="missing">Erro: ${sample.error || 'Rode npm run voices:samples'}</div>`}
+        ${sample.previousFile ? '<div class="missing">Gravação da versão anterior do roteiro.</div>' : ''}
+        ${audioFile ? `<audio class="native-player" controls preload="none" src="./${audioFile}"></audio>` : `<div class="missing">${sample.error || 'Rode npm run voices:samples'}</div>`}
       `;
 
       const btn = card.querySelector('.play-btn');
@@ -423,14 +431,17 @@
           ? `Modelo: ${data.model} • Gerado em ${new Date(data.generatedAt).toLocaleString('pt-BR')}`
           : 'Rode "npm run voices:samples" em game/ para gerar os .wav';
 
+      const introGrid = document.getElementById('introGrid');
       const narratorGrid = document.getElementById('narratorGrid');
       const characterGrid = document.getElementById('characterGrid');
+      introGrid.innerHTML = '';
       narratorGrid.innerHTML = '';
       characterGrid.innerHTML = '';
 
       for (const sample of data.samples) {
         const el = renderCard(sample);
-        if (sample.group === 'narrator') narratorGrid.appendChild(el);
+        if (sample.group === 'intro') introGrid.appendChild(el);
+        else if (sample.group === 'narrator') narratorGrid.appendChild(el);
         else characterGrid.appendChild(el);
       }
     }

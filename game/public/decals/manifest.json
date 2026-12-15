@@ -1,0 +1,468 @@
+{
+  "size": [
+    2048,
+    1024
+  ],
+  "origin": "top-left; convert Y for GL UV as required",
+  "items": [
+    {
+      "id": "les_logo",
+      "group": "signage",
+      "file": "les_logo.png",
+      "atlas_rect_px": [
+        12,
+        12,
+        232,
+        232
+      ],
+      "uv_top_left": [
+        0.005859375,
+        0.01171875,
+        0.11328125,
+        0.2265625
+      ]
+    },
+    {
+      "id": "pit",
+      "group": "signage",
+      "file": "pit.png",
+      "atlas_rect_px": [
+        268,
+        12,
+        232,
+        232
+      ],
+      "uv_top_left": [
+        0.130859375,
+        0.01171875,
+        0.11328125,
+        0.2265625
+      ]
+    },
+    {
+      "id": "sector_03",
+      "group": "signage",
+      "file": "sector_03.png",
+      "atlas_rect_px": [
+        524,
+        12,
+        232,
+        232
+      ],
+      "uv_top_left": [
+        0.255859375,
+        0.01171875,
+        0.11328125,
+        0.2265625
+      ]
+    },
+    {
+      "id": "sector_07",
+      "group": "signage",
+      "file": "sector_07.png",
+      "atlas_rect_px": [
+        780,
+        12,
+        232,
+        232
+      ],
+      "uv_top_left": [
+        0.380859375,
+        0.01171875,
+        0.11328125,
+        0.2265625
+      ]
+    },
+    {
+      "id": "finish",
+      "group": "signage",
+      "file": "finish.png",
+      "atlas_rect_px": [
+        1036,
+        12,
+        232,
+        232
+      ],
+      "uv_top_left": [
+        0.505859375,
+        0.01171875,
+        0.11328125,
+        0.2265625
+      ]
+    },
+    {
+      "id": "garage",
+      "group": "signage",
+      "file": "garage.png",
+      "atlas_rect_px": [
+        1292,
+        12,
+        232,
+        232
+      ],
+      "uv_top_left": [
+        0.630859375,
+        0.01171875,
+        0.11328125,
+        0.2265625
+      ]
+    },
+    {
+      "id": "cafe",
+      "group": "signage",
+      "file": "cafe.png",
+      "atlas_rect_px": [
+        1548,
+        12,
+        232,
+        232
+      ],
+      "uv_top_left": [
+        0.755859375,
+        0.01171875,
+        0.11328125,
+        0.2265625
+      ]
+    },
+    {
+      "id": "warning",
+      "group": "signage",
+      "file": "warning.png",
+      "atlas_rect_px": [
+        1804,
+        12,
+        232,
+        232
+      ],
+      "uv_top_left": [
+        0.880859375,
+        0.01171875,
+        0.11328125,
+        0.2265625
+      ]
+    },
+    {
+      "id": "no_entry",
+      "group": "signage",
+      "file": "no_entry.png",
+      "atlas_rect_px": [
+        12,
+        268,
+        232,
+        232
+      ],
+      "uv_top_left": [
+        0.005859375,
+        0.26171875,
+        0.11328125,
+        0.2265625
+      ]
+    },
+    {
+      "id": "chevrons_magenta",
+      "group": "signage",
+      "file": "chevrons_magenta.png",
+      "atlas_rect_px": [
+        268,
+        268,
+        232,
+        232
+      ],
+      "uv_top_left": [
+        0.130859375,
+        0.26171875,
+        0.11328125,
+        0.2265625
+      ]
+    },
+    {
+      "id": "chevrons_cyan",
+      "group": "signage",
+      "file": "chevrons_cyan.png",
+      "atlas_rect_px": [
+        524,
+        268,
+        232,
+        232
+      ],
+      "uv_top_left": [
+        0.255859375,
+        0.26171875,
+        0.11328125,
+        0.2265625
+      ]
+    },
+    {
+      "id": "checkered_flag",
+      "group": "signage",
+      "file": "checkered_flag.png",
+      "atlas_rect_px": [
+        780,
+        268,
+        232,
+        232
+      ],
+      "uv_top_left": [
+        0.380859375,
+        0.26171875,
+        0.11328125,
+        0.2265625
+      ]
+    },
+    {
+      "id": "hazard_stripes",
+      "group": "signage",
+      "file": "hazard_stripes.png",
+      "atlas_rect_px": [
+        1036,
+        268,
+        232,
+        232
+      ],
+      "uv_top_left": [
+        0.505859375,
+        0.26171875,
+        0.11328125,
+        0.2265625
+      ]
+    },
+    {
+      "id": "direction_turn",
+      "group": "signage",
+      "file": "direction_turn.png",
+      "atlas_rect_px": [
+        1292,
+        268,
+        232,
+        232
+      ],
+      "uv_top_left": [
+        0.630859375,
+        0.26171875,
+        0.11328125,
+        0.2265625
+      ]
+    },
+    {
+      "id": "electrical_warning",
+      "group": "signage",
+      "file": "electrical_warning.png",
+      "atlas_rect_px": [
+        1548,
+        268,
+        232,
+        232
+      ],
+      "uv_top_left": [
+        0.755859375,
+        0.26171875,
+        0.11328125,
+        0.2265625
+      ]
+    },
+    {
+      "id": "graffiti_crown",
+      "group": "graffiti",
+      "file": "graffiti_crown.png",
+      "atlas_rect_px": [
+        1804,
+        268,
+        232,
+        232
+      ],
+      "uv_top_left": [
+        0.880859375,
+        0.26171875,
+        0.11328125,
+        0.2265625
+      ]
+    },
+    {
+      "id": "graffiti_anarchy",
+      "group": "graffiti",
+      "file": "graffiti_anarchy.png",
+      "atlas_rect_px": [
+        12,
+        524,
+        232,
+        232
+      ],
+      "uv_top_left": [
+        0.005859375,
+        0.51171875,
+        0.11328125,
+        0.2265625
+      ]
+    },
+    {
+      "id": "graffiti_skull",
+      "group": "graffiti",
+      "file": "graffiti_skull.png",
+      "atlas_rect_px": [
+        268,
+        524,
+        232,
+        232
+      ],
+      "uv_top_left": [
+        0.130859375,
+        0.51171875,
+        0.11328125,
+        0.2265625
+      ]
+    },
+    {
+      "id": "graffiti_cross",
+      "group": "graffiti",
+      "file": "graffiti_cross.png",
+      "atlas_rect_px": [
+        524,
+        524,
+        232,
+        232
+      ],
+      "uv_top_left": [
+        0.255859375,
+        0.51171875,
+        0.11328125,
+        0.2265625
+      ]
+    },
+    {
+      "id": "graffiti_no_gods",
+      "group": "graffiti",
+      "file": "graffiti_no_gods.png",
+      "atlas_rect_px": [
+        780,
+        524,
+        232,
+        232
+      ],
+      "uv_top_left": [
+        0.380859375,
+        0.51171875,
+        0.11328125,
+        0.2265625
+      ]
+    },
+    {
+      "id": "graffiti_run",
+      "group": "graffiti",
+      "file": "graffiti_run.png",
+      "atlas_rect_px": [
+        1036,
+        524,
+        232,
+        232
+      ],
+      "uv_top_left": [
+        0.505859375,
+        0.51171875,
+        0.11328125,
+        0.2265625
+      ]
+    },
+    {
+      "id": "graffiti_404",
+      "group": "graffiti",
+      "file": "graffiti_404.png",
+      "atlas_rect_px": [
+        1292,
+        524,
+        232,
+        232
+      ],
+      "uv_top_left": [
+        0.630859375,
+        0.51171875,
+        0.11328125,
+        0.2265625
+      ]
+    },
+    {
+      "id": "graffiti_paris",
+      "group": "graffiti",
+      "file": "graffiti_paris.png",
+      "atlas_rect_px": [
+        1548,
+        524,
+        232,
+        232
+      ],
+      "uv_top_left": [
+        0.755859375,
+        0.51171875,
+        0.11328125,
+        0.2265625
+      ]
+    },
+    {
+      "id": "damage_crack",
+      "group": "damage",
+      "file": "damage_crack.png",
+      "atlas_rect_px": [
+        1804,
+        524,
+        232,
+        232
+      ],
+      "uv_top_left": [
+        0.880859375,
+        0.51171875,
+        0.11328125,
+        0.2265625
+      ]
+    },
+    {
+      "id": "damage_soot",
+      "group": "damage",
+      "file": "damage_soot.png",
+      "atlas_rect_px": [
+        12,
+        780,
+        232,
+        232
+      ],
+      "uv_top_left": [
+        0.005859375,
+        0.76171875,
+        0.11328125,
+        0.2265625
+      ]
+    },
+    {
+      "id": "damage_rust_drips",
+      "group": "damage",
+      "file": "damage_rust_drips.png",
+      "atlas_rect_px": [
+        268,
+        780,
+        232,
+        232
+      ],
+      "uv_top_left": [
+        0.130859375,
+        0.76171875,
+        0.11328125,
+        0.2265625
+      ]
+    },
+    {
+      "id": "damage_moss",
+      "group": "damage",
+      "file": "damage_moss.png",
+      "atlas_rect_px": [
+        524,
+        780,
+        232,
+        232
+      ],
+      "uv_top_left": [
+        0.255859375,
+        0.76171875,
+        0.11328125,
+        0.2265625
+      ]
+    }
+  ]
+}

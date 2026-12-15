@@ -1,6 +1,6 @@
 # Patrocinadores Alienígenas & Terrestres — Sistema Roguelike
 
-No **Human Death Prix**, os patrocinadores funcionam como **decks Roguelike de contratos**: cada marca possui identidade própria, **Fama mínima** para desbloquear, **Luvas iniciais** (pagamento imediato na assinatura), **Duração em corridas** (`3`, `4` ou `8`) e **Multa de rescisão** caso o jogador queira quebrar o contrato antes do fim.
+No **Mad Earth Grand Prix**, os patrocinadores funcionam como **decks Roguelike de contratos**: cada marca possui identidade própria, **Fama mínima** para desbloquear, **Luvas iniciais** (pagamento imediato na assinatura), **Duração em corridas** (`3`, `4` ou `8`) e **Multa de rescisão** caso o jogador queira quebrar o contrato antes do fim.
 
 > **Mecânica Roguelike por Corrida:** enquanto o contrato está ativo, antes de **cada etapa** a marca sorteia **3 cláusulas** do seu pool temático e o jogador escolhe **1** para valer naquela corrida (adaptando a aposta ao circuito e ao estado do seu carro!). Quando acabam as corridas do contrato, novas marcas são oferecidas conforme sua **Fama da Equipe atual**.
 >

@@ -1,4 +1,8 @@
 import * as THREE from 'three';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import type {
   CarArchetypeId,
   RaceState,
@@ -9,6 +13,15 @@ import type {
   WreckState,
 } from '../sim/types';
 import { modelLibrary } from './ModelLibrary';
+import { createParisHaussmannBlock, type ParisBlockVariant } from './assets/ParisHaussmannBlock';
+import {
+  createArcDeTriomphe,
+  createEiffelRig,
+  createSeineRiverSegment,
+  createUrbanFirePit,
+} from './assets/ParisLandmarks';
+import { buildParisNeonRuinsScenery } from './assets/ParisNeonRuinsBuilder';
+import { parisKitLoader } from './assets/ParisKitLoader';
 
 interface CarVisual {
   group: THREE.Group;
@@ -34,9 +47,13 @@ interface Particle {
   mat: THREE.MeshBasicMaterial;
 }
 
+const PARIS_MAX_RENDER_PIXELS = 2_600_000;
+
 export class RaceScene {
   private container: HTMLElement;
   private renderer: THREE.WebGLRenderer;
+  private composer: EffectComposer | null = null;
+  private bloomPass: UnrealBloomPass | null = null;
   private scene: THREE.Scene;
   private camera: THREE.PerspectiveCamera;
 
@@ -46,7 +63,13 @@ export class RaceScene {
   private groundMesh!: THREE.Mesh;
   private hemiLight!: THREE.HemisphereLight;
   private sunLight!: THREE.DirectionalLight;
+  private rimLight!: THREE.DirectionalLight;
   private coreGlowLight!: THREE.PointLight;
+  private sunsetEnvRT: THREE.WebGLRenderTarget | null = null;
+  private sunOffset = new THREE.Vector3(170, 260, 140);
+  private useFocusedShadow = false;
+  private lastShadowSnapX = NaN;
+  private lastShadowSnapZ = NaN;
 
   private carVisuals = new Map<string, CarVisual>();
   private mineMeshes = new Map<number, { group: THREE.Group; ledMat: THREE.MeshBasicMaterial }>();
@@ -75,8 +98,8 @@ export class RaceScene {
   // Camera state (Isometric perspective with tight FOV)
   private camTarget = new THREE.Vector3(0, 0, 0);
   private desiredTarget = new THREE.Vector3(0, 0, 0);
-  private zoomDist = 235;
-  private desiredZoom = 235;
+  private zoomDist = 195;
+  private desiredZoom = 195;
   private followRacerId: string | null = null;
   private shakeIntensity = 0;
   private showLabels = true;
@@ -91,9 +114,18 @@ export class RaceScene {
 
   private smokeAccumulator = 0;
   private previewElapsed = 0;
+  private useParisKit = false;
   private chimneyPositions: THREE.Vector3[] = [];
   private rotatingDishes: THREE.Object3D[] = [];
   private cheeringCrowds: Array<{ obj: THREE.Object3D; baseY: number; phase: number }> = [];
+  private searchlights: Array<{ obj: THREE.Object3D; phase: number }> = [];
+  private firePits: Array<{ light: THREE.PointLight; core: THREE.Mesh; baseIntensity: number; phase: number }> = [];
+  private waterUpdaters: Array<(elapsed: number) => void> = [];
+  private textureLoader = new THREE.TextureLoader();
+  private tiledTextureCache = new Map<string, THREE.Texture>();
+  private cachedTextureSet = new Set<THREE.Texture>();
+  private softBrushAlphaTex: THREE.CanvasTexture | null = null;
+  private loadVersion = 0;
   private disposed = false;
 
   constructor(container: HTMLElement, onSelectRacer?: (racerId: string) => void) {
@@ -109,15 +141,16 @@ export class RaceScene {
     this.camera = new THREE.PerspectiveCamera(30, w / h, 5, 2000);
 
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    this.renderer.setSize(w, h);
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.12;
+    this.renderer.toneMapping = THREE.AgXToneMapping;
+    this.renderer.toneMappingExposure = 1.14;
     container.appendChild(this.renderer.domElement);
 
+    this.setupPostProcessing(w, h);
+    this.setRenderSize(w, h);
     this.setupLighting();
+    this.setupSunsetEnvironment();
     this.setupGround();
 
     this.scene.add(this.trackGroup);
@@ -148,6 +181,95 @@ export class RaceScene {
     this.updateCameraTransform(1);
   }
 
+  private setupPostProcessing(width: number, height: number): void {
+    try {
+      const rt = new THREE.WebGLRenderTarget(Math.max(1, width), Math.max(1, height), {
+        type: THREE.HalfFloatType,
+        samples: 4,
+      });
+      const composer = new EffectComposer(this.renderer, rt);
+      composer.addPass(new RenderPass(this.scene, this.camera));
+      const bloom = new UnrealBloomPass(
+        new THREE.Vector2(Math.max(1, Math.floor(width * 0.5)), Math.max(1, Math.floor(height * 0.5))),
+        0.28, // Subtle warm cinematic glow on HDR emissives only
+        0.42,
+        1.08 // Strict HDR threshold: zero blur on stone, asphalt or grass!
+      );
+      composer.addPass(bloom);
+      composer.addPass(new OutputPass());
+      this.composer = composer;
+      this.bloomPass = bloom;
+    } catch {
+      this.composer = null;
+      this.bloomPass = null;
+    }
+  }
+
+  private setupSunsetEnvironment(): void {
+    // Procedural Golden-Hour Sunset PMREM Environment (0 FPS runtime cost, gives realistic warm reflections & skylight!)
+    try {
+      const pmrem = new THREE.PMREMGenerator(this.renderer);
+      const envScene = new THREE.Scene();
+      const skyGeo = new THREE.SphereGeometry(50, 24, 16);
+      const skyMat = new THREE.ShaderMaterial({
+        side: THREE.BackSide,
+        uniforms: {
+          topColor: { value: new THREE.Color('#4f4280') },
+          horizonColor: { value: new THREE.Color('#ffaf68') },
+          groundColor: { value: new THREE.Color('#46323d') },
+        },
+        vertexShader: `
+          varying vec3 vPos;
+          void main() {
+            vPos = normalize(position);
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: `
+          uniform vec3 topColor;
+          uniform vec3 horizonColor;
+          uniform vec3 groundColor;
+          varying vec3 vPos;
+          void main() {
+            float y = vPos.y;
+            vec3 col = y >= 0.0
+              ? mix(horizonColor, topColor, pow(clamp(y, 0.0, 1.0), 0.55))
+              : mix(horizonColor * 0.72, groundColor, pow(clamp(-y, 0.0, 1.0), 0.45));
+            gl_FragColor = vec4(col, 1.0);
+          }
+        `,
+      });
+      envScene.add(new THREE.Mesh(skyGeo, skyMat));
+      // Warm golden sun disc in the sky dome matching sunOffset direction
+      const sunDisc = new THREE.Mesh(
+        new THREE.SphereGeometry(4.5, 12, 12),
+        new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffd499').multiplyScalar(4.0) })
+      );
+      sunDisc.position.set(28, 16, 21);
+      envScene.add(sunDisc);
+
+      this.sunsetEnvRT = pmrem.fromScene(envScene, 0.04);
+      this.scene.environment = this.sunsetEnvRT.texture;
+      this.scene.environmentIntensity = 0.34;
+
+      skyGeo.dispose();
+      skyMat.dispose();
+      (sunDisc.geometry as THREE.BufferGeometry).dispose();
+      (sunDisc.material as THREE.Material).dispose();
+      pmrem.dispose();
+    } catch {
+      this.sunsetEnvRT = null;
+    }
+  }
+
+  private renderFrame(): void {
+    if (this.composer) {
+      this.composer.render();
+    } else {
+      this.renderer.render(this.scene, this.camera);
+    }
+  }
+
   private setupLighting(): void {
     this.hemiLight = new THREE.HemisphereLight(0x88a8e6, 0x2e1f18, 1.05);
     this.scene.add(this.hemiLight);
@@ -163,12 +285,14 @@ export class RaceScene {
     this.sunLight.shadow.camera.bottom = -d;
     this.sunLight.shadow.camera.near = 40;
     this.sunLight.shadow.camera.far = 700;
-    this.sunLight.shadow.bias = -0.0006;
+    this.sunLight.shadow.bias = -0.00024;
+    this.sunLight.shadow.normalBias = 0.026;
     this.scene.add(this.sunLight);
+    this.scene.add(this.sunLight.target);
 
-    const rim = new THREE.DirectionalLight(0x4c7eff, 0.55);
-    rim.position.set(-180, 140, -160);
-    this.scene.add(rim);
+    this.rimLight = new THREE.DirectionalLight(0x4c7eff, 0.55);
+    this.rimLight.position.set(-180, 140, -160);
+    this.scene.add(this.rimLight);
 
     this.coreGlowLight = new THREE.PointLight(0xff5500, 90, 150, 1.4);
     this.coreGlowLight.position.set(-16, 26, -18);
@@ -221,10 +345,22 @@ export class RaceScene {
   }
 
   public loadTrack(track: TrackDefinition): void {
+    this.loadVersion += 1;
+    const currentVersion = this.loadVersion;
+    const isCurrentTrack = () => !this.disposed && this.loadVersion === currentVersion;
+    const useParisKit = Boolean(track.useParisKit);
+    if (this.useParisKit !== useParisKit) {
+      this.useParisKit = useParisKit;
+      this.resize();
+    }
+    this.renderer.shadowMap.needsUpdate = true;
     this.clearGroup(this.trackGroup);
     this.chimneyPositions = [];
     this.rotatingDishes = [];
     this.cheeringCrowds = [];
+    this.searchlights = [];
+    this.firePits = [];
+    this.waterUpdaters = [];
     // Pre-fetch optional models/manifest.json asynchronously so any user .glb overrides attach cleanly
     void modelLibrary.loadManifest();
 
@@ -237,41 +373,128 @@ export class RaceScene {
     this.sunLight.color.set(theme.sunColor);
     this.coreGlowLight.color.set(theme.accentGlowColor);
 
-    const groundTex = this.createIndustrialGroundTexture(theme.groundBase);
-    groundTex.wrapS = THREE.RepeatWrapping;
-    groundTex.wrapT = THREE.RepeatWrapping;
-    groundTex.repeat.set(18, 18);
+    if (track.useParisKit) {
+      // Blender AgX Diorama Look: strong low warm golden sun + restrained lavender skylight + ZERO rim washout!
+      this.useFocusedShadow = true;
+      this.sunOffset.set(192, 108, 138);
+      this.sunLight.position.copy(this.sunOffset);
+      this.sunLight.target.position.set(0, 0, 0);
+      this.sunLight.intensity = 3.25;
+      this.hemiLight.intensity = 0.68;
+      this.rimLight.intensity = 0.06;
+      this.coreGlowLight.intensity = 0;
+      this.scene.environmentIntensity = 0.36;
+      this.renderer.toneMapping = THREE.AgXToneMapping;
+      this.renderer.toneMappingExposure = 1.15;
+      if (this.bloomPass) {
+        this.bloomPass.strength = 0.3;
+        this.bloomPass.threshold = 1.06;
+      }
+      const d = 155;
+      this.sunLight.shadow.camera.left = -d;
+      this.sunLight.shadow.camera.right = d;
+      this.sunLight.shadow.camera.top = d;
+      this.sunLight.shadow.camera.bottom = -d;
+      this.sunLight.shadow.camera.updateProjectionMatrix();
+      this.lastShadowSnapX = NaN;
+      this.lastShadowSnapZ = NaN;
+    } else {
+      this.useFocusedShadow = false;
+      this.sunOffset.set(170, 260, 140);
+      this.sunLight.position.copy(this.sunOffset);
+      this.sunLight.target.position.set(0, 0, 0);
+      this.sunLight.intensity = 1.55;
+      this.hemiLight.intensity = 1.05;
+      this.rimLight.intensity = 0.55;
+      this.coreGlowLight.intensity = 90;
+      this.scene.environmentIntensity = 0.18;
+      this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      this.renderer.toneMappingExposure = 1.12;
+      if (this.bloomPass) {
+        this.bloomPass.strength = 0.22;
+        this.bloomPass.threshold = 1.12;
+      }
+      const d = 260;
+      this.sunLight.shadow.camera.left = -d;
+      this.sunLight.shadow.camera.right = d;
+      this.sunLight.shadow.camera.top = d;
+      this.sunLight.shadow.camera.bottom = -d;
+      this.sunLight.shadow.camera.updateProjectionMatrix();
+    }
+
     const groundMat = this.groundMesh.material as THREE.MeshStandardMaterial;
-    if (groundMat.map) groundMat.map.dispose();
-    groundMat.map = groundTex;
+    if (groundMat.map && !this.cachedTextureSet.has(groundMat.map)) {
+      groundMat.map.dispose();
+    }
+    if (track.useParisKit) {
+      // Clean solid matte warm-stone base ground (zero PlayStation-1 tile repetition!
+      // User brushes feathered textured patches on top only where desired!)
+      groundMat.map = null;
+      groundMat.color.set('#a69588');
+      groundMat.roughness = 0.94;
+      groundMat.metalness = 0.02;
+    } else if (track.groundPaint && track.groundPaint.length > 0) {
+      const paintedTex = this.createPaintedGroundTexture(theme.groundBase, track.groundPaint);
+      paintedTex.wrapS = THREE.ClampToEdgeWrapping;
+      paintedTex.wrapT = THREE.ClampToEdgeWrapping;
+      paintedTex.repeat.set(1, 1);
+      groundMat.map = paintedTex;
+      groundMat.color.set('#ffffff');
+      groundMat.roughness = 0.94;
+      groundMat.metalness = 0.08;
+    } else {
+      const groundTex = this.createIndustrialGroundTexture(theme.groundBase);
+      groundTex.wrapS = THREE.RepeatWrapping;
+      groundTex.wrapT = THREE.RepeatWrapping;
+      groundTex.repeat.set(18, 18);
+      groundMat.map = groundTex;
+      groundMat.color.set('#ffffff');
+      groundMat.roughness = 0.94;
+      groundMat.metalness = 0.08;
+    }
     groundMat.needsUpdate = true;
+
+    // For Paris Kit: render painted terrain regions as crisp tiled 3D InstancedMesh plates + real 3D raised stone curbs!
+    if (track.useParisKit && track.groundPaint && track.groundPaint.length > 0) {
+      this.buildPaintedTerrainPlates(track);
+    }
 
     const samples = track.samples;
     const halfRoad = track.trackWidth * 0.5;
     const halfShoulder = halfRoad + track.shoulderWidth;
 
-    // 1. Dirt shoulder ribbon
+    // 1. Runoff shoulder ribbon (stylized pale racing sand/gravel trap for Paris!)
+    const shoulderTex = track.useParisKit
+      ? this.loadTiledTexture('./textures/paris/paris_sand_gravel.jpg', 1, 1)
+      : this.createDirtTexture(theme.dirtBase);
     const shoulderMesh = this.buildRibbonMesh(
       samples,
       -halfShoulder,
       halfShoulder,
-      0.02,
-      this.createDirtTexture(theme.dirtBase),
-      0.96,
-      0.05
+      0.025,
+      shoulderTex,
+      track.useParisKit ? 0.94 : 0.96,
+      0.03,
+      track.useParisKit ? 0.30 : 0.45,
+      track.useParisKit ? '#f2e4c9' : '#ffffff'
     );
     shoulderMesh.receiveShadow = true;
     this.trackGroup.add(shoulderMesh);
 
     // 2. Main weathered asphalt ribbon
+    const asphaltTex = track.useParisKit
+      ? this.loadTiledTexture('./textures/paris/paris_track_asphalt.jpg', 1, 1)
+      : this.createAsphaltTexture(theme.asphaltBase);
     const asphaltMesh = this.buildRibbonMesh(
       samples,
       -halfRoad,
       halfRoad,
       0.06,
-      this.createAsphaltTexture(theme.asphaltBase),
-      0.84,
-      0.08
+      asphaltTex,
+      track.useParisKit ? 0.86 : 0.84,
+      track.useParisKit ? 0.06 : 0.08,
+      track.useParisKit ? 0.24 : 0.45,
+      track.useParisKit ? '#e2dde4' : '#ffffff'
     );
     asphaltMesh.receiveShadow = true;
     this.trackGroup.add(asphaltMesh);
@@ -279,22 +502,49 @@ export class RaceScene {
     // 3. Curbs / Zebras along corners
     this.buildCornerCurbs(samples, halfRoad, theme.curbPrimary, theme.curbSecondary);
 
-    // 4. Concrete industrial walls along inner & outer barrier lines (anti-pinch safe offset!)
-    const wallMat = new THREE.MeshStandardMaterial({
-      color: new THREE.Color(theme.wallColor),
-      roughness: 0.9,
-      metalness: 0.15,
-    });
-    const capTex = this.createHazardCapTexture(theme.wallCapColor);
-    capTex.wrapS = THREE.RepeatWrapping;
-    capTex.wrapT = THREE.RepeatWrapping;
-    const capMat = new THREE.MeshStandardMaterial({
-      map: capTex,
-      roughness: 0.58,
-      metalness: 0.22,
-    });
-    this.buildWallExtrusion(samples, -halfShoulder - 0.55, 2.2, 1.0, wallMat, capMat);
-    this.buildWallExtrusion(samples, halfShoulder + 0.55, 2.2, 1.0, wallMat, capMat);
+    // 4. Concrete barriers along inner & outer boundary lines (anti-pinch safe offset!)
+    if (track.useParisKit) {
+      // Exact guide look: low chunky precast concrete Jersey barriers (1.28m) with subtle hot-pink LED cap ONLY on corners!
+      const wallMat = new THREE.MeshStandardMaterial({
+        color: new THREE.Color(theme.wallColor),
+        roughness: 0.9,
+        metalness: 0.06,
+      });
+      const straightCapMat = new THREE.MeshStandardMaterial({
+        color: new THREE.Color('#bab0a6'),
+        roughness: 0.88,
+        metalness: 0.05,
+      });
+      const cornerLedCapMat = new THREE.MeshStandardMaterial({
+        color: new THREE.Color(theme.wallCapColor),
+        emissive: new THREE.Color(theme.wallCapColor),
+        emissiveIntensity: 1.45,
+        roughness: 0.3,
+        metalness: 0.1,
+        toneMapped: false,
+      });
+      this.buildWallExtrusion(samples, -halfShoulder - 0.5, 1.28, 0.95, wallMat, straightCapMat, cornerLedCapMat);
+      this.buildWallExtrusion(samples, halfShoulder + 0.5, 1.28, 0.95, wallMat, straightCapMat, cornerLedCapMat);
+    } else {
+      const wallMat = new THREE.MeshStandardMaterial({
+        color: new THREE.Color(theme.wallColor),
+        roughness: 0.9,
+        metalness: 0.15,
+      });
+      const isNightLed = theme.skyColor.toLowerCase() === '#05060d' || theme.wallCapColor.toLowerCase() === '#ff1e56';
+      const capTex = this.createHazardCapTexture(theme.wallCapColor);
+      capTex.wrapS = THREE.RepeatWrapping;
+      capTex.wrapT = THREE.RepeatWrapping;
+      const capMat = new THREE.MeshStandardMaterial({
+        map: capTex,
+        roughness: isNightLed ? 0.35 : 0.58,
+        metalness: 0.22,
+        emissive: isNightLed ? new THREE.Color(theme.wallCapColor) : new THREE.Color(0x000000),
+        emissiveIntensity: isNightLed ? 0.85 : 0,
+      });
+      this.buildWallExtrusion(samples, -halfShoulder - 0.55, 2.2, 1.0, wallMat, capMat);
+      this.buildWallExtrusion(samples, halfShoulder + 0.55, 2.2, 1.0, wallMat, capMat);
+    }
 
     // 5. Start / Finish checkered strip + industrial gantry
     this.buildStartFinishGantry(track);
@@ -323,6 +573,21 @@ export class RaceScene {
 
     // 8. Industrial ruins, central cooling tower, chimneys, floodlights
     this.buildProps(track);
+
+    // 9. Optional Paris Neon Ruins scenery
+    if (track.useParisKit) {
+      const kitGroup = new THREE.Group();
+      kitGroup.name = 'ParisNeonRuinsKit';
+      this.trackGroup.add(kitGroup);
+      void buildParisNeonRuinsScenery(
+        track,
+        kitGroup,
+        () => !isCurrentTrack(),
+        (obj, phase) => this.searchlights.push({ obj, phase })
+      ).then(() => {
+        if (isCurrentTrack()) this.renderer.shadowMap.needsUpdate = true;
+      });
+    }
   }
 
   /**
@@ -392,9 +657,11 @@ export class RaceScene {
     leftOffset: number,
     rightOffset: number,
     y: number,
-    texture: THREE.CanvasTexture,
+    texture: THREE.Texture,
     roughness: number,
-    metalness: number
+    metalness: number,
+    vScale = 0.45,
+    tintColor = '#ffffff'
   ): THREE.Mesh {
     const n = samples.length;
     const leftLoop = this.computeSafeOffsetLoop(samples, leftOffset);
@@ -410,7 +677,7 @@ export class RaceScene {
 
       positions.push(lp.x, y, lp.z, rp.x, y, rp.z);
       normals.push(0, 1, 0, 0, 1, 0);
-      const vCoord = i * 0.45;
+      const vCoord = i * vScale;
       uvs.push(0, vCoord, 1, vCoord);
 
       if (i < n) {
@@ -431,11 +698,178 @@ export class RaceScene {
 
     const mat = new THREE.MeshStandardMaterial({
       map: texture,
+      color: new THREE.Color(tintColor),
       roughness,
       metalness,
       side: THREE.DoubleSide,
     });
     return new THREE.Mesh(geo, mat);
+  }
+
+  private loadTiledTexture(url: string, repeatX: number, repeatY: number): THREE.Texture {
+    const key = `${url}|${repeatX}x${repeatY}`;
+    const existing = this.tiledTextureCache.get(key);
+    if (existing) return existing;
+
+    const tex = this.textureLoader.load(url, () => {
+      if (!this.disposed) this.renderer.shadowMap.needsUpdate = true;
+    });
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(repeatX, repeatY);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
+    this.tiledTextureCache.set(key, tex);
+    this.cachedTextureSet.add(tex);
+    return tex;
+  }
+
+  private getSoftBrushAlphaTexture(): THREE.CanvasTexture {
+    if (this.softBrushAlphaTex) return this.softBrushAlphaTex;
+    const size = 256;
+    const c = document.createElement('canvas');
+    c.width = size;
+    c.height = size;
+    const ctx = c.getContext('2d')!;
+    const half = size * 0.5;
+    const img = ctx.createImageData(size, size);
+    const data = img.data;
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        const dx = (x + 0.5 - half) / half;
+        const dy = (y + 0.5 - half) / half;
+        const dist = Math.hypot(dx, dy);
+        // Smooth feathered radial falloff: solid core inside 34% radius, soft transparent smoke edge to 100%!
+        const t = Math.max(0, Math.min(1, (dist - 0.34) / 0.64));
+        const alpha = 1 - t * t * (3 - 2 * t);
+        const v = Math.round(alpha * 255);
+        const idx = (y * size + x) * 4;
+        data[idx] = v;
+        data[idx + 1] = v;
+        data[idx + 2] = v;
+        data[idx + 3] = 255;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    const tex = new THREE.CanvasTexture(c);
+    tex.channel = 1; // Sample from geometry uv1 [0..1] while map samples world-space uv0!
+    tex.wrapS = THREE.ClampToEdgeWrapping;
+    tex.wrapT = THREE.ClampToEdgeWrapping;
+    tex.needsUpdate = true;
+    this.softBrushAlphaTex = tex;
+    this.cachedTextureSet.add(tex);
+    return tex;
+  }
+
+  /**
+   * Soft feathered transparent texture brushes over the clean solid-color base ground!
+   * Uses world-space UV0 (zero seams between strokes) + radial alphaMap UV1 (smoky transparent edge).
+   * Keeps rendering flat & clean: 1 solid base ground + 1 feathered brush layer on top, below track ribbons!
+   */
+  private buildPaintedTerrainPlates(track: TrackDefinition): void {
+    const strokes = track.groundPaint;
+    if (!strokes || strokes.length === 0) return;
+
+    const alphaTex = this.getSoftBrushAlphaTexture();
+    const tileScale = 16;
+
+    const softMatCache = new Map<string, THREE.MeshStandardMaterial>();
+    const getSoftMaterial = (matId: string): THREE.MeshStandardMaterial => {
+      const cached = softMatCache.get(matId);
+      if (cached) return cached;
+
+      let map: THREE.Texture | null = null;
+      let color = '#ffffff';
+      let roughness = 0.92;
+      let metalness = 0.03;
+
+      switch (matId) {
+        case 'grass':
+          map = this.loadTiledTexture('./textures/paris/paris_dry_grass.jpg', 1, 1);
+          color = '#cde2b3';
+          roughness = 0.94;
+          break;
+        case 'asphalt':
+          map = this.loadTiledTexture('./textures/paris/paris_urban_asphalt.jpg', 1, 1);
+          color = '#dcd8e0';
+          roughness = 0.88;
+          metalness = 0.05;
+          break;
+        case 'dirt':
+          map = this.loadTiledTexture('./textures/paris/paris_dirt_rubble.jpg', 1, 1);
+          color = '#e6d8cc';
+          roughness = 0.95;
+          break;
+        case 'sand':
+          map = this.loadTiledTexture('./textures/paris/paris_sand_gravel.jpg', 1, 1);
+          color = '#f4e7cf';
+          roughness = 0.94;
+          break;
+        case 'water':
+          color = '#2c5875';
+          roughness = 0.24;
+          metalness = 0.36;
+          break;
+        case 'sidewalk':
+          map = this.loadTiledTexture('./textures/paris/paris_sidewalk_tiles.jpg', 1, 1);
+          color = '#f5ece4';
+          roughness = 0.9;
+          break;
+        case 'base':
+        default:
+          // Erases softly back to the exact solid matte base ground color!
+          map = null;
+          color = '#a69588';
+          roughness = 0.94;
+          metalness = 0.02;
+          break;
+      }
+
+      const m = new THREE.MeshStandardMaterial({
+        map,
+        alphaMap: alphaTex,
+        color: new THREE.Color(color),
+        roughness,
+        metalness,
+        transparent: true,
+        depthWrite: false,
+      });
+      softMatCache.set(matId, m);
+      return m;
+    };
+
+    let layerIdx = 0;
+    for (const s of strokes) {
+      const mat = getSoftMaterial(s.material);
+      const y = Math.min(0.022, 0.008 + layerIdx * 0.00014);
+      const r = Math.max(5, s.radius);
+      const x0 = s.x - r;
+      const x1 = s.x + r;
+      const z0 = s.z - r;
+      const z1 = s.z + r;
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute(
+        'position',
+        new THREE.Float32BufferAttribute([x0, y, z0, x0, y, z1, x1, y, z1, x1, y, z0], 3)
+      );
+      geo.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3));
+      geo.setAttribute(
+        'uv',
+        new THREE.Float32BufferAttribute(
+          [x0 / tileScale, z0 / tileScale, x0 / tileScale, z1 / tileScale, x1 / tileScale, z1 / tileScale, x1 / tileScale, z0 / tileScale],
+          2
+        )
+      );
+      geo.setAttribute('uv1', new THREE.Float32BufferAttribute([0, 0, 0, 1, 1, 1, 1, 0], 2));
+      geo.setIndex([0, 1, 2, 0, 2, 3]);
+
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.receiveShadow = true;
+      mesh.renderOrder = 1 + layerIdx;
+      this.trackGroup.add(mesh);
+      layerIdx++;
+    }
   }
 
   private buildCornerCurbs(
@@ -513,7 +947,8 @@ export class RaceScene {
     height: number,
     thickness: number,
     wallMat: THREE.Material,
-    capMat: THREE.Material
+    capMat: THREE.Material,
+    cornerLedCapMat?: THREE.Material
   ): void {
     const n = samples.length;
     const halfT = thickness * 0.5;
@@ -540,6 +975,9 @@ export class RaceScene {
     const capNorm: number[] = [];
     const capUvs: number[] = [];
     const capIdx: number[] = [];
+    const ledPos: number[] = [];
+    const ledNorm: number[] = [];
+    const ledIdx: number[] = [];
 
     for (let i = 0; i <= n; i++) {
       const ip = inPts[i % n];
@@ -559,7 +997,22 @@ export class RaceScene {
         indices.push(a + 2, a + 3, b + 2, b + 2, a + 3, b + 3);
 
         const cBase = i * 2;
-        capIdx.push(cBase, cBase + 1, cBase + 2, cBase + 1, cBase + 3, cBase + 2);
+        const isCorner = cornerLedCapMat !== undefined && Math.abs(samples[i].curvature) > 0.0085;
+        if (isCorner) {
+          const ipN = inPts[(i + 1) % n];
+          const opN = outPts[(i + 1) % n];
+          const lb = ledPos.length / 3;
+          ledPos.push(
+            ip.x, height + 0.055, ip.z,
+            op.x, height + 0.055, op.z,
+            ipN.x, height + 0.055, ipN.z,
+            opN.x, height + 0.055, opN.z
+          );
+          ledNorm.push(0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0);
+          ledIdx.push(lb, lb + 1, lb + 2, lb + 1, lb + 3, lb + 2);
+        } else {
+          capIdx.push(cBase, cBase + 1, cBase + 2, cBase + 1, cBase + 3, cBase + 2);
+        }
       }
     }
 
@@ -573,14 +1026,25 @@ export class RaceScene {
     wallMesh.receiveShadow = true;
     this.trackGroup.add(wallMesh);
 
-    const capGeo = new THREE.BufferGeometry();
-    capGeo.setAttribute('position', new THREE.Float32BufferAttribute(capPos, 3));
-    capGeo.setAttribute('normal', new THREE.Float32BufferAttribute(capNorm, 3));
-    capGeo.setAttribute('uv', new THREE.Float32BufferAttribute(capUvs, 2));
-    capGeo.setIndex(capIdx);
-    const capMesh = new THREE.Mesh(capGeo, capMat);
-    capMesh.receiveShadow = true;
-    this.trackGroup.add(capMesh);
+    if (capIdx.length > 0) {
+      const capGeo = new THREE.BufferGeometry();
+      capGeo.setAttribute('position', new THREE.Float32BufferAttribute(capPos, 3));
+      capGeo.setAttribute('normal', new THREE.Float32BufferAttribute(capNorm, 3));
+      capGeo.setAttribute('uv', new THREE.Float32BufferAttribute(capUvs, 2));
+      capGeo.setIndex(capIdx);
+      const capMesh = new THREE.Mesh(capGeo, capMat);
+      capMesh.receiveShadow = true;
+      this.trackGroup.add(capMesh);
+    }
+
+    if (cornerLedCapMat && ledIdx.length > 0) {
+      const ledGeo = new THREE.BufferGeometry();
+      ledGeo.setAttribute('position', new THREE.Float32BufferAttribute(ledPos, 3));
+      ledGeo.setAttribute('normal', new THREE.Float32BufferAttribute(ledNorm, 3));
+      ledGeo.setIndex(ledIdx);
+      const ledMesh = new THREE.Mesh(ledGeo, cornerLedCapMat);
+      this.trackGroup.add(ledMesh);
+    }
   }
 
   private buildStartFinishGantry(track: TrackDefinition): void {
@@ -599,6 +1063,12 @@ export class RaceScene {
     const strip = new THREE.Mesh(stripGeo, stripMat);
     strip.position.y = 0.095;
     group.add(strip);
+
+    // When using the Blender Paris 3D Kit, ME_TRK_Start_Gantry replaces the generic procedural gantry!
+    if (track.useParisKit) {
+      this.trackGroup.add(group);
+      return;
+    }
 
     // Steel gantry pillars & overhead beam
     const span = track.trackWidth + 5;
@@ -619,7 +1089,7 @@ export class RaceScene {
     group.add(beam);
 
     // Glowing overhead banner
-    const bannerTex = this.createBannerTexture('MAD EARTH // START-FINISH', 'HUMAN DEATH PRIX LIVE', '#ff6b00');
+    const bannerTex = this.createBannerTexture('MAD EARTH // START-FINISH', 'MAD EARTH GRAND PRIX LIVE', '#ff6b00');
     const bannerGeo = new THREE.PlaneGeometry(span - 2, 2.4);
     const bannerMat = new THREE.MeshBasicMaterial({ map: bannerTex, side: THREE.DoubleSide });
     const frontBanner = new THREE.Mesh(bannerGeo, bannerMat);
@@ -641,25 +1111,81 @@ export class RaceScene {
     group.position.set(bb.x, 0, bb.z);
     group.rotation.y = bb.rotationY;
 
-    const legMat = new THREE.MeshStandardMaterial({ color: 0x27272e, metalness: 0.6, roughness: 0.5 });
-    const legGeo = new THREE.BoxGeometry(1.1, 14, 1.1);
-    const l1 = new THREE.Mesh(legGeo, legMat);
-    l1.position.set(-10, 7, 0);
-    const l2 = new THREE.Mesh(legGeo, legMat);
-    l2.position.set(10, 7, 0);
-    group.add(l1, l2);
+    const stoneMat = new THREE.MeshStandardMaterial({ color: 0x9b8a7b, roughness: 0.9, metalness: 0.04 });
+    const steelMat = new THREE.MeshStandardMaterial({ color: 0x3b3f4c, roughness: 0.72, metalness: 0.28 });
+    const rustMat = new THREE.MeshStandardMaterial({ color: 0x7c4e3b, roughness: 0.85, metalness: 0.18 });
+    const lampMat = new THREE.MeshStandardMaterial({
+      color: 0xffd480,
+      emissive: new THREE.Color(0xffc966),
+      emissiveIntensity: 2.0,
+      roughness: 0.3,
+      toneMapped: false,
+    });
 
-    const frame = new THREE.Mesh(new THREE.BoxGeometry(26, 9.5, 1.2), legMat);
-    frame.position.set(0, 15, 0);
+    // Chunky limestone concrete plinth bases + weathered steel truss posts
+    const plinthGeo = new THREE.BoxGeometry(2.4, 1.5, 2.2);
+    const legGeo = new THREE.BoxGeometry(0.75, 11.2, 0.75);
+    const braceGeo = new THREE.BoxGeometry(0.32, 7.6, 0.32);
+    for (const sx of [-8.8, 8.8]) {
+      const plinth = new THREE.Mesh(plinthGeo, stoneMat);
+      plinth.position.set(sx, 0.75, 0);
+      plinth.castShadow = true;
+      plinth.receiveShadow = true;
+      const leg = new THREE.Mesh(legGeo, steelMat);
+      leg.position.set(sx, 6.8, 0);
+      leg.castShadow = true;
+      const brace = new THREE.Mesh(braceGeo, rustMat);
+      brace.position.set(sx * 0.84, 5.2, 0);
+      brace.rotation.z = sx > 0 ? 0.34 : -0.34;
+      group.add(plinth, leg, brace);
+    }
+
+    // Horizontal cross-beam & maintenance catwalk shelf below sign
+    const beam = new THREE.Mesh(new THREE.BoxGeometry(20.6, 0.55, 1.3), rustMat);
+    beam.position.set(0, 8.2, 0);
+    const catwalk = new THREE.Mesh(new THREE.BoxGeometry(23.8, 0.32, 2.1), steelMat);
+    catwalk.position.set(0, 9.65, 0.25);
+    catwalk.castShadow = true;
+    group.add(beam, catwalk);
+
+    // Chunky slate steel billboard cabinet + top overhang trim
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(23.6, 8.2, 1.15), steelMat);
+    frame.position.set(0, 14.0, 0);
     frame.castShadow = true;
-    group.add(frame);
+    frame.receiveShadow = true;
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(24.2, 0.55, 1.55), rustMat);
+    cap.position.set(0, 18.25, 0);
+    group.add(frame, cap);
+
+    // 3 Stylized overhead floodlight brackets illuminating the sign
+    const armGeo = new THREE.BoxGeometry(0.28, 0.24, 2.0);
+    const hoodGeo = new THREE.BoxGeometry(1.1, 0.34, 0.65);
+    const bulbGeo = new THREE.BoxGeometry(0.82, 0.14, 0.35);
+    for (const lx of [-7.5, 0, 7.5]) {
+      const arm = new THREE.Mesh(armGeo, steelMat);
+      arm.position.set(lx, 18.4, 1.1);
+      const hood = new THREE.Mesh(hoodGeo, steelMat);
+      hood.position.set(lx, 18.25, 2.0);
+      const bulb = new THREE.Mesh(bulbGeo, lampMat);
+      bulb.position.set(lx, 18.06, 2.0);
+      group.add(arm, hood, bulb);
+    }
 
     const tex = this.createBannerTexture(bb.title, bb.subtitle, bb.color);
-    const faceMat = new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide });
-    const face = new THREE.Mesh(new THREE.PlaneGeometry(24.8, 8.4), faceMat);
-    face.position.set(0, 15, 0.68);
-    const backFace = new THREE.Mesh(new THREE.PlaneGeometry(24.8, 8.4), faceMat);
-    backFace.position.set(0, 15, -0.68);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const faceMat = new THREE.MeshStandardMaterial({
+      map: tex,
+      roughness: 0.68,
+      metalness: 0.08,
+      emissiveMap: tex,
+      emissive: new THREE.Color('#ffffff'),
+      emissiveIntensity: 0.45,
+      side: THREE.DoubleSide,
+    });
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(22.2, 7.1), faceMat);
+    face.position.set(0, 14.0, 0.64);
+    const backFace = new THREE.Mesh(new THREE.PlaneGeometry(22.2, 7.1), faceMat);
+    backFace.position.set(0, 14.0, -0.64);
     backFace.rotation.y = Math.PI;
     group.add(face, backFace);
 
@@ -680,6 +1206,7 @@ export class RaceScene {
         if (!loaded || this.disposed || !container.parent) return;
         while (container.children.length > 0) container.remove(container.children[0]);
         container.add(loaded);
+        this.renderer.shadowMap.needsUpdate = true;
       });
     };
 
@@ -709,6 +1236,40 @@ export class RaceScene {
     const crowdColors = [0x39ff14, 0xff4d94, 0x00e5ff, 0xfacc15, 0xa855f7, 0xff6b00];
 
     for (const prop of track.props) {
+      // When the Blender Paris 3D Kit is active, skip generic procedural meshes that are replaced by Blender GLBs!
+      if (
+        track.useParisKit &&
+        (prop.kind === 'arc_de_triomphe' ||
+          prop.kind === 'eiffel_rig' ||
+          prop.kind === 'grandstand' ||
+          prop.kind === 'pit_garage' ||
+          prop.kind === 'light_pole' ||
+          prop.kind === 'tire_stack' ||
+          prop.kind === 'jumbotron' ||
+          prop.kind === 'radar_dish' ||
+          prop.kind === 'grandstand_curve' ||
+          prop.kind === 'paris_kiosk' ||
+          prop.kind === 'wreck_car' ||
+          prop.kind === 'barricade' ||
+          prop.kind === 'burn_barrel' ||
+          prop.kind === 'paris_quarter')
+      ) {
+        continue;
+      }
+
+      if (prop.kind === 'paris_quarter' && prop.quarterId) {
+        const qId = prop.quarterId;
+        const ver = this.loadVersion;
+        void parisKitLoader.loadPack('quarters').then((pack) => {
+          if (this.disposed || this.loadVersion !== ver) return;
+          const tpl = pack.get(qId);
+          if (!tpl) return;
+          const inst = parisKitLoader.buildInstancedGroup(tpl, [{ x: 0, z: 0, rotationY: 0, scale: 1 }]);
+          wrapper.add(inst);
+        });
+        continue;
+      }
+
       const wrapper = new THREE.Group();
       wrapper.position.set(prop.x, 0, prop.z);
       wrapper.rotation.y = prop.rotationY;
@@ -766,6 +1327,33 @@ export class RaceScene {
         });
       } else if (prop.kind === 'ruin_block') {
         this.attachOptionalGlbProp(wrapper, prop, () => {
+          const isParisStyle =
+            track.id === 'paris-2077' ||
+            track.theme.groundBase.toLowerCase() === '#18161a' ||
+            track.name.toUpperCase().includes('PARIS');
+
+          if (isParisStyle) {
+            const aspect = Math.max(prop.scaleX, prop.scaleZ) / Math.max(1, Math.min(prop.scaleX, prop.scaleZ));
+            const seed = Math.abs(Math.round(prop.x * 13 + prop.z * 29 + prop.scaleX * 7));
+            const variant: ParisBlockVariant =
+              aspect > 1.75
+                ? seed % 2 === 0
+                  ? 'courtyard'
+                  : 'rotunda'
+                : (['rotunda', 'courtyard', 'wedge'][seed % 3] as ParisBlockVariant);
+            const block = createParisHaussmannBlock({
+              width: prop.scaleX,
+              depth: prop.scaleZ,
+              wallHeight: Math.max(13, prop.scaleY * 0.85),
+              variant,
+              facadeIndex: (seed % 2) as 0 | 1,
+              seed,
+              accentGlowColor: track.theme.accentGlowColor,
+            });
+            wrapper.add(block);
+            return;
+          }
+
           const body = new THREE.Mesh(
             new THREE.BoxGeometry(prop.scaleX, prop.scaleY, prop.scaleZ),
             concreteMat
@@ -1023,6 +1611,41 @@ export class RaceScene {
             wrapper.add(hulk);
           }
         });
+      } else if (prop.kind === 'eiffel_rig') {
+        this.attachOptionalGlbProp(wrapper, prop, () => {
+          const { group, searchlights } = createEiffelRig(
+            Math.max(0.5, prop.scaleY || 1),
+            track.theme.accentGlowColor
+          );
+          wrapper.add(group);
+          searchlights.forEach((s, idx) => {
+            this.searchlights.push({ obj: s, phase: idx * Math.PI * 0.85 + prop.x * 0.05 });
+          });
+        });
+      } else if (prop.kind === 'arc_de_triomphe') {
+        this.attachOptionalGlbProp(wrapper, prop, () => {
+          wrapper.add(createArcDeTriomphe(Math.max(0.5, prop.scaleY || 1), track.theme.accentGlowColor));
+        });
+      } else if (prop.kind === 'seine_river') {
+        this.attachOptionalGlbProp(wrapper, prop, () => {
+          const river = createSeineRiverSegment(prop.scaleZ || 480, prop.scaleX || 62);
+          wrapper.add(river);
+          if (typeof river.userData.updateWater === 'function') {
+            this.waterUpdaters.push(river.userData.updateWater as (elapsed: number) => void);
+          }
+        });
+      } else if (prop.kind === 'fire_pit') {
+        this.attachOptionalGlbProp(wrapper, prop, () => {
+          const { group, fireLight, coreMesh } = createUrbanFirePit(Math.max(0.5, prop.scaleY || 1));
+          wrapper.add(group);
+          this.firePits.push({
+            light: fireLight,
+            core: coreMesh,
+            baseIntensity: fireLight.intensity,
+            phase: prop.x * 0.13 + prop.z * 0.07,
+          });
+        });
+        this.chimneyPositions.push(new THREE.Vector3(prop.x, 3.2, prop.z));
       } else if (prop.kind === 'custom_glb') {
         // Direct user-imported .glb asset (falls back to labeled crate until .glb file is placed!)
         this.attachOptionalGlbProp(wrapper, prop, () => {
@@ -1043,11 +1666,13 @@ export class RaceScene {
    */
   public renderPreviewFrame(dt: number): void {
     if (this.disposed) return;
+    // Scenery shadows in the Paris editor only change when the track or a model is rebuilt.
+    this.renderer.shadowMap.autoUpdate = !this.useParisKit;
     this.previewElapsed += dt;
     this.animateTrackAtmosphere(dt, this.previewElapsed);
     this.updateParticles(dt);
     this.updateCameraTransform(dt);
-    this.renderer.render(this.scene, this.camera);
+    this.renderFrame();
   }
 
   private animateTrackAtmosphere(dt: number, elapsed: number): void {
@@ -1056,6 +1681,19 @@ export class RaceScene {
     }
     for (const c of this.cheeringCrowds) {
       c.obj.position.y = c.baseY + Math.abs(Math.sin(elapsed * 4.5 + c.phase)) * 0.28;
+    }
+    for (const sl of this.searchlights) {
+      sl.obj.rotation.y = Math.sin(elapsed * 0.55 + sl.phase) * 0.95;
+      sl.obj.rotation.x = Math.cos(elapsed * 0.38 + sl.phase) * 0.22;
+    }
+    for (const upd of this.waterUpdaters) {
+      upd(elapsed);
+    }
+    for (const fp of this.firePits) {
+      const flicker = 0.82 + Math.sin(elapsed * 13 + fp.phase) * 0.14 + Math.sin(elapsed * 29 + fp.phase) * 0.08;
+      fp.light.intensity = fp.baseIntensity * flicker;
+      fp.core.scale.y = 0.85 + flicker * 0.35;
+      fp.core.rotation.y += dt * 2.2;
     }
     this.smokeAccumulator += dt;
     if (this.smokeAccumulator > 0.14 && this.chimneyPositions.length > 0) {
@@ -1385,7 +2023,7 @@ export class RaceScene {
     }
 
     this.updateCameraTransform(dt);
-    this.renderer.render(this.scene, this.camera);
+    this.renderFrame();
   }
 
   private createCarVisual(racer: RacerState): CarVisual {
@@ -1839,7 +2477,7 @@ export class RaceScene {
       this.desiredZoom = Math.min(this.desiredZoom, 92);
     } else {
       this.desiredTarget.set(0, 0, 0);
-      this.desiredZoom = 235;
+      this.desiredZoom = this.useParisKit ? 195 : 235;
     }
   }
 
@@ -1856,11 +2494,12 @@ export class RaceScene {
   public resetCamera(): void {
     this.followRacerId = null;
     this.desiredTarget.set(0, 0, 0);
-    this.desiredZoom = 235;
+    this.desiredZoom = this.useParisKit ? 195 : 235;
   }
 
   private updateCameraTransform(dt: number): void {
-    const lerp = Math.min(1, dt * 6.5);
+    const camDt = dt > 0 ? dt : 1 / 60;
+    const lerp = Math.min(1, camDt * 6.5);
     this.camTarget.lerp(this.desiredTarget, lerp);
     this.zoomDist += (this.desiredZoom - this.zoomDist) * lerp;
 
@@ -1874,10 +2513,10 @@ export class RaceScene {
       this.shakeIntensity = 0;
     }
 
-    // Classic isometric elevated angle (looking from South-East toward North-West)
-    const offsetX = this.zoomDist * 0.72;
-    const offsetY = this.zoomDist * 1.18;
-    const offsetZ = this.zoomDist * 0.92;
+    // Cinematic diorama isometric angle (~37 deg for Paris so facades, awnings & depth pop!)
+    const offsetX = this.zoomDist * (this.useParisKit ? 0.78 : 0.72);
+    const offsetY = this.zoomDist * (this.useParisKit ? 0.88 : 1.18);
+    const offsetZ = this.zoomDist * (this.useParisKit ? 0.98 : 0.92);
 
     this.camera.position.set(
       this.camTarget.x + offsetX + shakeX,
@@ -1885,6 +2524,19 @@ export class RaceScene {
       this.camTarget.z + offsetZ + shakeZ
     );
     this.camera.lookAt(this.camTarget.x, 0, this.camTarget.z);
+
+    // Keep tight 2048x2048 shadow frustum snapped around camTarget (zero jitter + refreshes when panning!)
+    if (this.useFocusedShadow) {
+      const snapX = Math.round(this.camTarget.x / 2) * 2;
+      const snapZ = Math.round(this.camTarget.z / 2) * 2;
+      this.sunLight.target.position.set(snapX, 0, snapZ);
+      this.sunLight.position.set(snapX + this.sunOffset.x, this.sunOffset.y, snapZ + this.sunOffset.z);
+      if (snapX !== this.lastShadowSnapX || snapZ !== this.lastShadowSnapZ) {
+        this.lastShadowSnapX = snapX;
+        this.lastShadowSnapZ = snapZ;
+        this.renderer.shadowMap.needsUpdate = true;
+      }
+    }
   }
 
   public resize(): void {
@@ -1893,7 +2545,23 @@ export class RaceScene {
     const h = Math.max(1, this.container.clientHeight);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
-    this.renderer.setSize(w, h);
+    this.setRenderSize(w, h);
+  }
+
+  private setRenderSize(width: number, height: number): void {
+    const deviceRatio = Math.min(window.devicePixelRatio || 1, 2);
+    const pixelRatio = this.useParisKit
+      ? Math.min(deviceRatio, Math.sqrt(PARIS_MAX_RENDER_PIXELS / Math.max(1, width * height)))
+      : deviceRatio;
+    if (this.renderer.getPixelRatio() !== pixelRatio) this.renderer.setPixelRatio(pixelRatio);
+    this.renderer.setSize(width, height);
+    if (this.composer) {
+      this.composer.setPixelRatio(pixelRatio);
+      this.composer.setSize(width, height);
+    }
+    if (this.bloomPass) {
+      this.bloomPass.resolution.set(Math.max(1, Math.floor(width * 0.5)), Math.max(1, Math.floor(height * 0.5)));
+    }
   }
 
   private bindEvents(): void {
@@ -2002,6 +2670,17 @@ export class RaceScene {
     window.removeEventListener('pointerup', this.handlePointerUp);
     el.removeEventListener('wheel', this.handleWheel);
     window.removeEventListener('resize', this.handleResize);
+    for (const tex of this.cachedTextureSet) tex.dispose();
+    this.tiledTextureCache.clear();
+    this.cachedTextureSet.clear();
+    if (this.sunsetEnvRT) {
+      this.sunsetEnvRT.dispose();
+      this.sunsetEnvRT = null;
+    }
+    if (this.composer) {
+      this.composer.dispose();
+      this.composer = null;
+    }
     this.renderer.dispose();
     if (el.parentElement === this.container) {
       this.container.removeChild(el);
@@ -2028,6 +2707,111 @@ export class RaceScene {
     ctx.lineWidth = 2;
     ctx.strokeRect(1, 1, 254, 254);
     return new THREE.CanvasTexture(c);
+  }
+
+  private createPaintedGroundTexture(
+    baseColor: string,
+    strokes: NonNullable<TrackDefinition['groundPaint']>
+  ): THREE.CanvasTexture {
+    // Crisp Grid-Snapped Tactile Diorama Tiles (20x20m cells, sharp stone curb borders, ZERO blurry radial gradients!)
+    const size = 1024;
+    const c = document.createElement('canvas');
+    c.width = size;
+    c.height = size;
+    const ctx = c.getContext('2d')!;
+    ctx.fillStyle = baseColor;
+    ctx.fillRect(0, 0, size, size);
+
+    // Crisp Parisian sidewalk flagstone paving grid across base ground
+    const worldSpan = 1100;
+    const cellMeters = 20;
+    const gridN = Math.ceil(worldSpan / cellMeters); // 55x55 grid
+    const cellPx = size / gridN;
+
+    ctx.strokeStyle = 'rgba(40, 32, 42, 0.14)';
+    ctx.lineWidth = 1;
+    for (let i = 0; i <= gridN * 2; i++) {
+      const p = i * (cellPx * 0.5);
+      ctx.beginPath();
+      ctx.moveTo(p, 0);
+      ctx.lineTo(p, size);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(0, p);
+      ctx.lineTo(size, p);
+      ctx.stroke();
+    }
+
+    // Rasterize brush strokes cleanly onto the 20x20m architectural tile grid!
+    const grid: string[][] = Array.from({ length: gridN }, () => Array(gridN).fill('base'));
+    for (const s of strokes) {
+      const rSq = s.radius * s.radius;
+      const minGx = Math.max(0, Math.floor((s.x - s.radius + worldSpan * 0.5) / cellMeters));
+      const maxGx = Math.min(gridN - 1, Math.floor((s.x + s.radius + worldSpan * 0.5) / cellMeters));
+      const minGz = Math.max(0, Math.floor((s.z - s.radius + worldSpan * 0.5) / cellMeters));
+      const maxGz = Math.min(gridN - 1, Math.floor((s.z + s.radius + worldSpan * 0.5) / cellMeters));
+      for (let gx = minGx; gx <= maxGx; gx++) {
+        const cx = (gx + 0.5) * cellMeters - worldSpan * 0.5;
+        for (let gz = minGz; gz <= maxGz; gz++) {
+          const cz = (gz + 0.5) * cellMeters - worldSpan * 0.5;
+          if ((cx - s.x) ** 2 + (cz - s.z) ** 2 <= rSq) {
+            grid[gx][gz] = s.material;
+          }
+        }
+      }
+    }
+
+    const tileStyle: Record<string, { fill: string; curb: string; innerShade: string }> = {
+      asphalt: { fill: '#4e4850', curb: '#786e68', innerShade: 'rgba(20,18,24,0.16)' },
+      sidewalk: { fill: '#ab9d92', curb: '#c7bab0', innerShade: 'rgba(60,50,55,0.10)' },
+      grass: { fill: '#7c7748', curb: '#b8aa9d', innerShade: 'rgba(35,38,18,0.20)' },
+      dirt: { fill: '#826754', curb: '#a18c7c', innerShade: 'rgba(35,24,18,0.18)' },
+      water: { fill: '#2c5875', curb: '#9c9189', innerShade: 'rgba(12,26,38,0.24)' },
+    };
+
+    const curbPx = Math.max(2, cellPx * 0.11);
+    for (let gx = 0; gx < gridN; gx++) {
+      for (let gz = 0; gz < gridN; gz++) {
+        const mat = grid[gx][gz];
+        if (mat === 'base') continue;
+        const st = tileStyle[mat];
+        if (!st) continue;
+        const x0 = gx * cellPx;
+        const y0 = gz * cellPx;
+        ctx.fillStyle = st.fill;
+        ctx.fillRect(x0, y0, cellPx + 0.5, cellPx + 0.5);
+
+        // Draw crisp architectural stone curbs ONLY along exposed edges where neighbor differs!
+        const diffN = gz === 0 || grid[gx][gz - 1] !== mat;
+        const diffS = gz === gridN - 1 || grid[gx][gz + 1] !== mat;
+        const diffW = gx === 0 || grid[gx - 1][gz] !== mat;
+        const diffE = gx === gridN - 1 || grid[gx + 1][gz] !== mat;
+
+        ctx.fillStyle = st.curb;
+        if (diffN) ctx.fillRect(x0, y0, cellPx + 0.5, curbPx);
+        if (diffS) ctx.fillRect(x0, y0 + cellPx - curbPx, cellPx + 0.5, curbPx);
+        if (diffW) ctx.fillRect(x0, y0, curbPx, cellPx + 0.5);
+        if (diffE) ctx.fillRect(x0 + cellPx - curbPx, y0, curbPx, cellPx + 0.5);
+
+        // Subtle crisp inner shadow next to curb (tactile diorama depth!)
+        ctx.fillStyle = st.innerShade;
+        if (diffN) ctx.fillRect(x0 + curbPx, y0 + curbPx, cellPx - curbPx * 2, curbPx * 0.7);
+        if (diffW) ctx.fillRect(x0 + curbPx, y0 + curbPx, curbPx * 0.7, cellPx - curbPx * 2);
+      }
+    }
+
+    // Subtle organic surface grain
+    for (let i = 0; i < 6500; i++) {
+      const px = (i * 197 + 31) % size;
+      const py = (i * 353 + 17) % size;
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.035)' : 'rgba(28,22,30,0.06)';
+      ctx.fillRect(px, py, 2, 2);
+    }
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 8;
+    return tex;
   }
 
   private createAsphaltTexture(baseColor = '#383842'): THREE.CanvasTexture {

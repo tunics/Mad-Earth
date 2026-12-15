@@ -1,0 +1,90 @@
+{
+  "version": "1.0",
+  "asset": "ME_LMK_Arc_Triomphe",
+  "lods": {
+    "L0": {
+      "tris": 2292,
+      "draw_calls": 5,
+      "materials": [
+        "ME_Opaque",
+        "ME_NeonPink",
+        "ME_NeonCyan",
+        "ME_NeonAmber",
+        "ME_Decals"
+      ],
+      "bbox_min": [
+        -13.3,
+        -9.801,
+        -0.376
+      ],
+      "bbox_max": [
+        14.861,
+        10.056,
+        27.2
+      ]
+    },
+    "L1": {
+      "tris": 1656,
+      "draw_calls": 5,
+      "materials": [
+        "ME_Opaque",
+        "ME_NeonPink",
+        "ME_NeonCyan",
+        "ME_NeonAmber",
+        "ME_Decals"
+      ],
+      "bbox_min": [
+        -13.3,
+        -9.492,
+        -0.353
+      ],
+      "bbox_max": [
+        14.258,
+        10.187,
+        27.2
+      ]
+    },
+    "L2": {
+      "tris": 624,
+      "draw_calls": 2,
+      "materials": [
+        "ME_Opaque",
+        "ME_NeonPink"
+      ],
+      "bbox_min": [
+        -12.85,
+        -8.455,
+        0.0
+      ],
+      "bbox_max": [
+        13.285,
+        9.958,
+        27.2
+      ]
+    },
+    "L3": {
+      "tris": 360,
+      "draw_calls": 2,
+      "materials": [
+        "ME_Opaque",
+        "ME_NeonPink"
+      ],
+      "bbox_min": [
+        -12.85,
+        -6.85,
+        0.0
+      ],
+      "bbox_max": [
+        12.85,
+        6.85,
+        27.2
+      ]
+    }
+  },
+  "glb_kb": {
+    "L0": 423.6,
+    "L1": 370.2,
+    "L2": 54.9,
+    "L3": 32.8
+  }
+}

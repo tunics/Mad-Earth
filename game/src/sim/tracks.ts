@@ -2,6 +2,7 @@ import type {
   CustomTrackBlueprint,
   SpeedZoneName,
   TrackBillboard,
+  TrackControlPoint,
   TrackDefinition,
   TrackOilSpot,
   TrackProp,
@@ -11,10 +12,7 @@ import type {
 } from './types';
 import { clamp } from './data';
 
-export interface Vec2 {
-  x: number;
-  z: number;
-}
+export type Vec2 = TrackControlPoint;
 
 export const TRACK_THEME_PRESETS: Record<TrackThemePresetId, { label: string; theme: TrackTheme }> = {
   paris: {
@@ -34,6 +32,25 @@ export const TRACK_THEME_PRESETS: Record<TrackThemePresetId, { label: string; th
       hemiSkyColor: '#88a8e6',
       hemiGroundColor: '#2e1f18',
       accentGlowColor: '#ff5500',
+    },
+  },
+  paris_night: {
+    label: 'Paris Fim de Tarde (Guia Oficial)',
+    theme: {
+      skyColor: '#4c3e64',
+      fogColor: '#6b5378',
+      fogDensity: 0.00016,
+      groundBase: '#988a81',
+      asphaltBase: '#575058',
+      dirtBase: '#8c7e74',
+      wallColor: '#a6998f',
+      wallCapColor: '#ff52a8',
+      curbPrimary: '#d9386b',
+      curbSecondary: '#f2ece4',
+      sunColor: '#ffbe78',
+      hemiSkyColor: '#8d7bc7',
+      hemiGroundColor: '#442f3d',
+      accentGlowColor: '#ff7b24',
     },
   },
   atacama: {
@@ -160,35 +177,53 @@ export function analyzeTrackPinchRisks(
   return { risks, minRadius, minSafeRadius };
 }
 
-function evalClosedCatmullRom(points: Vec2[], tNorm: number): Vec2 {
+export function getEffectiveBezierHandles(
+  points: TrackControlPoint[],
+  index: number
+): { inHandle: { x: number; z: number }; outHandle: { x: number; z: number } } {
+  const n = points.length;
+  const prev = points[(index - 1 + n) % n];
+  const cur = points[index];
+  const next = points[(index + 1) % n];
+  const autoOut = { x: (next.x - prev.x) / 6, z: (next.z - prev.z) / 6 };
+  const autoIn = { x: -autoOut.x, z: -autoOut.z };
+  return {
+    inHandle: cur.inHandle ?? autoIn,
+    outHandle: cur.outHandle ?? autoOut,
+  };
+}
+
+export function evalClosedTrackSpline(points: TrackControlPoint[], tNorm: number): { x: number; z: number } {
   const n = points.length;
   const scaled = (((tNorm % 1) + 1) % 1) * n;
   const i1 = Math.floor(scaled) % n;
+  const i2 = (i1 + 1) % n;
   const u = scaled - Math.floor(scaled);
 
-  const p0 = points[(i1 - 1 + n) % n];
-  const p1 = points[i1];
-  const p2 = points[(i1 + 1) % n];
-  const p3 = points[(i1 + 2) % n];
+  const pA = points[i1];
+  const pB = points[i2];
+  const hA = getEffectiveBezierHandles(points, i1).outHandle;
+  const hB = getEffectiveBezierHandles(points, i2).inHandle;
 
+  const c1x = pA.x + hA.x;
+  const c1z = pA.z + hA.z;
+  const c2x = pB.x + hB.x;
+  const c2z = pB.z + hB.z;
+
+  const omt = 1 - u;
+  const omt2 = omt * omt;
+  const omt3 = omt2 * omt;
   const u2 = u * u;
   const u3 = u2 * u;
 
-  const x =
-    0.5 *
-    (2 * p1.x +
-      (-p0.x + p2.x) * u +
-      (2 * p0.x - 5 * p1.x + 4 * p2.x - p3.x) * u2 +
-      (-p0.x + 3 * p1.x - 3 * p2.x + p3.x) * u3);
+  return {
+    x: omt3 * pA.x + 3 * omt2 * u * c1x + 3 * omt * u2 * c2x + u3 * pB.x,
+    z: omt3 * pA.z + 3 * omt2 * u * c1z + 3 * omt * u2 * c2z + u3 * pB.z,
+  };
+}
 
-  const z =
-    0.5 *
-    (2 * p1.z +
-      (-p0.z + p2.z) * u +
-      (2 * p0.z - 5 * p1.z + 4 * p2.z - p3.z) * u2 +
-      (-p0.z + 3 * p1.z - 3 * p2.z + p3.z) * u3);
-
-  return { x, z };
+function evalClosedCatmullRom(points: Vec2[], tNorm: number): Vec2 {
+  return evalClosedTrackSpline(points, tNorm);
 }
 
 function classifyZone(absCurvature: number): { zone: SpeedZoneName; speedLimitKmh: number } {
@@ -640,7 +675,7 @@ export function createParis2077Track(): TrackDefinition {
   ];
 
   const billboards: TrackBillboard[] = [
-    { x: 12, z: -130, rotationY: 0, title: 'FRANCA 2077', subtitle: 'HUMAN DEATH PRIX', color: '#ff4d94' },
+    { x: 12, z: -130, rotationY: 0, title: 'FRANCA 2077', subtitle: 'MAD EARTH GRAND PRIX', color: '#ff4d94' },
     { x: 16, z: -34, rotationY: -0.25, title: 'NO FUTURE', subtitle: 'ONLY FUEL', color: '#a855f7' },
     { x: 208, z: -24, rotationY: -Math.PI / 2, title: 'NEO DIESEL', subtitle: 'LIVE GALACTIC FEED', color: '#39ff14' },
     { x: 194, z: 112, rotationY: -Math.PI / 2, title: 'RUST & GLORY', subtitle: 'SPONSORED BY BLS', color: '#ff6b00' },
@@ -968,7 +1003,7 @@ export function buildTrackFromBlueprint(bp: CustomTrackBlueprint): TrackDefiniti
     { x: 130, z: 60 },
     { x: 0, z: 135 },
   ];
-  return buildTrackFromSpline(
+  const built = buildTrackFromSpline(
     bp.id,
     bp.name.toUpperCase(),
     bp.subtitle || 'Circuito Customizado // Editor 3D',
@@ -981,6 +1016,20 @@ export function buildTrackFromBlueprint(bp: CustomTrackBlueprint): TrackDefiniti
     bp.billboards ?? [],
     bp.props ?? []
   );
+  if (bp.useParisKit) {
+    built.useParisKit = true;
+    built.parisAutoPopulate = bp.parisAutoPopulate ?? false;
+  }
+  if (bp.groundPaint && bp.groundPaint.length > 0) {
+    built.groundPaint = bp.groundPaint;
+  }
+  if (bp.legoCells && bp.legoCells.length > 0) {
+    built.legoCells = bp.legoCells;
+  }
+  if (bp.treeClusters && bp.treeClusters.length > 0) {
+    built.treeClusters = bp.treeClusters;
+  }
+  return built;
 }
 
 export function loadCustomTrackBlueprints(): CustomTrackBlueprint[] {
@@ -1026,6 +1075,171 @@ export function getAllAvailableTracks(): Array<{ id: string; name: string; profi
     isCustom: true,
   }));
   return [...builtIn, ...custom];
+}
+
+export function getParisGpNightBlueprint(): CustomTrackBlueprint {
+  // Compacted (~1.75 km, < 2 km) Champs-Elysees / Arc de Triomphe / Park / Eiffel 8K Rig / Seine River circuit!
+  // Clockwise layout inspired by the Paris GP concept art:
+  // - Long Champs-Elysees straight East from the Arc de Triomphe roundabout
+  // - Technical sweeping S-curves through the North-East park sector
+  // - Fast descent along the Seine River wrapping around the Eiffel Tower 8K Broadcast Rig
+  // - Southern sweeping chicane returning West along Champs-Elysees back around the Arc!
+  const controlPoints: Vec2[] = [
+    { x: -154, z: -26 },
+    { x: -82, z: -22 },
+    { x: 4, z: -18 },
+    { x: 52, z: -36 },
+    { x: 34, z: -78 },
+    { x: 74, z: -112 },
+    { x: 118, z: -156 },
+    { x: 174, z: -158 },
+    { x: 198, z: -120 },
+    { x: 152, z: -84 },
+    { x: 152, z: -32 },
+    { x: 186, z: 18 },
+    { x: 196, z: 96 },
+    { x: 186, z: 160 },
+    { x: 132, z: 176 },
+    { x: 74, z: 144 },
+    { x: 30, z: 116 },
+    { x: 36, z: 66 },
+    { x: 4, z: 32 },
+    { x: -78, z: 30 },
+    { x: -154, z: 34 },
+    { x: -198, z: 26 },
+    { x: -214, z: 4 },
+    { x: -198, z: -18 },
+  ];
+
+  const trackWidth = 18.5;
+  const shoulderWidth = 3.8;
+
+  const props: TrackProp[] = [
+    // Iconic hero landmark anchors (new Chunky Golden-Hour Arc de Triomphe & Eiffel 8K Rig!)
+    { kind: 'arc_de_triomphe', x: -172, z: 4, scaleX: 1, scaleY: 1, scaleZ: 1, rotationY: Math.PI / 2 },
+    { kind: 'eiffel_rig', x: 118, z: 74, scaleX: 1, scaleY: 1, scaleZ: 1, rotationY: 0.72 },
+
+    // Explicit user-editable Grandstands (Straight & Curved — zero hidden procedural grandstands!)
+    { kind: 'grandstand', x: -12, z: -46, scaleX: 14, scaleY: 12, scaleZ: 32, rotationY: 0 },
+    { kind: 'grandstand', x: -56, z: 54, scaleX: 14, scaleY: 12, scaleZ: 32, rotationY: Math.PI },
+    { kind: 'grandstand_curve', x: -214, z: -42, scaleX: 14, scaleY: 12, scaleZ: 22, rotationY: 0.72 },
+    { kind: 'grandstand_curve', x: -222, z: 44, scaleX: 14, scaleY: 12, scaleZ: 22, rotationY: 2.38 },
+    { kind: 'grandstand', x: 144, z: -186, scaleX: 14, scaleY: 12, scaleZ: 32, rotationY: 0 },
+
+    // Post-apocalyptic Parisian street life props (kiosks, abandoned cars, barricades & burning barrels!)
+    { kind: 'paris_kiosk', x: -144, z: -44, scaleX: 4.5, scaleY: 6, scaleZ: 4.5, rotationY: 0.2 },
+    { kind: 'paris_kiosk', x: -100, z: 4, scaleX: 4.5, scaleY: 6, scaleZ: 4.5, rotationY: -0.4 },
+    { kind: 'wreck_car', x: -134, z: 48, scaleX: 2.2, scaleY: 2, scaleZ: 4.6, rotationY: 1.32 },
+    { kind: 'wreck_car', x: -64, z: -46, scaleX: 2.2, scaleY: 2, scaleZ: 4.6, rotationY: -1.78 },
+    { kind: 'wreck_car', x: -162, z: -56, scaleX: 2.2, scaleY: 2, scaleZ: 4.6, rotationY: 0.55 },
+    { kind: 'barricade', x: -72, z: -46, scaleX: 6, scaleY: 2, scaleZ: 2.5, rotationY: 0.15 },
+    { kind: 'barricade', x: -102, z: 48, scaleX: 6, scaleY: 2, scaleZ: 2.5, rotationY: 3.0 },
+    { kind: 'burn_barrel', x: -78, z: -48, scaleX: 2, scaleY: 2.2, scaleZ: 2, rotationY: 0.4 },
+    { kind: 'burn_barrel', x: -116, z: 50, scaleX: 2, scaleY: 2.2, scaleZ: 2, rotationY: -0.6 },
+  ];
+
+  const billboards: TrackBillboard[] = [
+    { x: 34, z: -58, rotationY: 0.25, title: 'PARIS GP', subtitle: 'CHAMPS-ÉLYSÉES 8K', color: '#ff3fa4' },
+    { x: 112, z: -186, rotationY: 0.25, title: 'LITTLE TIGER', subtitle: 'NOSSO DINHEIRO LAVADO', color: '#36d7ff' },
+    { x: 162, z: 204, rotationY: Math.PI, title: 'OPAQUE AI', subtitle: 'SUA CRIATIVIDADE. NOSSA.', color: '#a855f7' },
+    { x: -16, z: 58, rotationY: Math.PI, title: 'McDROGAS', subtitle: 'MAD EARTH GRAND PRIX', color: '#ef4444' },
+  ];
+
+  // Portão 2: 4-bit Bitmask LEGO City Blocks (20x20m exact grid, zero track overlap!)
+  const legoCells: NonNullable<CustomTrackBlueprint['legoCells']> = [
+    // 1. Hero 3x3 Parisian City Block North of Champs-Élysées (showcases Corner, Tee, Fill courtyard & bombed Corner_Ruin!)
+    { gx: -6, gz: -5, kind: 'haussmann' },
+    { gx: -5, gz: -5, kind: 'haussmann' },
+    { gx: -4, gz: -5, kind: 'haussmann' },
+    { gx: -6, gz: -4, kind: 'haussmann' },
+    { gx: -5, gz: -4, kind: 'haussmann' },
+    { gx: -4, gz: -4, kind: 'haussmann' },
+    { gx: -6, gz: -3, kind: 'haussmann' },
+    { gx: -5, gz: -3, kind: 'haussmann' },
+    { gx: -4, gz: -3, kind: 'ruin' }, // Dramatic bombed-out corner right facing the straight!
+
+    // 2. Northwest L-shaped Boulevard Row near Arc de Triomphe (End + Row_Ruin + Corner + End!)
+    { gx: -10, gz: -4, kind: 'haussmann' },
+    { gx: -10, gz: -3, kind: 'haussmann' },
+    { gx: -9, gz: -3, kind: 'ruin' }, // Bombed row center!
+    { gx: -8, gz: -3, kind: 'haussmann' },
+
+    // 3. North-Center 2x2 Block (between the 3x3 block and Northeast Park)
+    { gx: -2, gz: -5, kind: 'haussmann' },
+    { gx: -1, gz: -5, kind: 'haussmann' },
+    { gx: -2, gz: -4, kind: 'haussmann' },
+    { gx: -1, gz: -4, kind: 'haussmann' },
+
+    // 4. South Champs-Élysées 3x2 City Block (with bombed corner facing the chicane!)
+    { gx: -8, gz: 3, kind: 'haussmann' },
+    { gx: -7, gz: 3, kind: 'haussmann' },
+    { gx: -6, gz: 3, kind: 'haussmann' },
+    { gx: -8, gz: 4, kind: 'haussmann' },
+    { gx: -7, gz: 4, kind: 'haussmann' },
+    { gx: -6, gz: 4, kind: 'ruin' },
+
+    // 5. South-West Row hugging the Arc exit
+    { gx: -11, gz: 3, kind: 'haussmann' },
+    { gx: -10, gz: 3, kind: 'haussmann' },
+    { gx: -11, gz: 5, kind: 'haussmann' }, // Standalone Solo block
+
+    // 6. South-East 2x2 Quarter flanking the Southern park lawn
+    { gx: -2, gz: 4, kind: 'haussmann' },
+    { gx: -1, gz: 4, kind: 'haussmann' },
+    { gx: -2, gz: 5, kind: 'haussmann' },
+    { gx: -1, gz: 5, kind: 'ruin' },
+  ];
+
+  const oilSpecs = [
+    { tNorm: 0.16, lateralFraction: 0.2, radius: 3.6 },
+    { tNorm: 0.42, lateralFraction: -0.25, radius: 3.8 },
+    { tNorm: 0.68, lateralFraction: 0.18, radius: 3.8 },
+    { tNorm: 0.86, lateralFraction: -0.22, radius: 3.6 },
+  ];
+
+  return {
+    id: 'paris-gp-night-draft',
+    name: 'PARIS NEON RUINS — KIT 3D',
+    subtitle: 'Pôr do Sol em Paris // Quarteirões LEGO Auto-Tiling, Pincel de Chão & Monumentos',
+    profileTag: 'Pôr do Sol & LEGO 3D',
+    themePresetId: 'paris_night',
+    useParisKit: true,
+    parisAutoPopulate: false,
+    legoCells,
+    treeClusters: [
+      // Park / Lush branching trees in gardens & boulevard median
+      { x: 96, z: -92, radius: 42, variant: 'park', seed: 101 },
+      { x: 96, z: -14, radius: 34, variant: 'park', seed: 202 },
+      { x: 112, z: 128, radius: 32, variant: 'park', seed: 303 },
+      { x: -64, z: 86, radius: 28, variant: 'park', seed: 404 },
+      { x: -75, z: 4, radius: 24, variant: 'park', seed: 505 },
+      { x: -120, z: 4, radius: 18, variant: 'park', seed: 606 },
+      // Twisted dry/autumn ruin trees near bombed outskirts
+      { x: -60, z: -84, radius: 22, variant: 'dead', seed: 707 },
+      { x: -162, z: -104, radius: 26, variant: 'dead', seed: 808 },
+      { x: -196, z: 102, radius: 26, variant: 'dead', seed: 909 },
+    ],
+    groundPaint: [
+      // Feathered transparent texture accents brushed cleanly over the solid matte stone base (zero PS1 tile grid!)
+      { x: -172, z: 4, radius: 52, material: 'sidewalk' },
+      { x: -95, z: 4, radius: 48, material: 'sidewalk' },
+      { x: 118, z: 74, radius: 50, material: 'sidewalk' },
+      { x: 96, z: -92, radius: 58, material: 'grass' },
+      { x: 94, z: -12, radius: 46, material: 'grass' },
+      { x: 112, z: 128, radius: 44, material: 'grass' },
+      { x: -60, z: -82, radius: 34, material: 'grass' },
+      { x: -64, z: 86, radius: 38, material: 'grass' },
+      { x: -162, z: -102, radius: 36, material: 'dirt' },
+      { x: -196, z: 102, radius: 38, material: 'dirt' },
+      { x: -90, z: 118, radius: 42, material: 'asphalt' },
+    ],
+    controlPoints,
+    trackWidth,
+    shoulderWidth,
+    oilSpecs,
+    billboards,
+    props,
+  };
 }
 
 export function getBuiltInBlueprint(trackId: string): CustomTrackBlueprint {

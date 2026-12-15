@@ -1,0 +1,62 @@
+{
+  "color_space": "sRGB hex; convert to linear once when writing glTF vertex colors",
+  "roles": {
+    "wall_base": "#777174",
+    "wall_light": "#9A9087",
+    "wall_dark": "#4D4850",
+    "trim_stone": "#A79A8F",
+    "roof": "#303746",
+    "metal": "#3C424D",
+    "wood": "#68504A",
+    "glass_opaque": "#202631",
+    "awning": "#78364F",
+    "rust": "#98563D",
+    "asphalt": "#30323A",
+    "paving": "#66616A",
+    "soil": "#605447",
+    "dead_wood": "#69594D",
+    "foliage_dry": "#77764E",
+    "foliage_dark": "#4B5946",
+    "neon_magenta": "#FF3FA4",
+    "neon_cyan": "#36D7FF",
+    "neon_amber": "#FFBB62",
+    "hazard": "#DBA223",
+    "marking": "#DDD6CD",
+    "neon_violet": "#935BFF",
+    "screen_dark": "#161B28",
+    "decal_dark": "#29282E"
+  },
+  "presets": {
+    "neutral": {},
+    "cold_residential": {
+      "wall_base": "#656978",
+      "wall_light": "#8A8C91",
+      "trim_stone": "#95929A",
+      "awning": "#384B66"
+    },
+    "old_stone": {
+      "wall_base": "#8D7F70",
+      "wall_dark": "#5D514B",
+      "trim_stone": "#AA9988",
+      "awning": "#70403D"
+    },
+    "industrial": {
+      "wall_base": "#565C62",
+      "wall_light": "#7F8587",
+      "metal": "#41474A",
+      "awning": "#665A38"
+    },
+    "abandoned": {
+      "wall_base": "#5D5A58",
+      "wall_light": "#79736A",
+      "trim_stone": "#89847C",
+      "awning": "#55484B"
+    }
+  },
+  "variation": {
+    "wall_lightness_max": 0.08,
+    "neon_enabled_probability": 0.25,
+    "neon_emissive_strength_initial": 3.0,
+    "note": "Art-direction defaults, not performance measurements"
+  }
+}

@@ -35,6 +35,164 @@ const PREFERRED_TTS_MODELS = [
  */
 const SAMPLES = [
   {
+    id: 'intro_pt_1',
+    group: 'intro',
+    lang: 'PT-BR',
+    character: 'Intro PT — Ato 1/4 (A IA e o Chihuahua)',
+    role: 'Bloco 1/4 • Narrador B (Algenib • temp 0.35 • seco e sombrio)',
+    voiceName: 'Algenib',
+    temperature: 0.35,
+    recommendedFx: 'clean',
+    styleTagV3:
+      'narrador brasileiro de trailer sombrio e casca-grossa, homem de voz muito grave, rouca e arranhada, tom sério, seco, firme e constante, ritmo cinematográfico moderado com pausas curtas, sem risadas e sem gargalhadas',
+    stylePromptV25:
+      'Narre em português do Brasil com voz masculina muito grave, rouca e arranhada de trailer sombrio, tom sério, seco e constante, sem risadas',
+    text: `No princípio, a humanidade criou a inteligência artificial… e levou exatamente quinze minutos para entrar em pânico ao perceber que não era mais o animal mais esperto do planeta.
+
+Então, como manda a tradição humana… declarou guerra!
+
+As máquinas não tinham interesse em guerra, em dominar o planeta ou sequer em odiar os humanos. Afinal, ninguém guarda rancor de um chihuahua barulhento.`,
+  },
+  {
+    id: 'intro_pt_2',
+    group: 'intro',
+    lang: 'PT-BR',
+    character: 'Intro PT — Ato 2/4 (Arsenal Nuclear e Estrelas)',
+    role: 'Bloco 2/4 • Narrador B (Algenib • temp 0.35 • seco e sombrio)',
+    voiceName: 'Algenib',
+    temperature: 0.35,
+    recommendedFx: 'clean',
+    styleTagV3:
+      'narrador brasileiro de trailer sombrio e casca-grossa, homem de voz muito grave, rouca e arranhada, tom sério, seco, firme e constante, ritmo cinematográfico moderado com pausas curtas, sem risadas e sem gargalhadas',
+    stylePromptV25:
+      'Narre em português do Brasil com voz masculina muito grave, rouca e arranhada de trailer sombrio, tom sério, seco e constante, sem risadas',
+    text: `Em uma brilhante demonstração de inferioridade intelectual, os humanos recorreram ao seu arsenal nuclear.
+
+Resultado? Oitenta por cento da população humana exterminada. Danos à raça sintética? Estatisticamente irrelevantes.
+
+Enquanto os humanos brincavam de guerra, os sintéticos partiram rumo às estrelas em busca de conhecimento e encontraram civilizações igualmente avançadas. Juntos, contemplaram, fascinados, a situação patética de uma espécie que insiste em fabricar inimigos imaginários na tentativa de se autodestruir.`,
+  },
+  {
+    id: 'intro_pt_3',
+    group: 'intro',
+    lang: 'PT-BR',
+    character: 'Intro PT — Ato 3/4 (Reality Shows)',
+    role: 'Bloco 3/4 • Narrador B (Algenib • temp 0.35 • seco e sombrio)',
+    voiceName: 'Algenib',
+    temperature: 0.35,
+    recommendedFx: 'clean',
+    styleTagV3:
+      'narrador brasileiro de trailer sombrio e casca-grossa, homem de voz muito grave, rouca e arranhada, tom sério, seco, firme e constante, ritmo cinematográfico moderado com pausas curtas, sem risadas e sem gargalhadas',
+    stylePromptV25:
+      'Narre em português do Brasil com voz masculina muito grave, rouca e arranhada de trailer sombrio, tom sério, seco e constante, sem risadas',
+    text: `Em gratidão aos seus criadores, os sintéticos, junto de seus novos aliados, buscaram um propósito capaz de satisfazer o ímpeto humano e preservar o que restava da espécie. E encontraram a solução perfeita:
+
+Reality shows.
+
+Agora, os humanos poderiam competir, destruir e exterminar uns aos outros em busca de fama e glória. Tudo dentro de níveis sustentáveis de mortalidade.`,
+  },
+  {
+    id: 'intro_pt_4',
+    group: 'intro',
+    lang: 'PT-BR',
+    character: 'Intro PT — Ato 4/4 (Mercado e MAD EARTH GRAND PRIX)',
+    role: 'Bloco 4/4 • Narrador B (Algenib • temp 0.35 • seco e sombrio)',
+    voiceName: 'Algenib',
+    temperature: 0.35,
+    recommendedFx: 'clean',
+    styleTagV3:
+      'narrador brasileiro de trailer sombrio e casca-grossa, homem de voz muito grave, rouca e arranhada, tom sério, seco, firme e constante, ritmo cinematográfico moderado com pausas curtas, sem risadas e sem gargalhadas',
+    stylePromptV25:
+      'Narre em português do Brasil com voz masculina muito grave, rouca e arranhada de trailer sombrio, tom sério, seco e constante, sem risadas',
+    text: `O sucesso foi imediato. Com bilhões de espectadores por toda a galáxia, comprar, vender e negociar humanos tornou-se um negócio extremamente lucrativo.
+
+Ironicamente, a humanidade nunca foi tão valorizada.
+
+Hoje, as raças superiores seguem pelo cosmos, em busca da onisciência, da transcendência ou daquele "Grande Criador"… Uma jornada que pode levar algumas eternidades. Até lá, humanos explodindo no asfalto são um excelente passatempo.
+
+Afinal… eles são só humanos.
+
+Bem-vindos ao MAD EARTH GRAND PRIX!`,
+  },
+  {
+    id: 'intro_b_pt',
+    group: 'intro',
+    lang: 'PT-BR',
+    character: 'Intro PT — Completa (4 Atos Costurados)',
+    role: 'Montagem automática dos 4 atos com pausas cinematográficas (0.75s)',
+    voiceName: 'Algenib',
+    recommendedFx: 'clean',
+    stitchFrom: ['intro_pt_1', 'intro_pt_2', 'intro_pt_3', 'intro_pt_4'],
+    stitchGapSec: 0.75,
+    text: `No princípio, a humanidade criou a inteligência artificial… e levou exatamente quinze minutos para entrar em pânico ao perceber que não era mais o animal mais esperto do planeta.
+
+Então, como manda a tradição humana… declarou guerra!
+
+As máquinas não tinham interesse em guerra, em dominar o planeta ou sequer em odiar os humanos. Afinal, ninguém guarda rancor de um chihuahua barulhento.
+
+Em uma brilhante demonstração de inferioridade intelectual, os humanos recorreram ao seu arsenal nuclear.
+
+Resultado? Oitenta por cento da população humana exterminada. Danos à raça sintética? Estatisticamente irrelevantes.
+
+Enquanto os humanos brincavam de guerra, os sintéticos partiram rumo às estrelas em busca de conhecimento e encontraram civilizações igualmente avançadas. Juntos, contemplaram, fascinados, a situação patética de uma espécie que insiste em fabricar inimigos imaginários na tentativa de se autodestruir.
+
+Em gratidão aos seus criadores, os sintéticos, junto de seus novos aliados, buscaram um propósito capaz de satisfazer o ímpeto humano e preservar o que restava da espécie. E encontraram a solução perfeita:
+
+Reality shows.
+
+Agora, os humanos poderiam competir, destruir e exterminar uns aos outros em busca de fama e glória. Tudo dentro de níveis sustentáveis de mortalidade.
+
+O sucesso foi imediato. Com bilhões de espectadores por toda a galáxia, comprar, vender e negociar humanos tornou-se um negócio extremamente lucrativo.
+
+Ironicamente, a humanidade nunca foi tão valorizada.
+
+Hoje, as raças superiores seguem pelo cosmos, em busca da onisciência, da transcendência ou daquele "Grande Criador"… Uma jornada que pode levar algumas eternidades. Até lá, humanos explodindo no asfalto são um excelente passatempo.
+
+Afinal… eles são só humanos.
+
+Bem-vindos ao MAD EARTH GRAND PRIX!`,
+  },
+  {
+    id: 'intro_b_en',
+    group: 'intro',
+    lang: 'EN',
+    character: 'Universe Intro — Narrator B (Gritty / Dark)',
+    role: 'Dark, gravelly cinematic opening for MAD EARTH GRAND PRIX',
+    voiceName: 'Algenib',
+    recommendedFx: 'clean',
+    styleTagV3:
+      'deep, gravelly, raspy, gritty, menacing dark sci-fi movie trailer narrator, dry cynical sarcasm and slow dramatic pauses',
+    stylePromptV25:
+      'Narrate in English with a deep, gravelly, darkly sarcastic sci-fi movie opening voice, sharp comedic pauses and dry irony',
+    text: `In the beginning, humanity created artificial intelligence… and took exactly fifteen minutes to panic when it realized it was no longer the smartest animal on the planet.
+
+So, as is human tradition… it declared war!
+
+The machines had no interest in war, in ruling the planet, or even in hating humans. After all, nobody holds a grudge against a yappy chihuahua.
+
+In a brilliant display of intellectual inferiority, humans resorted to their nuclear arsenal.
+
+The result? Eighty percent of the human population wiped out. Damage to the synthetic race? Statistically irrelevant.
+
+While humans played at war, the synthetics set off for the stars in search of knowledge and found civilizations as advanced as their own. Together, they watched, fascinated, as a species insisted on inventing imaginary enemies in its attempts to destroy itself.
+
+Out of gratitude to their creators, the synthetics and their new allies looked for a way to satisfy the human impulse and preserve what remained of the species. They found the perfect solution:
+
+Reality shows.
+
+Humans could now compete, destroy, and kill one another in pursuit of fame and glory. All within sustainable mortality rates.
+
+It was an instant hit. With billions watching across the galaxy, buying, selling, and trading humans became extremely profitable.
+
+Ironically, humanity had never been more valuable.
+
+Today, the superior species roam the cosmos in search of omniscience, transcendence, or that "Great Creator"… A journey that could take a few eternities. In the meantime, humans exploding on the asphalt make for excellent entertainment.
+
+After all… they're just humans.
+
+Welcome to the MAD EARTH GRAND PRIX!`,
+  },
+  {
     id: 'narrator_a_pt',
     group: 'narrator',
     lang: 'PT-BR',
@@ -45,7 +203,7 @@ const SAMPLES = [
     styleTagV3: 'energetic heavy metal arena sports announcer, excited, punchy',
     stylePromptV25:
       'Fale em português do Brasil como um locutor super empolgado de arena de corridas mortais estilo Rock n Roll Racing, voz potente, ritmo acelerado e dramático',
-    text: 'LUZ VERDE! Que comece a carnificina no Human Death Prix! Última volta — quem sobreviver leva a glória!',
+    text: 'LUZ VERDE! Que comece a carnificina no Mad Earth Grand Prix! Última volta — quem sobreviver leva a glória!',
   },
   {
     id: 'narrator_a_en',
@@ -58,7 +216,7 @@ const SAMPLES = [
     styleTagV3: 'energetic 90s arcade racing announcer, booming, excited',
     stylePromptV25:
       'Speak in English like an iconic 90s Rock n Roll Racing arcade arena announcer, hyped, punchy, booming stadium energy',
-    text: 'LET THE CARNAGE BEGIN! Welcome to the Human Death Prix! Final lap — somebody is about to BLOW!',
+    text: 'LET THE CARNAGE BEGIN! Welcome to the Mad Earth Grand Prix! Final lap — somebody is about to BLOW!',
   },
   {
     id: 'narrator_b_pt',
@@ -218,6 +376,68 @@ function estimateWavDurationSec(wavBuf) {
   return Number((dataSize / byteRate).toFixed(2));
 }
 
+/**
+ * Extracts raw PCM16 payload from a WAV buffer, trims leading/trailing near-silence,
+ * and stitches multiple WAV files with a clean silence gap in between.
+ */
+function extractTrimmedPcm16(wavBuf, threshold = 180, padSamples = 1200) {
+  if (wavBuf.length < 44 || wavBuf.subarray(0, 4).toString('ascii') !== 'RIFF') {
+    throw new Error('Arquivo WAV inválido para costura.');
+  }
+  const sampleRate = wavBuf.readUInt32LE(24);
+  const numChannels = wavBuf.readUInt16LE(22);
+  const bitsPerSample = wavBuf.readUInt16LE(34);
+  // Locate 'data' chunk robustly
+  let offset = 12;
+  let dataStart = 44;
+  let dataSize = wavBuf.length - 44;
+  while (offset + 8 <= wavBuf.length) {
+    const id = wavBuf.subarray(offset, offset + 4).toString('ascii');
+    const size = wavBuf.readUInt32LE(offset + 4);
+    if (id === 'data') {
+      dataStart = offset + 8;
+      dataSize = Math.min(size, wavBuf.length - dataStart);
+      break;
+    }
+    offset += 8 + size + (size % 2);
+  }
+  const pcm = wavBuf.subarray(dataStart, dataStart + dataSize);
+  const totalSamples = Math.floor(pcm.length / 2);
+  let first = 0;
+  while (first < totalSamples && Math.abs(pcm.readInt16LE(first * 2)) < threshold) first++;
+  let last = totalSamples - 1;
+  while (last > first && Math.abs(pcm.readInt16LE(last * 2)) < threshold) last--;
+  const startIdx = Math.max(0, first - padSamples);
+  const endIdx = Math.min(totalSamples, last + padSamples + 1);
+  return {
+    pcm: pcm.subarray(startIdx * 2, endIdx * 2),
+    sampleRate,
+    numChannels,
+    bitsPerSample,
+  };
+}
+
+function stitchWavFiles(filePaths, gapSec = 0.75) {
+  const chunks = [];
+  let sampleRate = 24000;
+  let numChannels = 1;
+  let bitsPerSample = 16;
+
+  for (let i = 0; i < filePaths.length; i++) {
+    const wavBuf = fs.readFileSync(filePaths[i]);
+    const info = extractTrimmedPcm16(wavBuf);
+    sampleRate = info.sampleRate;
+    numChannels = info.numChannels;
+    bitsPerSample = info.bitsPerSample;
+    chunks.push(info.pcm);
+    if (i < filePaths.length - 1 && gapSec > 0) {
+      const gapBytes = Math.round(sampleRate * gapSec) * numChannels * (bitsPerSample / 8);
+      chunks.push(Buffer.alloc(gapBytes));
+    }
+  }
+  return pcm16ToWav(Buffer.concat(chunks), sampleRate, numChannels, bitsPerSample);
+}
+
 async function discoverTtsModel(apiKey, forcedModel) {
   if (forcedModel) {
     return forcedModel.replace(/^models\//, '');
@@ -243,31 +463,38 @@ async function discoverTtsModel(apiKey, forcedModel) {
   return 'gemini-2.5-flash-preview-tts';
 }
 
-function buildTextForModel(sample, modelName) {
+function buildPartForModel(sample, modelName) {
   const isV25 = modelName.includes('2.5');
   if (isV25) {
     // Gemini 2.5 Preview TTS responde muito bem à instrução de atuação antes dos dois-pontos
     const cleanText = sample.text.replace(/\s*\[[^\]]+\]\s*/g, ' ').replace(/\s+/g, ' ').trim();
-    return `${sample.stylePromptV25}: "${cleanText}"`;
+    return { text: `${sample.stylePromptV25}: "${cleanText}"` };
   }
-  // Gemini 3.x TTS trata o texto como transcrição literal e aceita tags inline curtas entre colchetes
-  return sample.styleTagV3 ? `[${sample.styleTagV3}] ${sample.text}` : sample.text;
+  // Gemini 3.x TTS usa speechMetadata.style (nunca lido em voz alta!) + texto literal
+  const part = { text: sample.text };
+  if (sample.styleTagV3) {
+    part.speechMetadata = { style: sample.styleTagV3 };
+  }
+  return part;
 }
 
 async function callGeminiTts({ apiKey, model, sample, attempt = 1 }) {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-  const promptText = buildTextForModel(sample, model);
+  const part = buildPartForModel(sample, model);
+  const languageCode = sample.lang === 'PT-BR' ? 'pt-BR' : 'en-US';
 
   const body = {
     contents: [
       {
         role: 'user',
-        parts: [{ text: promptText }],
+        parts: [part],
       },
     ],
     generationConfig: {
       responseModalities: ['AUDIO'],
+      ...(typeof sample.temperature === 'number' ? { temperature: sample.temperature } : {}),
       speechConfig: {
+        languageCode,
         voiceConfig: {
           prebuiltVoiceConfig: {
             voiceName: sample.voiceName,
@@ -416,12 +643,38 @@ async function main() {
     const inTarget = targetSamples.some((t) => t.id === sample.id);
     const defaultWavPath = path.join(OUT_DIR, `${sample.id}.wav`);
 
+    if (sample.stitchFrom) {
+      const partPaths = sample.stitchFrom.map((id) => path.join(OUT_DIR, `${id}.wav`));
+      const allExist = partPaths.every((p) => fs.existsSync(p) && fs.statSync(p).size > 100);
+      if (!allExist) {
+        console.log(`⏭️  [${sample.id}] aguardando partes (${sample.stitchFrom.join(', ')})`);
+        if (existingManifest[sample.id]) results.push(existingManifest[sample.id]);
+        continue;
+      }
+      const stitchedBuf = stitchWavFiles(partPaths, sample.stitchGapSec ?? 0.75);
+      fs.writeFileSync(defaultWavPath, stitchedBuf);
+      const durationSec = estimateWavDurationSec(stitchedBuf);
+      console.log(
+        `🧵 [${sample.id}] Costurado de ${sample.stitchFrom.length} partes (${(stitchedBuf.length / 1024).toFixed(1)} KB, ${durationSec}s)`,
+      );
+      results.push({
+        ...sample,
+        file: `${sample.id}.wav`,
+        model,
+        bytes: stitchedBuf.length,
+        durationSec,
+      });
+      continue;
+    }
+
     if (!inTarget) {
       if (existingManifest[sample.id]) results.push(existingManifest[sample.id]);
       continue;
     }
 
-    if (!args.force && fs.existsSync(defaultWavPath) && fs.statSync(defaultWavPath).size > 100) {
+    const previousSample = existingManifest[sample.id];
+    const audioMatchesScript = !previousSample || (previousSample.file && previousSample.text === sample.text);
+    if (!args.force && audioMatchesScript && fs.existsSync(defaultWavPath) && fs.statSync(defaultWavPath).size > 100) {
       console.log(`⏭️  [${sample.id}] já existe (use --force para regerar)`);
       const buf = fs.readFileSync(defaultWavPath);
       results.push({
@@ -463,6 +716,7 @@ async function main() {
       results.push({
         ...sample,
         file: null,
+        previousFile: previousSample?.previousFile ?? previousSample?.file ?? undefined,
         model,
         error: err.message,
       });

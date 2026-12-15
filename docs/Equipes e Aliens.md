@@ -1,4 +1,4 @@
-# Equipes e Aliens — Os 10 Níveis do Human Death Prix
+# Equipes e Aliens — Os 10 Níveis do Mad Earth Grand Prix
 
 Seguindo a filosofia de *Rock n' Roll Racing*, **MAD EARTH** possui um elenco fixo de **10 equipes controladas por magnatas alienígenas caricatos**. Na Fase 3 (Manager), você escolhe quem quer ser — e os outros 9 viram seus rivais recorrentes no campeonato, no leilão de humanos e nas provocações da transmissão.
 

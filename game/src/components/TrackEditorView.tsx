@@ -19,16 +19,22 @@ import {
 } from 'lucide-react';
 import type {
   CustomTrackBlueprint,
+  GroundBrushMaterial,
+  LegoBlockKind,
   TrackBillboard,
   TrackProp,
   TrackPropKind,
   TrackThemePresetId,
+  TreeBrushVariant,
 } from '../sim/types';
 import {
   analyzeTrackPinchRisks,
   buildTrackFromBlueprint,
   deleteCustomTrackBlueprint,
+  evalClosedTrackSpline,
   getBuiltInBlueprint,
+  getEffectiveBezierHandles,
+  getParisGpNightBlueprint,
   loadCustomTrackBlueprints,
   saveCustomTrackBlueprint,
   smoothControlPoints,
@@ -41,12 +47,23 @@ import { RaceScene } from '../renderer/RaceScene';
 interface TrackEditorViewProps {
   onBack: () => void;
   onTestTrack: (trackId: string) => void;
+  initialPreset?: 'paris_gp_night';
 }
 
 type EditorTool =
   | 'spline'
   | 'erase'
+  | 'rotate_prop'
+  | 'paint_ground'
+  | 'paint_trees'
+  | 'paint_lego'
+  | 'paris_quarter'
   | 'grandstand'
+  | 'grandstand_curve'
+  | 'paris_kiosk'
+  | 'wreck_car'
+  | 'barricade'
+  | 'burn_barrel'
   | 'pit_garage'
   | 'jumbotron'
   | 'tire_stack'
@@ -56,9 +73,47 @@ type EditorTool =
   | 'cooling_tower'
   | 'chimney'
   | 'wreck_pile'
+  | 'eiffel_rig'
+  | 'arc_de_triomphe'
+  | 'seine_river'
+  | 'fire_pit'
   | 'billboard'
   | 'oil'
   | 'custom_glb';
+
+interface ParisQuarterCatalogEntry {
+  id: string;
+  label: string;
+  short: string;
+  w: number;
+  d: number;
+  h: number;
+  color: string;
+}
+
+const PARIS_QUARTER_CATALOG: ParisQuarterCatalogEntry[] = [
+  { id: 'ME_P1_Haussmann_Row', label: '★ P1 Fileira Chunky (18×14)', short: 'P1R', w: 18, d: 14, h: 16, color: '#ffbe78' },
+  { id: 'ME_P1_Haussmann_End', label: '★ P1 Esquina Café (18×14)', short: 'P1E', w: 18, d: 14, h: 16, color: '#4ce3ff' },
+  { id: 'ME_P1_Corner_Ruin', label: '★ P1 Ruína Brasa (18×14)', short: 'P1X', w: 18, d: 14, h: 16, color: '#ff7b24' },
+  { id: 'ME_QTR_Courtyard', label: 'Pátio Central (26×26)', short: 'PAT', w: 26, d: 26, h: 16, color: '#f472b6' },
+  { id: 'ME_QTR_DoubleRow', label: 'Fileira Dupla (26×14)', short: 'FIL', w: 26, d: 14, h: 18, color: '#38bdf8' },
+  { id: 'ME_QTR_RoundCorner', label: 'Esquina Redonda (18×18)', short: 'RED', w: 18, d: 18, h: 16, color: '#fbbf24' },
+  { id: 'ME_QTR_LBlock', label: 'Bloco em L (24×24)', short: 'B-L', w: 24, d: 24, h: 18, color: '#c084fc' },
+  { id: 'ME_QTR_RuinedShell', label: 'Ruína Colapsada (20×20)', short: 'RUI', w: 20, d: 20, h: 14, color: '#fb7185' },
+  { id: 'ME_QTR_CafeNeon', label: 'Café & Neon (20×14)', short: 'CAF', w: 20, d: 14, h: 16, color: '#ff3fa4' },
+  { id: 'ME_QTR_TallCorner', label: 'Torre Alta 5 And. (14×14)', short: 'TOR', w: 14, d: 14, h: 22, color: '#22d3ee' },
+  { id: 'ME_QTR_ScrapLot', label: 'Terreno Sucata (22×18)', short: 'LOT', w: 22, d: 18, h: 6, color: '#a3a3a3' },
+];
+
+const GROUND_BRUSH_CATALOG: Array<{ id: GroundBrushMaterial; label: string; color: string; svgFill: string }> = [
+  { id: 'grass', label: 'Grama Verde', color: '#65a30d', svgFill: 'rgba(98, 128, 62, 0.52)' },
+  { id: 'sidewalk', label: 'Azulejo / Calçada', color: '#cbb59c', svgFill: 'rgba(186, 165, 145, 0.45)' },
+  { id: 'asphalt', label: 'Asfalto Urbano', color: '#52525b', svgFill: 'rgba(62, 58, 68, 0.62)' },
+  { id: 'dirt', label: 'Terra / Entulho', color: '#a16207', svgFill: 'rgba(128, 90, 68, 0.55)' },
+  { id: 'sand', label: 'Areia / Brita', color: '#d8c29d', svgFill: 'rgba(216, 194, 157, 0.55)' },
+  { id: 'water', label: 'Água / Rio', color: '#0284c7', svgFill: 'rgba(26, 92, 132, 0.62)' },
+  { id: 'base', label: 'Apagar (Base)', color: '#3f3f46', svgFill: 'rgba(160, 145, 135, 0.35)' },
+];
 
 interface ToolCatalogEntry {
   id: EditorTool;
@@ -73,11 +128,20 @@ const TOOL_CATALOG: ToolCatalogEntry[] = [
   { id: 'spline', label: 'Traçado (Pontos)', short: 'PTS', color: '#22c55e', group: 'edit' },
   { id: 'erase', label: 'Apagar Objeto', short: 'DEL', color: '#ef4444', group: 'edit' },
 
-  { id: 'grandstand', label: 'Arquibancada', short: 'ARQ', color: '#f97316', group: 'stadium', defaultScale: { x: 14, y: 12, z: 34 } },
+  { id: 'grandstand', label: 'Arquibancada Reta', short: 'ARQ', color: '#f97316', group: 'stadium', defaultScale: { x: 10, y: 12, z: 16 } },
+  { id: 'grandstand_curve', label: 'Arquibancada Curva 30°', short: 'ARC30', color: '#fb923c', group: 'stadium', defaultScale: { x: 11, y: 12, z: 22 } },
+  { id: 'paris_kiosk', label: 'Quiosque Paris', short: 'QUI', color: '#34d399', group: 'stadium', defaultScale: { x: 4.5, y: 6, z: 4.5 } },
+  { id: 'wreck_car', label: 'Carro Abandonado', short: 'CAR', color: '#60a5fa', group: 'industrial', defaultScale: { x: 2.2, y: 2, z: 4.6 } },
+  { id: 'barricade', label: 'Barricada & Pneus', short: 'BAR', color: '#f59e0b', group: 'track', defaultScale: { x: 6, y: 2, z: 2.5 } },
+  { id: 'burn_barrel', label: 'Barril em Chamas', short: 'BRL', color: '#ef4444', group: 'industrial', defaultScale: { x: 2, y: 2.2, z: 2 } },
   { id: 'pit_garage', label: 'Boxes / Pit Lane', short: 'PIT', color: '#38bdf8', group: 'stadium', defaultScale: { x: 12, y: 7, z: 38 } },
   { id: 'jumbotron', label: 'Telão 8K', short: '8K', color: '#a855f7', group: 'stadium', defaultScale: { x: 18, y: 20, z: 4 } },
   { id: 'billboard', label: 'Outdoor / Placa', short: 'OUT', color: '#facc15', group: 'stadium' },
   { id: 'radar_dish', label: 'Radar 8K', short: 'RAD', color: '#06b6d4', group: 'stadium', defaultScale: { x: 6, y: 12, z: 6 } },
+  { id: 'eiffel_rig', label: 'Torre Eiffel (Telão 8K)', short: 'EIF', color: '#ff1e56', group: 'stadium', defaultScale: { x: 1, y: 1, z: 1 } },
+  { id: 'arc_de_triomphe', label: 'Arco do Triunfo', short: 'ARC', color: '#fbbf24', group: 'stadium', defaultScale: { x: 1, y: 1, z: 1 } },
+  { id: 'seine_river', label: 'Rio Sena + Pontes', short: 'RIO', color: '#0284c7', group: 'industrial', defaultScale: { x: 54, y: 1, z: 460 } },
+  { id: 'fire_pit', label: 'Incêndio & Fumaça', short: 'FOG', color: '#f97316', group: 'industrial', defaultScale: { x: 1.2, y: 1.2, z: 1.2 } },
 
   { id: 'crane', label: 'Guindaste', short: 'GUI', color: '#eab308', group: 'industrial', defaultScale: { x: 4, y: 28, z: 4 } },
   { id: 'ruin_block', label: 'Ruína Urbana', short: 'RUI', color: '#94a3b8', group: 'industrial', defaultScale: { x: 24, y: 28, z: 22 } },
@@ -133,36 +197,6 @@ function createStarterBlueprint(): CustomTrackBlueprint {
   };
 }
 
-function evalCatmullRomLocal(points: Vec2[], tNorm: number): Vec2 {
-  const n = points.length;
-  const scaled = (((tNorm % 1) + 1) % 1) * n;
-  const i1 = Math.floor(scaled) % n;
-  const u = scaled - Math.floor(scaled);
-
-  const p0 = points[(i1 - 1 + n) % n];
-  const p1 = points[i1];
-  const p2 = points[(i1 + 1) % n];
-  const p3 = points[(i1 + 2) % n];
-
-  const u2 = u * u;
-  const u3 = u2 * u;
-
-  return {
-    x:
-      0.5 *
-      (2 * p1.x +
-        (-p0.x + p2.x) * u +
-        (2 * p0.x - 5 * p1.x + 4 * p2.x - p3.x) * u2 +
-        (-p0.x + 3 * p1.x - 3 * p2.x + p3.x) * u3),
-    z:
-      0.5 *
-      (2 * p1.z +
-        (-p0.z + p2.z) * u +
-        (2 * p0.z - 5 * p1.z + 4 * p2.z - p3.z) * u2 +
-        (-p0.z + 3 * p1.z - 3 * p2.z + p3.z) * u3),
-  };
-}
-
 function getPropColor(kind: TrackPropKind): string {
   return TOOL_CATALOG.find((t) => t.id === kind)?.color ?? '#94a3b8';
 }
@@ -171,8 +205,13 @@ function getPropShort(kind: TrackPropKind): string {
   return TOOL_CATALOG.find((t) => t.id === kind)?.short ?? 'OBJ';
 }
 
-export const TrackEditorView: React.FC<TrackEditorViewProps> = ({ onBack, onTestTrack }) => {
+export const TrackEditorView: React.FC<TrackEditorViewProps> = ({
+  onBack,
+  onTestTrack,
+  initialPreset,
+}) => {
   const [blueprint, setBlueprint] = useState<CustomTrackBlueprint>(() => {
+    if (initialPreset === 'paris_gp_night') return getParisGpNightBlueprint();
     const saved = loadCustomTrackBlueprints();
     return saved.length > 0 ? saved[0] : createStarterBlueprint();
   });
@@ -180,6 +219,7 @@ export const TrackEditorView: React.FC<TrackEditorViewProps> = ({ onBack, onTest
   const [tool, setTool] = useState<EditorTool>('spline');
   const [selectedPtIdx, setSelectedPtIdx] = useState<number | null>(null);
   const [draggingPtIdx, setDraggingPtIdx] = useState<number | null>(null);
+  const [draggingHandle, setDraggingHandle] = useState<{ ptIdx: number; which: 'in' | 'out' } | null>(null);
 
   // Tool customization options
   const [billboardTitle, setBillboardTitle] = useState<string>('MAD EARTH');
@@ -187,6 +227,35 @@ export const TrackEditorView: React.FC<TrackEditorViewProps> = ({ onBack, onTest
   const [billboardColor, setBillboardColor] = useState<string>('#ff5500');
   const [customGlbUrl, setCustomGlbUrl] = useState<string>('./models/props/meu_modelo.glb');
   const [customGlbHeight, setCustomGlbHeight] = useState<number>(14);
+  const [selectedQuarterId, setSelectedQuarterId] = useState<string>('ME_QTR_Courtyard');
+  const [stampRotDeg, setStampRotDeg] = useState<number>(0);
+  const [brushMaterial, setBrushMaterial] = useState<GroundBrushMaterial>('grass');
+  const [brushRadius, setBrushRadius] = useState<number>(34);
+  const [isPaintingGround, setIsPaintingGround] = useState<boolean>(false);
+  const [treeVariant, setTreeVariant] = useState<TreeBrushVariant>('park');
+  const [treeRadius, setTreeRadius] = useState<number>(28);
+  const [isPaintingTrees, setIsPaintingTrees] = useState<boolean>(false);
+  const [legoBrushMode, setLegoBrushMode] = useState<LegoBlockKind | 'erase'>('haussmann');
+  const [isPaintingLego, setIsPaintingLego] = useState<boolean>(false);
+  const [hoverWorld, setHoverWorld] = useState<Vec2 | null>(null);
+  const lastPaintPosRef = useRef<Vec2 | null>(null);
+  const lastTreePosRef = useRef<Vec2 | null>(null);
+  const lastLegoCellRef = useRef<string | null>(null);
+
+  // Keyboard shortcut: Press R to rotate stamp by +45° (Shift+R for +15°)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement) {
+        return;
+      }
+      if (e.key === 'r' || e.key === 'R') {
+        const step = e.shiftKey ? 15 : 45;
+        setStampRotDeg((prev) => (prev + step) % 360);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   // Background Reference Image overlay for tracing
   const [bgImageUrl, setBgImageUrl] = useState<string | null>(null);
@@ -291,12 +360,68 @@ export const TrackEditorView: React.FC<TrackEditorViewProps> = ({ onBack, onTest
     return { sample: builtTrack.samples[bestIdx], dist: Math.sqrt(bestDistSq), index: bestIdx };
   };
 
+  const isLegoCellClearOfTrack = (gx: number, gz: number): boolean => {
+    const wx = gx * 20;
+    const wz = gz * 20;
+    const minClear = blueprint.trackWidth * 0.5 + blueprint.shoulderWidth + 8.6;
+    return findNearestSample(wx, wz).dist >= minClear;
+  };
+
+  const applyLegoBrushAt = (world: Vec2, mode: LegoBlockKind | 'erase') => {
+    const gx = Math.round(world.x / 20);
+    const gz = Math.round(world.z / 20);
+    const key = `${gx},${gz}|${mode}`;
+    if (lastLegoCellRef.current === key) return;
+    lastLegoCellRef.current = key;
+
+    if (mode === 'erase') {
+      setBlueprint((prev) => ({
+        ...prev,
+        legoCells: (prev.legoCells ?? []).filter((c) => !(c.gx === gx && c.gz === gz)),
+      }));
+      return;
+    }
+
+    if (!isLegoCellClearOfTrack(gx, gz)) return;
+
+    setBlueprint((prev) => {
+      const list = prev.legoCells ?? [];
+      const existingIdx = list.findIndex((c) => c.gx === gx && c.gz === gz);
+      if (existingIdx >= 0) {
+        if (list[existingIdx].kind === mode) return prev;
+        const copy = [...list];
+        copy[existingIdx] = { gx, gz, kind: mode };
+        return { ...prev, legoCells: copy };
+      }
+      return { ...prev, legoCells: [...list, { gx, gz, kind: mode }] };
+    });
+  };
+
   const handleCanvasPointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
-    if (e.button === 2) return; // Right-click handled by onContextMenu
     const world = clientToWorld(e.clientX, e.clientY);
     if (!world) return;
+    if (e.button === 2) {
+      if (tool === 'paint_lego') {
+        lastLegoCellRef.current = null;
+        applyLegoBrushAt(world, 'erase');
+      }
+      return;
+    }
 
     if (tool === 'spline') {
+      // 0. First check if grabbing one of the active Bézier tangent handles (Illustrator Pen Tool!)
+      if (selectedPtIdx !== null && blueprint.controlPoints[selectedPtIdx]) {
+        const pt = blueprint.controlPoints[selectedPtIdx];
+        const { inHandle, outHandle } = getEffectiveBezierHandles(blueprint.controlPoints, selectedPtIdx);
+        const inDist = Math.hypot(pt.x + inHandle.x - world.x, pt.z + inHandle.z - world.z);
+        const outDist = Math.hypot(pt.x + outHandle.x - world.x, pt.z + outHandle.z - world.z);
+        if (inDist <= 12 || outDist <= 12) {
+          setDraggingHandle({ ptIdx: selectedPtIdx, which: inDist <= outDist ? 'in' : 'out' });
+          e.currentTarget.setPointerCapture(e.pointerId);
+          return;
+        }
+      }
+
       // 1. Check if grabbing an existing control point
       const hitIdx = blueprint.controlPoints.findIndex(
         (p) => Math.hypot(p.x - world.x, p.z - world.z) <= 13
@@ -315,7 +440,7 @@ export const TrackEditorView: React.FC<TrackEditorViewProps> = ({ onBack, onTest
       let bestD = Infinity;
       for (let i = 0; i < dense; i++) {
         const t = i / dense;
-        const p = evalCatmullRomLocal(blueprint.controlPoints, t);
+        const p = evalClosedTrackSpline(blueprint.controlPoints, t);
         const d = Math.hypot(p.x - world.x, p.z - world.z);
         if (d < bestD) {
           bestD = d;
@@ -333,6 +458,82 @@ export const TrackEditorView: React.FC<TrackEditorViewProps> = ({ onBack, onTest
       } else {
         setSelectedPtIdx(null);
       }
+      return;
+    }
+
+    if (tool === 'paint_ground') {
+      setIsPaintingGround(true);
+      lastPaintPosRef.current = world;
+      e.currentTarget.setPointerCapture(e.pointerId);
+      setBlueprint((prev) => ({
+        ...prev,
+        groundPaint: [
+          ...(prev.groundPaint ?? []),
+          { x: world.x, z: world.z, radius: brushRadius, material: brushMaterial, edgeMode: 'soft' },
+        ],
+      }));
+      return;
+    }
+
+    if (tool === 'paint_trees') {
+      setIsPaintingTrees(true);
+      lastTreePosRef.current = world;
+      e.currentTarget.setPointerCapture(e.pointerId);
+      const seed = Math.floor(Math.abs(world.x * 97 + world.z * 53 + Date.now())) % 999983;
+      setBlueprint((prev) => ({
+        ...prev,
+        treeClusters: [
+          ...(prev.treeClusters ?? []),
+          { x: world.x, z: world.z, radius: treeRadius, variant: treeVariant, seed },
+        ],
+      }));
+      return;
+    }
+
+    if (tool === 'paint_lego') {
+      setIsPaintingLego(true);
+      lastLegoCellRef.current = null;
+      e.currentTarget.setPointerCapture(e.pointerId);
+      applyLegoBrushAt(world, legoBrushMode);
+      return;
+    }
+
+    if (tool === 'rotate_prop') {
+      let bestIdx = -1;
+      let bestDist = 28;
+      blueprint.props.forEach((p, idx) => {
+        const d = Math.hypot(p.x - world.x, p.z - world.z);
+        if (d < bestDist) {
+          bestDist = d;
+          bestIdx = idx;
+        }
+      });
+      if (bestIdx >= 0) {
+        const deltaRad = ((e.shiftKey ? 15 : 45) * Math.PI) / 180;
+        setBlueprint((prev) => ({
+          ...prev,
+          props: prev.props.map((p, i) =>
+            i === bestIdx ? { ...p, rotationY: Math.round((p.rotationY + deltaRad) * 100) / 100 } : p
+          ),
+        }));
+      }
+      return;
+    }
+
+    if (tool === 'paris_quarter') {
+      const qDef = PARIS_QUARTER_CATALOG.find((q) => q.id === selectedQuarterId) ?? PARIS_QUARTER_CATALOG[0];
+      const rotRad = (stampRotDeg * Math.PI) / 180;
+      const newQuarter: TrackProp = {
+        kind: 'paris_quarter',
+        quarterId: qDef.id,
+        x: world.x,
+        z: world.z,
+        scaleX: qDef.w,
+        scaleY: qDef.h,
+        scaleZ: qDef.d,
+        rotationY: Math.round(rotRad * 100) / 100,
+      };
+      setBlueprint((prev) => ({ ...prev, props: [...prev.props, newQuarter] }));
       return;
     }
 
@@ -373,6 +574,14 @@ export const TrackEditorView: React.FC<TrackEditorViewProps> = ({ onBack, onTest
         setBlueprint((prev) => ({ ...prev, billboards: prev.billboards.filter((_, i) => i !== bestIdx) }));
       } else if (bestType === 'oil' && bestIdx >= 0) {
         setBlueprint((prev) => ({ ...prev, oilSpecs: prev.oilSpecs.filter((_, i) => i !== bestIdx) }));
+      } else {
+        // Also allow erasing a LEGO block cell directly when clicking on it
+        const gx = Math.round(world.x / 20);
+        const gz = Math.round(world.z / 20);
+        setBlueprint((prev) => ({
+          ...prev,
+          legoCells: (prev.legoCells ?? []).filter((c) => !(c.gx === gx && c.gz === gz)),
+        }));
       }
       return;
     }
@@ -424,17 +633,133 @@ export const TrackEditorView: React.FC<TrackEditorViewProps> = ({ onBack, onTest
   };
 
   const handleCanvasPointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
-    if (draggingPtIdx === null) return;
     const world = clientToWorld(e.clientX, e.clientY);
-    if (!world) return;
+    if (world) setHoverWorld(world);
+
+    if (isPaintingLego && tool === 'paint_lego' && world) {
+      applyLegoBrushAt(world, legoBrushMode);
+      return;
+    }
+
+    if (isPaintingTrees && tool === 'paint_trees' && world) {
+      const prevPos = lastTreePosRef.current;
+      const minStep = Math.max(12, treeRadius * 0.72);
+      if (!prevPos || Math.hypot(world.x - prevPos.x, world.z - prevPos.z) >= minStep) {
+        lastTreePosRef.current = world;
+        const seed = Math.floor(Math.abs(world.x * 97 + world.z * 53 + Date.now())) % 999983;
+        setBlueprint((prev) => ({
+          ...prev,
+          treeClusters: [
+            ...(prev.treeClusters ?? []),
+            { x: world.x, z: world.z, radius: treeRadius, variant: treeVariant, seed },
+          ],
+        }));
+      }
+      return;
+    }
+
+    if (isPaintingGround && tool === 'paint_ground' && world) {
+      const prevPos = lastPaintPosRef.current;
+      const minStep = Math.max(8, brushRadius * 0.55);
+      if (!prevPos || Math.hypot(world.x - prevPos.x, world.z - prevPos.z) >= minStep) {
+        lastPaintPosRef.current = world;
+        setBlueprint((prev) => ({
+          ...prev,
+          groundPaint: [
+            ...(prev.groundPaint ?? []),
+            { x: world.x, z: world.z, radius: brushRadius, material: brushMaterial, edgeMode: 'soft' },
+          ],
+        }));
+      }
+      return;
+    }
+
+    if (draggingHandle && world) {
+      const { ptIdx, which } = draggingHandle;
+      const breakSymmetry = e.altKey || e.shiftKey;
+      setBlueprint((prev) => {
+        const cur = prev.controlPoints[ptIdx];
+        if (!cur) return prev;
+        const existing = getEffectiveBezierHandles(prev.controlPoints, ptIdx);
+        const dx = Math.round(Math.max(-95, Math.min(95, world.x - cur.x)) * 2) / 2;
+        const dz = Math.round(Math.max(-95, Math.min(95, world.z - cur.z)) * 2) / 2;
+
+        let nextIn = existing.inHandle;
+        let nextOut = existing.outHandle;
+
+        if (which === 'in') {
+          nextIn = { x: dx, z: dz };
+          if (!breakSymmetry) {
+            const len = Math.hypot(dx, dz);
+            const oppLen = Math.hypot(existing.outHandle.x, existing.outHandle.z) || len;
+            if (len > 0.5) {
+              nextOut = {
+                x: Math.round((-dx / len) * oppLen * 2) / 2,
+                z: Math.round((-dz / len) * oppLen * 2) / 2,
+              };
+            } else {
+              nextOut = { x: 0, z: 0 };
+            }
+          }
+        } else {
+          nextOut = { x: dx, z: dz };
+          if (!breakSymmetry) {
+            const len = Math.hypot(dx, dz);
+            const oppLen = Math.hypot(existing.inHandle.x, existing.inHandle.z) || len;
+            if (len > 0.5) {
+              nextIn = {
+                x: Math.round((-dx / len) * oppLen * 2) / 2,
+                z: Math.round((-dz / len) * oppLen * 2) / 2,
+              };
+            } else {
+              nextIn = { x: 0, z: 0 };
+            }
+          }
+        }
+
+        const pts = [...prev.controlPoints];
+        pts[ptIdx] = { ...cur, inHandle: nextIn, outHandle: nextOut };
+        return { ...prev, controlPoints: pts };
+      });
+      return;
+    }
+
+    if (draggingPtIdx === null || !world) return;
     setBlueprint((prev) => {
       const pts = [...prev.controlPoints];
-      pts[draggingPtIdx] = world;
+      pts[draggingPtIdx] = { ...pts[draggingPtIdx], x: world.x, z: world.z };
       return { ...prev, controlPoints: pts };
     });
   };
 
   const handleCanvasPointerUp = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (draggingHandle) {
+      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      }
+      setDraggingHandle(null);
+    }
+    if (isPaintingTrees) {
+      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      }
+      setIsPaintingTrees(false);
+      lastTreePosRef.current = null;
+    }
+    if (isPaintingLego) {
+      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      }
+      setIsPaintingLego(false);
+      lastLegoCellRef.current = null;
+    }
+    if (isPaintingGround) {
+      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      }
+      setIsPaintingGround(false);
+      lastPaintPosRef.current = null;
+    }
     if (draggingPtIdx !== null) {
       if (e.currentTarget.hasPointerCapture(e.pointerId)) {
         e.currentTarget.releasePointerCapture(e.pointerId);
@@ -493,6 +818,13 @@ export const TrackEditorView: React.FC<TrackEditorViewProps> = ({ onBack, onTest
     showToast(`📐 Base "${remix.name}" carregada para remix!`);
   };
 
+  const handleLoadParisGpNight = () => {
+    const bp = getParisGpNightBlueprint();
+    setBlueprint(bp);
+    setSelectedPtIdx(null);
+    showToast('🌙 Paris GP Noturno (Champs-Élysées + Torre Eiffel 8K) carregado no Editor!');
+  };
+
   const handleNewBlankTrack = () => {
     setBlueprint(createStarterBlueprint());
     setSelectedPtIdx(null);
@@ -533,6 +865,11 @@ export const TrackEditorView: React.FC<TrackEditorViewProps> = ({ onBack, onTest
           oilSpecs: Array.isArray(parsed.oilSpecs) ? parsed.oilSpecs : [],
           billboards: Array.isArray(parsed.billboards) ? parsed.billboards : [],
           props: Array.isArray(parsed.props) ? parsed.props : [],
+          groundPaint: Array.isArray(parsed.groundPaint) ? parsed.groundPaint : [],
+          legoCells: Array.isArray(parsed.legoCells) ? parsed.legoCells : [],
+          treeClusters: Array.isArray(parsed.treeClusters) ? parsed.treeClusters : [],
+          useParisKit: Boolean(parsed.useParisKit),
+          parisAutoPopulate: Boolean(parsed.parisAutoPopulate),
         };
         setBlueprint(safe);
         showToast(`📥 Circuito "${safe.name}" importado!`);
@@ -587,7 +924,7 @@ export const TrackEditorView: React.FC<TrackEditorViewProps> = ({ onBack, onTest
             onChange={(e) => setBlueprint((prev) => ({ ...prev, name: e.target.value }))}
             aria-label="Nome do circuito"
             placeholder="Nome do circuito..."
-            className="w-44 lg:w-56 px-2.5 py-1 rounded bg-zinc-950 border border-zinc-700 focus:border-orange-400 outline-none text-xs font-mono font-bold text-white"
+            className="w-32 lg:w-44 xl:w-52 px-2 py-1 rounded bg-zinc-950 border border-zinc-700 focus:border-orange-400 outline-none text-xs font-mono font-bold text-white shrink"
           />
 
           <select
@@ -596,7 +933,7 @@ export const TrackEditorView: React.FC<TrackEditorViewProps> = ({ onBack, onTest
             onChange={(e) =>
               setBlueprint((prev) => ({ ...prev, themePresetId: e.target.value as TrackThemePresetId }))
             }
-            className="h-8 px-2 rounded bg-zinc-900 border border-zinc-700 text-xs font-mono text-zinc-200 cursor-pointer"
+            className="h-8 max-w-[130px] lg:max-w-[165px] px-2 rounded bg-zinc-900 border border-zinc-700 text-xs font-mono text-zinc-200 cursor-pointer shrink-0 whitespace-nowrap"
           >
             {(Object.keys(TRACK_THEME_PRESETS) as TrackThemePresetId[]).map((key) => (
               <option key={key} value={key}>
@@ -688,16 +1025,369 @@ export const TrackEditorView: React.FC<TrackEditorViewProps> = ({ onBack, onTest
                 <Eraser className="w-3.5 h-3.5 text-red-400 shrink-0" />
                 <span className="truncate">Apagar Obj</span>
               </button>
+              <button
+                onClick={() => setTool('rotate_prop')}
+                title="Clique em qualquer quarteirão ou prop já colocado para girar +45° (Shift = +15°)"
+                className={`px-2 py-2 rounded border text-left flex items-center gap-1.5 cursor-pointer transition-colors ${
+                  tool === 'rotate_prop'
+                    ? 'bg-amber-500/20 border-amber-400 text-amber-200 font-bold'
+                    : 'bg-zinc-900/80 border-zinc-800 text-zinc-300 hover:bg-zinc-800'
+                }`}
+              >
+                <RotateCcw className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                <span className="truncate">Girar Obj</span>
+              </button>
+              <button
+                onClick={() => setTool('paint_ground')}
+                title="Pintar terreno no chão 3D (grama seca, asfalto, calçada, terra, água)"
+                className={`px-2 py-2 rounded border text-left flex items-center gap-1.5 cursor-pointer transition-colors ${
+                  tool === 'paint_ground'
+                    ? 'bg-lime-500/20 border-lime-400 text-lime-200 font-bold'
+                    : 'bg-zinc-900/80 border-zinc-800 text-zinc-300 hover:bg-zinc-800'
+                }`}
+              >
+                <span className="text-sm leading-none">🎨</span>
+                <span className="truncate">Textura Chão</span>
+              </button>
+              <button
+                onClick={() => setTool('paint_trees')}
+                title="Pincel de Árvores: clique ou arraste para plantar bosques estilizados ou árvores secas de ruína"
+                className={`col-span-2 px-2.5 py-2 rounded border text-left flex items-center justify-between cursor-pointer transition-colors ${
+                  tool === 'paint_trees'
+                    ? 'bg-emerald-500/25 border-emerald-400 text-emerald-100 font-bold shadow-[0_0_12px_rgba(16,185,129,0.22)]'
+                    : 'bg-zinc-900/90 border-emerald-500/35 text-emerald-200/90 hover:bg-zinc-800'
+                }`}
+              >
+                <span className="flex items-center gap-1.5 truncate">
+                  <span className="text-sm leading-none">🌳</span>
+                  <span className="truncate">Árvores (Brush)</span>
+                </span>
+                <span className="text-[10px] text-emerald-300 font-bold">{blueprint.treeClusters?.length ?? 0}</span>
+              </button>
+              <button
+                onClick={() => setTool('paint_lego')}
+                title="Pintar quarteirões LEGO 20×20m com auto-encaixe 4-bit (fileiras, esquinas, T, pátios e ruínas)"
+                className={`col-span-2 px-2.5 py-2 rounded border text-left flex items-center justify-between cursor-pointer transition-colors ${
+                  tool === 'paint_lego'
+                    ? 'bg-amber-500/25 border-amber-400 text-amber-100 font-bold shadow-[0_0_12px_rgba(245,158,11,0.22)]'
+                    : 'bg-zinc-900/90 border-amber-500/35 text-amber-200/90 hover:bg-zinc-800'
+                }`}
+              >
+                <span className="flex items-center gap-1.5 truncate">
+                  <span className="text-sm leading-none">🧱</span>
+                  <span className="truncate">LEGO Cidade (Auto-Tiling)</span>
+                </span>
+                <span className="text-[10px] text-amber-300 font-bold">{blueprint.legoCells?.length ?? 0}</span>
+              </button>
             </div>
-            {selectedPtIdx !== null && tool === 'spline' && (
-              <div className="mt-2 p-2 rounded bg-zinc-900 border border-emerald-500/40 flex items-center justify-between gap-1">
-                <span className="text-[11px] text-emerald-300">Ponto P{selectedPtIdx}</span>
+
+            {/* LEGO Auto-Tiling City Brush Controls */}
+            {tool === 'paint_lego' && (
+              <div className="mt-2 p-2 rounded bg-zinc-950 border border-amber-500/50 space-y-2">
+                <div className="text-[10px] text-amber-300 font-bold uppercase">
+                  Pincel LEGO 20×20m (Arraste no mapa)
+                </div>
+                <div className="grid grid-cols-3 gap-1">
+                  <button
+                    onClick={() => setLegoBrushMode('haussmann')}
+                    className={`px-1.5 py-1.5 rounded border text-[10px] text-center cursor-pointer ${
+                      legoBrushMode === 'haussmann'
+                        ? 'bg-amber-500/25 border-amber-400 text-white font-bold'
+                        : 'bg-zinc-900 border-zinc-800 text-zinc-300 hover:bg-zinc-800'
+                    }`}
+                  >
+                    🏛️ Prédio
+                  </button>
+                  <button
+                    onClick={() => setLegoBrushMode('ruin')}
+                    title="Força variante bombardeada em fileiras, esquinas e blocos solo"
+                    className={`px-1.5 py-1.5 rounded border text-[10px] text-center cursor-pointer ${
+                      legoBrushMode === 'ruin'
+                        ? 'bg-orange-500/30 border-orange-400 text-white font-bold'
+                        : 'bg-zinc-900 border-zinc-800 text-zinc-300 hover:bg-zinc-800'
+                    }`}
+                  >
+                    🔥 Ruína
+                  </button>
+                  <button
+                    onClick={() => setLegoBrushMode('erase')}
+                    className={`px-1.5 py-1.5 rounded border text-[10px] text-center cursor-pointer ${
+                      legoBrushMode === 'erase'
+                        ? 'bg-red-500/25 border-red-400 text-red-100 font-bold'
+                        : 'bg-zinc-900 border-zinc-800 text-zinc-300 hover:bg-zinc-800'
+                    }`}
+                  >
+                    🧹 Apagar
+                  </button>
+                </div>
+                <div className="text-[9px] text-zinc-400 leading-snug">
+                  Blocos vizinhos se unem sozinhos (fileiras, esquinas com cúpula, T e pátios) e evitam a pista. Botão direito apaga.
+                </div>
+                <div className="grid grid-cols-2 gap-1">
+                  <button
+                    onClick={() =>
+                      setBlueprint((prev) => ({
+                        ...prev,
+                        legoCells: (prev.legoCells ?? []).slice(0, -1),
+                      }))
+                    }
+                    className="py-1 rounded bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-300 text-[10px] cursor-pointer"
+                  >
+                    Desfazer
+                  </button>
+                  <button
+                    onClick={() => setBlueprint((prev) => ({ ...prev, legoCells: [] }))}
+                    className="py-1 rounded bg-red-950/60 hover:bg-red-900/70 border border-red-800/60 text-red-300 text-[10px] cursor-pointer"
+                  >
+                    Limpar LEGO
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {blueprint.useParisKit && (
+              <button
+                onClick={() =>
+                  setBlueprint((prev) => ({ ...prev, parisAutoPopulate: !prev.parisAutoPopulate }))
+                }
+                title="OFF = só aparecem os quarteirões que você posicionar na mão; ON = completa com cidade automática"
+                className={`mt-2 w-full py-1.5 px-2 rounded border text-[10px] font-mono font-bold cursor-pointer flex items-center justify-between ${
+                  blueprint.parisAutoPopulate
+                    ? 'bg-amber-950/70 border-amber-400 text-amber-200'
+                    : 'bg-zinc-900 border-zinc-700 text-zinc-300 hover:bg-zinc-800'
+                }`}
+              >
+                <span>Preenchimento Auto:</span>
+                <span>{blueprint.parisAutoPopulate ? 'ON' : 'OFF (Manual)'}</span>
+              </button>
+            )}
+
+            {/* Tree Brush Controls (2 stylized variations!) */}
+            {tool === 'paint_trees' && (
+              <div className="mt-2 p-2 rounded bg-zinc-950 border border-emerald-500/50 space-y-2">
+                <div className="text-[10px] text-emerald-300 font-bold uppercase">
+                  Pincel de Árvores (Clique ou Arraste)
+                </div>
+                <div className="grid grid-cols-2 gap-1">
+                  <button
+                    onClick={() => setTreeVariant('park')}
+                    className={`px-1.5 py-1.5 rounded border text-[10px] text-center cursor-pointer ${
+                      treeVariant === 'park'
+                        ? 'bg-emerald-500/25 border-emerald-400 text-white font-bold'
+                        : 'bg-zinc-900 border-zinc-800 text-zinc-300 hover:bg-zinc-800'
+                    }`}
+                  >
+                    🌳 Bosque Vivo
+                  </button>
+                  <button
+                    onClick={() => setTreeVariant('dead')}
+                    className={`px-1.5 py-1.5 rounded border text-[10px] text-center cursor-pointer ${
+                      treeVariant === 'dead'
+                        ? 'bg-amber-600/30 border-amber-400 text-white font-bold'
+                        : 'bg-zinc-900 border-zinc-800 text-zinc-300 hover:bg-zinc-800'
+                    }`}
+                  >
+                    🍂 Secas / Ruína
+                  </button>
+                </div>
+                <div>
+                  <div className="flex justify-between text-[10px] text-zinc-400">
+                    <span>Área do Bosque</span>
+                    <span className="text-emerald-300 font-bold">{treeRadius}m</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={14}
+                    max={48}
+                    step={2}
+                    value={treeRadius}
+                    onChange={(e) => setTreeRadius(Number(e.target.value))}
+                    className="w-full accent-emerald-400"
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-1">
+                  <button
+                    onClick={() =>
+                      setBlueprint((prev) => ({
+                        ...prev,
+                        treeClusters: (prev.treeClusters ?? []).slice(0, -1),
+                      }))
+                    }
+                    className="py-1 rounded bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-300 text-[10px] cursor-pointer"
+                  >
+                    Desfazer
+                  </button>
+                  <button
+                    onClick={() => setBlueprint((prev) => ({ ...prev, treeClusters: [] }))}
+                    className="py-1 rounded bg-red-950/60 hover:bg-red-900/70 border border-red-800/60 text-red-300 text-[10px] cursor-pointer"
+                  >
+                    Limpar Árvores
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Ground Paint Brush Controls (Soft feathered texture brushes over solid matte ground!) */}
+            {tool === 'paint_ground' && (
+              <div className="mt-2 p-2 rounded bg-zinc-950 border border-lime-500/45 space-y-2">
+                <div className="text-[10px] text-lime-300 font-bold uppercase">
+                  Texturas Esfumaçadas (Sobre Piso Chapado)
+                </div>
+                <div className="grid grid-cols-2 gap-1">
+                  {GROUND_BRUSH_CATALOG.map((gm) => (
+                    <button
+                      key={gm.id}
+                      onClick={() => setBrushMaterial(gm.id)}
+                      className={`px-1.5 py-1 rounded border text-[10px] text-left flex items-center gap-1.5 cursor-pointer ${
+                        brushMaterial === gm.id
+                          ? 'bg-zinc-800 border-lime-400 text-white font-bold'
+                          : 'bg-zinc-900 border-zinc-800 text-zinc-300 hover:bg-zinc-800'
+                      }`}
+                    >
+                      <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: gm.color }} />
+                      <span className="truncate">{gm.label}</span>
+                    </button>
+                  ))}
+                </div>
+                <div>
+                  <div className="flex justify-between text-[10px] text-zinc-400">
+                    <span>Tamanho Pincel</span>
+                    <span className="text-lime-300 font-bold">{brushRadius}m</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={8}
+                    max={55}
+                    step={2}
+                    value={brushRadius}
+                    onChange={(e) => setBrushRadius(Number(e.target.value))}
+                    className="w-full accent-lime-400"
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-1">
+                  <button
+                    onClick={() =>
+                      setBlueprint((prev) => ({
+                        ...prev,
+                        groundPaint: (prev.groundPaint ?? []).slice(0, -1),
+                      }))
+                    }
+                    className="py-1 rounded bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-300 text-[10px] cursor-pointer"
+                  >
+                    Desfazer
+                  </button>
+                  <button
+                    onClick={() => setBlueprint((prev) => ({ ...prev, groundPaint: [] }))}
+                    className="py-1 rounded bg-red-950/60 hover:bg-red-900/70 border border-red-800/60 text-red-300 text-[10px] cursor-pointer"
+                  >
+                    Limpar Chão
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* 8 Closed Paris Quarters Stamp Palette + Rotation (Key R) */}
+            <div className="mt-3 pt-2.5 border-t border-zinc-800 space-y-1.5">
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] uppercase tracking-widest text-fuchsia-300 font-bold">
+                  Quarteirões Paris (1 GLB)
+                </span>
+                <span className="text-[10px] text-amber-300 font-bold">↻ {stampRotDeg}° (R)</span>
+              </div>
+              <div className="grid grid-cols-4 gap-1">
+                {([-45, 45, 90] as const).map((delta) => (
+                  <button
+                    key={delta}
+                    onClick={() => setStampRotDeg((prev) => (prev + delta + 360) % 360)}
+                    className="py-1 rounded bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-amber-200 text-[10px] font-bold cursor-pointer"
+                  >
+                    {delta > 0 ? `+${delta}°` : `${delta}°`}
+                  </button>
+                ))}
                 <button
-                  onClick={() => handleDeleteControlPoint(selectedPtIdx)}
-                  className="px-2 py-0.5 rounded bg-red-950 hover:bg-red-900 border border-red-700 text-red-200 text-[10px] flex items-center gap-1 cursor-pointer"
+                  onClick={() => setStampRotDeg(0)}
+                  className="py-1 rounded bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-400 text-[10px] cursor-pointer"
                 >
-                  <Trash2 className="w-3 h-3" /> Excluir
+                  0°
                 </button>
+              </div>
+              <div className="grid grid-cols-1 gap-1">
+                {PARIS_QUARTER_CATALOG.map((q) => {
+                  const active = tool === 'paris_quarter' && selectedQuarterId === q.id;
+                  return (
+                    <button
+                      key={q.id}
+                      onClick={() => {
+                        setSelectedQuarterId(q.id);
+                        setTool('paris_quarter');
+                      }}
+                      className={`px-2 py-1.5 rounded border text-left flex items-center justify-between cursor-pointer transition-colors ${
+                        active
+                          ? 'bg-fuchsia-500/20 border-fuchsia-400 text-white font-bold'
+                          : 'bg-zinc-900/60 border-zinc-800/90 text-zinc-300 hover:bg-zinc-800'
+                      }`}
+                    >
+                      <span className="flex items-center gap-2 truncate">
+                        <span className="w-2.5 h-2.5 rounded-sm shrink-0" style={{ backgroundColor: q.color }} />
+                        <span className="truncate">{q.label}</span>
+                      </span>
+                      <span className="text-[9px] text-zinc-500 font-bold">{q.short}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+            {selectedPtIdx !== null && tool === 'spline' && blueprint.controlPoints[selectedPtIdx] && (
+              <div className="mt-2 p-2 rounded bg-zinc-900 border border-cyan-500/50 space-y-1.5">
+                <div className="flex items-center justify-between gap-1">
+                  <span className="text-[11px] text-cyan-300 font-bold">
+                    Ponto P{selectedPtIdx}{' '}
+                    <span className="text-[9px] text-zinc-400">
+                      ({blueprint.controlPoints[selectedPtIdx].inHandle || blueprint.controlPoints[selectedPtIdx].outHandle ? 'Bézier' : 'Auto'})
+                    </span>
+                  </span>
+                  <button
+                    onClick={() => handleDeleteControlPoint(selectedPtIdx)}
+                    className="px-2 py-0.5 rounded bg-red-950 hover:bg-red-900 border border-red-700 text-red-200 text-[10px] flex items-center gap-1 cursor-pointer"
+                  >
+                    <Trash2 className="w-3 h-3" /> Excluir
+                  </button>
+                </div>
+                <div className="grid grid-cols-2 gap-1">
+                  <button
+                    onClick={() =>
+                      setBlueprint((prev) => ({
+                        ...prev,
+                        controlPoints: prev.controlPoints.map((p, i) =>
+                          i === selectedPtIdx ? { x: p.x, z: p.z } : p
+                        ),
+                      }))
+                    }
+                    className="py-1 rounded bg-zinc-950 hover:bg-zinc-800 border border-cyan-500/40 text-cyan-200 text-[10px] cursor-pointer"
+                    title="Volta as alças para curva automática suave (Catmull-Rom)"
+                  >
+                    Alças Auto
+                  </button>
+                  <button
+                    onClick={() =>
+                      setBlueprint((prev) => ({
+                        ...prev,
+                        controlPoints: prev.controlPoints.map((p, i) =>
+                          i === selectedPtIdx
+                            ? { ...p, inHandle: { x: 0, z: 0 }, outHandle: { x: 0, z: 0 } }
+                            : p
+                        ),
+                      }))
+                    }
+                    className="py-1 rounded bg-zinc-950 hover:bg-zinc-800 border border-zinc-700 text-zinc-300 text-[10px] cursor-pointer"
+                    title="Zera as alças para entrada/saída reta seca"
+                  >
+                    Canto Seco
+                  </button>
+                </div>
+                <div className="text-[9px] text-zinc-400 leading-snug">
+                  ✒️ Arraste as alças ciano no mapa para moldar a curva • Segure <b className="text-cyan-300">Alt</b> para mover 1 lado só.
+                </div>
               </div>
             )}
           </div>
@@ -887,6 +1577,14 @@ export const TrackEditorView: React.FC<TrackEditorViewProps> = ({ onBack, onTest
                 <Plus className="w-3 h-3" /> Novo
               </button>
             </div>
+            <button
+              onClick={handleLoadParisGpNight}
+              className="w-full py-2 px-2.5 rounded-lg bg-gradient-to-r from-rose-950/90 to-indigo-950/90 hover:from-rose-900 hover:to-indigo-900 border border-rose-500/60 text-rose-200 font-bold text-[11px] flex items-center justify-center gap-1.5 cursor-pointer shadow-[0_0_12px_rgba(255,30,86,0.22)]"
+              title="Carrega o rascunho da pista Paris GP Noturno (~1.8km) no Editor sem substituir a Paris 2077 oficial"
+            >
+              🌙 Paris GP Noturno (Novo)
+            </button>
+
             <div className="grid grid-cols-2 gap-1">
               {TRACK_CATALOG.map((t) => (
                 <button
@@ -946,7 +1644,7 @@ export const TrackEditorView: React.FC<TrackEditorViewProps> = ({ onBack, onTest
                 📐 PLANTA 2D ({Math.round(builtTrack.totalLength)}m)
               </span>
               <span className="text-zinc-500">
-                {blueprint.controlPoints.length} pts • {blueprint.props.length} props • {blueprint.billboards.length} placas
+                {blueprint.controlPoints.length} pts • {blueprint.legoCells?.length ?? 0} LEGO • {blueprint.props.length} props • {blueprint.billboards.length} placas
               </span>
             </div>
 
@@ -1013,6 +1711,117 @@ export const TrackEditorView: React.FC<TrackEditorViewProps> = ({ onBack, onTest
                   preserveAspectRatio="xMidYMid meet"
                 />
               )}
+
+              {/* Optional 20x20m LEGO Architectural Grid Overlay when LEGO Brush is active */}
+              {tool === 'paint_lego' &&
+                Array.from({ length: 25 }, (_, i) => (i - 12) * 20).map((coord) => (
+                  <React.Fragment key={`lg-${coord}`}>
+                    <line
+                      x1={coord - 10}
+                      y1={WORLD_MIN}
+                      x2={coord - 10}
+                      y2={WORLD_MAX}
+                      stroke="rgba(245, 158, 11, 0.14)"
+                      strokeWidth={0.55}
+                    />
+                    <line
+                      x1={WORLD_MIN}
+                      y1={coord - 10}
+                      x2={WORLD_MAX}
+                      y2={coord - 10}
+                      stroke="rgba(245, 158, 11, 0.14)"
+                      strokeWidth={0.55}
+                    />
+                  </React.Fragment>
+                ))}
+
+              {/* Painted Ground Brush Strokes */}
+              {(blueprint.groundPaint ?? []).map((st, idx) => {
+                const gm = GROUND_BRUSH_CATALOG.find((m) => m.id === st.material);
+                return (
+                  <circle
+                    key={`gp-${idx}`}
+                    cx={st.x}
+                    cy={st.z}
+                    r={st.radius}
+                    fill={gm?.svgFill ?? 'rgba(90, 100, 70, 0.45)'}
+                  />
+                );
+              })}
+
+              {/* Painted Tree Brush Clusters */}
+              {(blueprint.treeClusters ?? []).map((cl, idx) => {
+                const isDead = cl.variant === 'dead';
+                return (
+                  <g key={`tc-${idx}`} pointerEvents="none">
+                    <circle
+                      cx={cl.x}
+                      cy={cl.z}
+                      r={cl.radius}
+                      fill={isDead ? 'rgba(180, 100, 50, 0.16)' : 'rgba(74, 150, 72, 0.18)'}
+                      stroke={isDead ? '#d97706' : '#4ade80'}
+                      strokeWidth={1.1}
+                      strokeDasharray="3 2"
+                    />
+                    <text
+                      x={cl.x}
+                      y={cl.z + 2}
+                      textAnchor="middle"
+                      fill={isDead ? '#fbbf24' : '#86efac'}
+                      fontSize={6}
+                      fontFamily="monospace"
+                      fontWeight="bold"
+                    >
+                      {isDead ? '🍂' : '🌳'}
+                    </text>
+                  </g>
+                );
+              })}
+
+              {/* Portão 2: 4-bit LEGO Auto-Tiling City Blocks (20x20m fused footprints!) */}
+              {(() => {
+                const cells = blueprint.legoCells ?? [];
+                if (cells.length === 0) return null;
+                const set = new Set(cells.map((c) => `${c.gx},${c.gz}`));
+                return cells.map((c) => {
+                  const cx = c.gx * 20;
+                  const cz = c.gz * 20;
+                  const hasE = set.has(`${c.gx + 1},${c.gz}`);
+                  const hasS = set.has(`${c.gx},${c.gz + 1}`);
+                  const isRuin = c.kind === 'ruin';
+                  const fill = isRuin ? 'rgba(234, 88, 12, 0.58)' : 'rgba(214, 184, 146, 0.48)';
+                  const stroke = isRuin ? '#fb923c' : '#e7cfa9';
+                  return (
+                    <g key={`lego-${c.gx},${c.gz}`}>
+                      <rect
+                        x={cx - 9.2}
+                        y={cz - 9.2}
+                        width={18.4}
+                        height={18.4}
+                        rx={1.2}
+                        fill={fill}
+                        stroke={stroke}
+                        strokeWidth={1.1}
+                      />
+                      {hasE && <rect x={cx + 8.6} y={cz - 7.8} width={2.8} height={15.6} fill={fill} />}
+                      {hasS && <rect x={cx - 7.8} y={cz + 8.6} width={15.6} height={2.8} fill={fill} />}
+                      {isRuin && (
+                        <text
+                          x={cx}
+                          y={cz + 2}
+                          textAnchor="middle"
+                          fill="#ffedd5"
+                          fontSize={6.5}
+                          fontFamily="monospace"
+                          fontWeight="bold"
+                        >
+                          R
+                        </text>
+                      )}
+                    </g>
+                  );
+                });
+              })()}
 
               {/* Outer Shoulder Ribbon */}
               <polygon
@@ -1119,8 +1928,33 @@ export const TrackEditorView: React.FC<TrackEditorViewProps> = ({ onBack, onTest
                 </g>
               ))}
 
-              {/* Placed Scenery Props */}
+              {/* Placed Scenery Props (with true rotated footprint rectangles for Paris Quarters!) */}
               {blueprint.props.map((p, i) => {
+                if (p.kind === 'paris_quarter') {
+                  const qDef = PARIS_QUARTER_CATALOG.find((q) => q.id === p.quarterId);
+                  const col = qDef?.color ?? '#f472b6';
+                  const w = p.scaleX || qDef?.w || 20;
+                  const d = p.scaleZ || qDef?.d || 20;
+                  const deg = (-p.rotationY * 180) / Math.PI;
+                  return (
+                    <g key={`prop-${i}`} transform={`translate(${p.x}, ${p.z}) rotate(${deg})`}>
+                      <rect
+                        x={-w * 0.5}
+                        y={-d * 0.5}
+                        width={w}
+                        height={d}
+                        rx={1.5}
+                        fill="rgba(20, 16, 28, 0.82)"
+                        stroke={col}
+                        strokeWidth={1.6}
+                      />
+                      <line x1={0} y1={0} x2={0} y2={d * 0.5 + 4} stroke={col} strokeWidth={1.6} />
+                      <text y={1.8} textAnchor="middle" fill={col} fontSize={4.8} fontFamily="monospace" fontWeight="bold">
+                        {qDef?.short ?? 'QTR'}
+                      </text>
+                    </g>
+                  );
+                }
                 const col = getPropColor(p.kind);
                 const faceX = Math.sin(p.rotationY) * 11;
                 const faceZ = Math.cos(p.rotationY) * 11;
@@ -1142,10 +1976,123 @@ export const TrackEditorView: React.FC<TrackEditorViewProps> = ({ onBack, onTest
                 );
               })}
 
+              {/* Live Ghost Preview for Quarter Stamp (shows exact rotated footprint!) & Ground Brush */}
+              {hoverWorld && tool === 'paris_quarter' && (() => {
+                const qDef = PARIS_QUARTER_CATALOG.find((q) => q.id === selectedQuarterId) ?? PARIS_QUARTER_CATALOG[0];
+                return (
+                  <g
+                    transform={`translate(${hoverWorld.x}, ${hoverWorld.z}) rotate(${-stampRotDeg})`}
+                    pointerEvents="none"
+                    opacity={0.75}
+                  >
+                    <rect
+                      x={-qDef.w * 0.5}
+                      y={-qDef.d * 0.5}
+                      width={qDef.w}
+                      height={qDef.d}
+                      fill="rgba(244, 114, 182, 0.2)"
+                      stroke="#f472b6"
+                      strokeWidth={1.6}
+                      strokeDasharray="3 2"
+                    />
+                    <line x1={0} y1={0} x2={0} y2={qDef.d * 0.5 + 5} stroke="#fbbf24" strokeWidth={2} />
+                  </g>
+                );
+              })()}
+              {hoverWorld && tool === 'paint_lego' && (() => {
+                const gx = Math.round(hoverWorld.x / 20);
+                const gz = Math.round(hoverWorld.z / 20);
+                const cx = gx * 20;
+                const cz = gz * 20;
+                const clear = legoBrushMode === 'erase' || isLegoCellClearOfTrack(gx, gz);
+                const stroke =
+                  legoBrushMode === 'erase' ? '#f87171' : clear ? (legoBrushMode === 'ruin' ? '#fb923c' : '#34d399') : '#ef4444';
+                const fill =
+                  legoBrushMode === 'erase'
+                    ? 'rgba(239, 68, 68, 0.18)'
+                    : clear
+                      ? 'rgba(52, 211, 153, 0.22)'
+                      : 'rgba(239, 68, 68, 0.34)';
+                return (
+                  <rect
+                    x={cx - 10}
+                    y={cz - 10}
+                    width={20}
+                    height={20}
+                    fill={fill}
+                    stroke={stroke}
+                    strokeWidth={1.8}
+                    strokeDasharray="3 2"
+                    pointerEvents="none"
+                  />
+                );
+              })()}
+              {hoverWorld && tool === 'paint_trees' && (
+                <circle
+                  cx={hoverWorld.x}
+                  cy={hoverWorld.z}
+                  r={treeRadius}
+                  fill={treeVariant === 'dead' ? 'rgba(217, 119, 6, 0.16)' : 'rgba(74, 222, 128, 0.16)'}
+                  stroke={treeVariant === 'dead' ? '#fbbf24' : '#4ade80'}
+                  strokeWidth={1.6}
+                  strokeDasharray="4 3"
+                  pointerEvents="none"
+                />
+              )}
+              {hoverWorld && tool === 'paint_ground' && (
+                <circle
+                  cx={hoverWorld.x}
+                  cy={hoverWorld.z}
+                  r={brushRadius}
+                  fill="rgba(163, 230, 53, 0.14)"
+                  stroke="#a3e635"
+                  strokeWidth={1.5}
+                  strokeDasharray="4 3"
+                  pointerEvents="none"
+                />
+              )}
+
+              {/* Illustrator-style Bézier Curve Handles for the Selected Control Point */}
+              {tool === 'spline' && selectedPtIdx !== null && blueprint.controlPoints[selectedPtIdx] && (() => {
+                const pt = blueprint.controlPoints[selectedPtIdx];
+                const { inHandle, outHandle } = getEffectiveBezierHandles(blueprint.controlPoints, selectedPtIdx);
+                const ix = pt.x + inHandle.x;
+                const iz = pt.z + inHandle.z;
+                const ox = pt.x + outHandle.x;
+                const oz = pt.z + outHandle.z;
+                const dragIn = draggingHandle?.ptIdx === selectedPtIdx && draggingHandle.which === 'in';
+                const dragOut = draggingHandle?.ptIdx === selectedPtIdx && draggingHandle.which === 'out';
+                return (
+                  <g>
+                    <line x1={pt.x} y1={pt.z} x2={ix} y2={iz} stroke="#38bdf8" strokeWidth={1.6} strokeDasharray="3 2" />
+                    <line x1={pt.x} y1={pt.z} x2={ox} y2={oz} stroke="#38bdf8" strokeWidth={1.6} strokeDasharray="3 2" />
+                    <circle
+                      cx={ix}
+                      cy={iz}
+                      r={dragIn ? 6.2 : 4.8}
+                      fill={dragIn ? '#e0f2fe' : '#0284c7'}
+                      stroke="#7dd3fc"
+                      strokeWidth={1.8}
+                      className="cursor-grab active:cursor-grabbing"
+                    />
+                    <circle
+                      cx={ox}
+                      cy={oz}
+                      r={dragOut ? 6.2 : 4.8}
+                      fill={dragOut ? '#e0f2fe' : '#0284c7'}
+                      stroke="#7dd3fc"
+                      strokeWidth={1.8}
+                      className="cursor-grab active:cursor-grabbing"
+                    />
+                  </g>
+                );
+              })()}
+
               {/* Control Points (Draggable Handles) */}
               {blueprint.controlPoints.map((pt, idx) => {
                 const isFirst = idx === 0;
                 const isSelected = idx === selectedPtIdx || idx === draggingPtIdx;
+                const hasCustomBezier = Boolean(pt.inHandle || pt.outHandle);
                 return (
                   <g
                     key={`cp-${idx}`}
@@ -1157,6 +2104,9 @@ export const TrackEditorView: React.FC<TrackEditorViewProps> = ({ onBack, onTest
                     }}
                     className="cursor-grab active:cursor-grabbing"
                   >
+                    {hasCustomBezier && (
+                      <circle r={isSelected ? 11.2 : 9.4} fill="none" stroke="#38bdf8" strokeWidth={1.2} opacity={0.85} />
+                    )}
                     <circle
                       r={isSelected ? 8.5 : 6.8}
                       fill={isFirst ? '#10b981' : isSelected ? '#f97316' : '#18181b'}
@@ -1183,10 +2133,20 @@ export const TrackEditorView: React.FC<TrackEditorViewProps> = ({ onBack, onTest
           <div className="px-3 py-1.5 bg-[#0c0f18] border-t border-zinc-800/80 text-[10px] font-mono text-zinc-400 flex flex-wrap items-center justify-between gap-2">
             <span>
               {tool === 'spline'
-                ? '💡 Arraste os pontos • Clique na linha laranja para INSERIR ponto • Botão direito no ponto para APAGAR'
+                ? '💡 Clique num ponto para abrir as ALÇAS BÉZIER (cianas) • Segure Alt para quebrar simetria • Clique na linha laranja para INSERIR • Botão direito APAGA'
                 : tool === 'erase'
-                  ? '🗑️ Clique sobre qualquer arquibancada, outdoor, óleo ou prédio para remover'
-                  : `🎨 Clique em qualquer ponto do mapa para colocar "${TOOL_CATALOG.find((t) => t.id === tool)?.label}" (vira automaticamente para a pista!)`}
+                  ? '🗑️ Clique sobre qualquer quarteirão, arquibancada, outdoor ou óleo para remover'
+                  : tool === 'rotate_prop'
+                    ? '↻ Clique sobre qualquer quarteirão ou prop no mapa para girar +45° (Shift = +15°)'
+                    : tool === 'paint_trees'
+                      ? `🌳 Clique ou arraste no mapa para plantar "${treeVariant === 'dead' ? 'Árvores Secas / Ruína' : 'Bosque Vivo'}" (raio ${treeRadius}m)`
+                      : tool === 'paint_lego'
+                      ? `🧱 Arraste na grade 20×20m para ${legoBrushMode === 'erase' ? 'APAGAR blocos LEGO' : legoBrushMode === 'ruin' ? 'pintar RUÍNAS LEGO' : 'pintar QUARTEIRÕES HAUSSMANN LEGO'} (botão direito apaga)`
+                      : tool === 'paint_ground'
+                      ? `🎨 Arraste no mapa para pintar "${GROUND_BRUSH_CATALOG.find((m) => m.id === brushMaterial)?.label ?? 'Chão'}" (raio ${brushRadius}m)`
+                      : tool === 'paris_quarter'
+                        ? `🏙️ Clique no mapa para carimbar "${PARIS_QUARTER_CATALOG.find((q) => q.id === selectedQuarterId)?.label ?? 'Quarteirão'}" em ${stampRotDeg}° (aperte R para girar)`
+                        : `🎨 Clique no mapa para colocar "${TOOL_CATALOG.find((t) => t.id === tool)?.label ?? 'Prop'}" (vira automaticamente para a pista!)`}
             </span>
             <span className="text-emerald-400 font-bold">P0 = Largada (seta verde)</span>
           </div>

@@ -1,0 +1,1401 @@
+{
+  "version": "1.0",
+  "assets": {
+    "ME_VEG_Tree_Sparse_A": {
+      "L0": {
+        "tris": 228,
+        "draw_calls": 1,
+        "materials": [
+          "ME_Opaque"
+        ],
+        "bbox_min": [
+          -2.075,
+          -1.276,
+          -0.01
+        ],
+        "bbox_max": [
+          1.808,
+          1.681,
+          5.876
+        ]
+      },
+      "L1": {
+        "tris": 204,
+        "draw_calls": 1,
+        "materials": [
+          "ME_Opaque"
+        ],
+        "bbox_min": [
+          -2.075,
+          -1.276,
+          -0.01
+        ],
+        "bbox_max": [
+          1.808,
+          1.681,
+          5.876
+        ]
+      },
+      "L2": {
+        "tris": 104,
+        "draw_calls": 1,
+        "materials": [
+          "ME_Opaque"
+        ],
+        "bbox_min": [
+          -2.075,
+          -1.276,
+          -0.009
+        ],
+        "bbox_max": [
+          1.808,
+          1.248,
+          5.289
+        ]
+      },
+      "L3": {
+        "tris": 36,
+        "draw_calls": 1,
+        "materials": [
+          "ME_Opaque"
+        ],
+        "bbox_min": [
+          -1.467,
+          -1.235,
+          -0.009
+        ],
+        "bbox_max": [
+          1.35,
+          1.309,
+          5.419
+        ]
+      }
+    },
+    "ME_VEG_Tree_Sparse_B": {
+      "L0": {
+        "tris": 164,
+        "draw_calls": 1,
+        "materials": [
+          "ME_Opaque"
+        ],
+        "bbox_min": [
+          -2.074,
+          -1.239,
+          -0.039
+        ],
+        "bbox_max": [
+          1.459,
+          1.468,
+          5.13
+        ]
+      },
+      "L1": {
+        "tris": 140,
+        "draw_calls": 1,
+        "materials": [
+          "ME_Opaque"
+        ],
+        "bbox_min": [
+          -2.074,
+          -1.239,
+          -0.033
+        ],
+        "bbox_max": [
+          1.459,
+          1.468,
+          5.13
+        ]
+      },
+      "L2": {
+        "tris": 88,
+        "draw_calls": 1,
+        "materials": [
+          "ME_Opaque"
+        ],
+        "bbox_min": [
+          -2.074,
+          -1.239,
+          -0.033
+        ],
+        "bbox_max": [
+          1.459,
+          1.468,
+          4.84
+        ]
+      },
+      "L3": {
+        "tris": 36,
+        "draw_calls": 1,
+        "materials": [
+          "ME_Opaque"
+        ],
+        "bbox_min": [
+          -1.414,
+          -0.938,
+          -0.033
+        ],
+        "bbox_max": [
+          0.833,
+          1.459,
+          4.746
+        ]
+      }
+    },
+    "ME_VEG_Tree_Dead_A": {
+      "L0": {
+        "tris": 184,
+        "draw_calls": 1,
+        "materials": [
+          "ME_Opaque"
+        ],
+        "bbox_min": [
+          -1.774,
+          -0.969,
+          -0.006
+        ],
+        "bbox_max": [
+          1.673,
+          0.971,
+          5.464
+        ]
+      },
+      "L1": {
+        "tris": 116,
+        "draw_calls": 1,
+        "materials": [
+          "ME_Opaque"
+        ],
+        "bbox_min": [
+          -1.775,
+          -0.972,
+          -0.006
+        ],
+        "bbox_max": [
+          1.675,
+          0.971,
+          5.466
+        ]
+      },
+      "L2": {
+        "tris": 80,
+        "draw_calls": 1,
+        "materials": [
+          "ME_Opaque"
+        ],
+        "bbox_min": [
+          -1.775,
+          -0.972,
+          -0.007
+        ],
+        "bbox_max": [
+          0.933,
+          0.389,
+          5.316
+        ]
+      },
+      "L3": {
+        "tris": 48,
+        "draw_calls": 1,
+        "materials": [
+          "ME_Opaque"
+        ],
+        "bbox_min": [
+          -0.847,
+          -0.32,
+          -0.007
+        ],
+        "bbox_max": [
+          0.848,
+          0.32,
+          5.013
+        ]
+      }
+    },
+    "ME_VEG_Tree_Dead_B": {
+      "L0": {
+        "tris": 112,
+        "draw_calls": 1,
+        "materials": [
+          "ME_Opaque"
+        ],
+        "bbox_min": [
+          -1.744,
+          -0.409,
+          -0.026
+        ],
+        "bbox_max": [
+          0.799,
+          0.865,
+          4.26
+        ]
+      },
+      "L1": {
+        "tris": 112,
+        "draw_calls": 1,
+        "materials": [
+          "ME_Opaque"
+        ],
+        "bbox_min": [
+          -1.744,
+          -0.409,
+          -0.026
+        ],
+        "bbox_max": [
+          0.799,
+          0.865,
+          4.26
+        ]
+      },
+      "L2": {
+        "tris": 48,
+        "draw_calls": 1,
+        "materials": [
+          "ME_Opaque"
+        ],
+        "bbox_min": [
+          -1.192,
+          -0.419,
+          -0.025
+        ],
+        "bbox_max": [
+          0.799,
+          0.299,
+          3.477
+        ]
+      },
+      "L3": {
+        "tris": 48,
+        "draw_calls": 1,
+        "materials": [
+          "ME_Opaque"
+        ],
+        "bbox_min": [
+          -1.192,
+          -0.419,
+          -0.025
+        ],
+        "bbox_max": [
+          0.799,
+          0.299,
+          3.477
+        ]
+      }
+    },
+    "ME_VEG_Shrub_Dry": {
+      "L0": {
+        "tris": 76,
+        "draw_calls": 1,
+        "materials": [
+          "ME_Opaque"
+        ],
+        "bbox_min": [
+          -1.09,
+          -0.681,
+          0.034
+        ],
+        "bbox_max": [
+          0.97,
+          0.547,
+          1.067
+        ]
+      },
+      "L1": {
+        "tris": 76,
+        "draw_calls": 1,
+        "materials": [
+          "ME_Opaque"
+        ],
+        "bbox_min": [
+          -1.09,
+          -0.681,
+          0.034
+        ],
+        "bbox_max": [
+          0.97,
+          0.547,
+          1.067
+        ]
+      },
+      "L2": {
+        "tris": 40,
+        "draw_calls": 1,
+        "materials": [
+          "ME_Opaque"
+        ],
+        "bbox_min": [
+          -1.09,
+          -0.527,
+          0.034
+        ],
+        "bbox_max": [
+          0.97,
+          0.547,
+          1.042
+        ]
+      },
+      "L3": {
+        "tris": 20,
+        "draw_calls": 1,
+        "materials": [
+          "ME_Opaque"
+        ],
+        "bbox_min": [
+          -1.09,
+          -0.527,
+          0.081
+        ],
+        "bbox_max": [
+          0.276,
+          0.536,
+          1.042
+        ]
+      }
+    },
+    "ME_VEG_Hedge_Planter": {
+      "L0": {
+        "tris": 116,
+        "draw_calls": 1,
+        "materials": [
+          "ME_Opaque"
+        ],
+        "bbox_min": [
+          -1.56,
+          -0.58,
+          0.0
+        ],
+        "bbox_max": [
+          1.56,
+          0.58,
+          1.496
+        ]
+      },
+      "L1": {
+        "tris": 116,
+        "draw_calls": 1,
+        "materials": [
+          "ME_Opaque"
+        ],
+        "bbox_min": [
+          -1.56,
+          -0.58,
+          0.0
+        ],
+        "bbox_max": [
+          1.56,
+          0.58,
+          1.496
+        ]
+      },
+      "L2": {
+        "tris": 36,
+        "draw_calls": 1,
+        "materials": [
+          "ME_Opaque"
+        ],
+        "bbox_min": [
+          -1.5,
+          -0.52,
+          0.0
+        ],
+        "bbox_max": [
+          1.5,
+          0.52,
+          1.28
+        ]
+      },
+      "L3": {
+        "tris": 36,
+        "draw_calls": 1,
+        "materials": [
+          "ME_Opaque"
+        ],
+        "bbox_min": [
+          -1.5,
+          -0.52,
+          0.0
+        ],
+        "bbox_max": [
+          1.5,
+          0.52,
+          1.28
+        ]
+      }
+    },
+    "ME_VEG_Broken_Fountain": {
+      "L0": {
+        "tris": 372,
+        "draw_calls": 1,
+        "materials": [
+          "ME_Opaque"
+        ],
+        "bbox_min": [
+          -3.852,
+          -4.05,
+          -0.12
+        ],
+        "bbox_max": [
+          3.852,
+          4.07,
+          2.48
+        ]
+      },
+      "L1": {
+        "tris": 372,
+        "draw_calls": 1,
+        "materials": [
+          "ME_Opaque"
+        ],
+        "bbox_min": [
+          -3.852,
+          -4.05,
+          -0.12
+        ],
+        "bbox_max": [
+          3.852,
+          4.07,
+          2.48
+        ]
+      },
+      "L2": {
+        "tris": 188,
+        "draw_calls": 1,
+        "materials": [
+          "ME_Opaque"
+        ],
+        "bbox_min": [
+          -4.05,
+          -4.05,
+          0.0
+        ],
+        "bbox_max": [
+          4.05,
+          4.05,
+          2.48
+        ]
+      },
+      "L3": {
+        "tris": 168,
+        "draw_calls": 1,
+        "materials": [
+          "ME_Opaque"
+        ],
+        "bbox_min": [
+          -3.7,
+          -4.05,
+          0.0
+        ],
+        "bbox_max": [
+          3.7,
+          4.05,
+          2.48
+        ]
+      }
+    },
+    "ME_TRK_Start_Gantry": {
+      "L0": {
+        "tris": 672,
+        "draw_calls": 4,
+        "materials": [
+          "ME_Opaque",
+          "ME_NeonPink",
+          "ME_NeonCyan",
+          "ME_Decals"
+        ],
+        "bbox_min": [
+          -11.85,
+          -0.85,
+          0.0
+        ],
+        "bbox_max": [
+          11.85,
+          0.85,
+          9.5
+        ]
+      },
+      "L1": {
+        "tris": 552,
+        "draw_calls": 4,
+        "materials": [
+          "ME_Opaque",
+          "ME_NeonPink",
+          "ME_NeonCyan",
+          "ME_Decals"
+        ],
+        "bbox_min": [
+          -11.85,
+          -0.85,
+          0.0
+        ],
+        "bbox_max": [
+          11.85,
+          0.85,
+          9.5
+        ]
+      },
+      "L2": {
+        "tris": 120,
+        "draw_calls": 3,
+        "materials": [
+          "ME_Opaque",
+          "ME_NeonPink",
+          "ME_NeonCyan"
+        ],
+        "bbox_min": [
+          -11.85,
+          -0.85,
+          0.0
+        ],
+        "bbox_max": [
+          11.85,
+          0.85,
+          9.4
+        ]
+      },
+      "L3": {
+        "tris": 120,
+        "draw_calls": 3,
+        "materials": [
+          "ME_Opaque",
+          "ME_NeonPink",
+          "ME_NeonCyan"
+        ],
+        "bbox_min": [
+          -11.85,
+          -0.85,
+          0.0
+        ],
+        "bbox_max": [
+          11.85,
+          0.85,
+          9.4
+        ]
+      }
+    },
+    "ME_TRK_Banner_Pole": {
+      "L0": {
+        "tris": 102,
+        "draw_calls": 3,
+        "materials": [
+          "ME_Opaque",
+          "ME_NeonPink",
+          "ME_Decals"
+        ],
+        "bbox_min": [
+          -0.35,
+          -0.35,
+          0.0
+        ],
+        "bbox_max": [
+          1.38,
+          0.35,
+          6.6
+        ]
+      },
+      "L1": {
+        "tris": 102,
+        "draw_calls": 3,
+        "materials": [
+          "ME_Opaque",
+          "ME_NeonPink",
+          "ME_Decals"
+        ],
+        "bbox_min": [
+          -0.35,
+          -0.35,
+          0.0
+        ],
+        "bbox_max": [
+          1.38,
+          0.35,
+          6.6
+        ]
+      },
+      "L2": {
+        "tris": 88,
+        "draw_calls": 2,
+        "materials": [
+          "ME_Opaque",
+          "ME_NeonPink"
+        ],
+        "bbox_min": [
+          -0.35,
+          -0.35,
+          0.0
+        ],
+        "bbox_max": [
+          1.38,
+          0.35,
+          6.6
+        ]
+      },
+      "L3": {
+        "tris": 40,
+        "draw_calls": 2,
+        "materials": [
+          "ME_Opaque",
+          "ME_NeonPink"
+        ],
+        "bbox_min": [
+          -0.35,
+          -0.35,
+          0.0
+        ],
+        "bbox_max": [
+          1.25,
+          0.35,
+          6.6
+        ]
+      }
+    },
+    "ME_TRK_LED_Chevron_Panel": {
+      "L0": {
+        "tris": 168,
+        "draw_calls": 2,
+        "materials": [
+          "ME_Opaque",
+          "ME_NeonPink"
+        ],
+        "bbox_min": [
+          -1.86,
+          -0.48,
+          0.0
+        ],
+        "bbox_max": [
+          1.86,
+          0.707,
+          1.72
+        ]
+      },
+      "L1": {
+        "tris": 168,
+        "draw_calls": 2,
+        "materials": [
+          "ME_Opaque",
+          "ME_NeonPink"
+        ],
+        "bbox_min": [
+          -1.86,
+          -0.48,
+          0.0
+        ],
+        "bbox_max": [
+          1.86,
+          0.707,
+          1.72
+        ]
+      },
+      "L2": {
+        "tris": 72,
+        "draw_calls": 2,
+        "materials": [
+          "ME_Opaque",
+          "ME_NeonPink"
+        ],
+        "bbox_min": [
+          -1.86,
+          -0.48,
+          0.0
+        ],
+        "bbox_max": [
+          1.86,
+          0.55,
+          1.72
+        ]
+      },
+      "L3": {
+        "tris": 72,
+        "draw_calls": 2,
+        "materials": [
+          "ME_Opaque",
+          "ME_NeonPink"
+        ],
+        "bbox_min": [
+          -1.86,
+          -0.48,
+          0.0
+        ],
+        "bbox_max": [
+          1.86,
+          0.55,
+          1.72
+        ]
+      }
+    },
+    "ME_TRK_LED_Guardrail": {
+      "L0": {
+        "tris": 168,
+        "draw_calls": 2,
+        "materials": [
+          "ME_Opaque",
+          "ME_NeonPink"
+        ],
+        "bbox_min": [
+          -1.95,
+          -0.32,
+          0.0
+        ],
+        "bbox_max": [
+          1.95,
+          0.32,
+          1.34
+        ]
+      },
+      "L1": {
+        "tris": 132,
+        "draw_calls": 2,
+        "materials": [
+          "ME_Opaque",
+          "ME_NeonPink"
+        ],
+        "bbox_min": [
+          -1.95,
+          -0.32,
+          0.0
+        ],
+        "bbox_max": [
+          1.95,
+          0.32,
+          1.34
+        ]
+      },
+      "L2": {
+        "tris": 72,
+        "draw_calls": 2,
+        "materials": [
+          "ME_Opaque",
+          "ME_NeonPink"
+        ],
+        "bbox_min": [
+          -1.95,
+          -0.32,
+          0.0
+        ],
+        "bbox_max": [
+          1.95,
+          0.32,
+          0.95
+        ]
+      },
+      "L3": {
+        "tris": 72,
+        "draw_calls": 2,
+        "materials": [
+          "ME_Opaque",
+          "ME_NeonPink"
+        ],
+        "bbox_min": [
+          -1.95,
+          -0.32,
+          0.0
+        ],
+        "bbox_max": [
+          1.95,
+          0.32,
+          0.95
+        ]
+      }
+    },
+    "ME_TRK_Jersey_Barrier": {
+      "L0": {
+        "tris": 54,
+        "draw_calls": 2,
+        "materials": [
+          "ME_Opaque",
+          "ME_Decals"
+        ],
+        "bbox_min": [
+          -1.6,
+          -0.44,
+          0.0
+        ],
+        "bbox_max": [
+          1.6,
+          0.44,
+          1.08
+        ]
+      },
+      "L1": {
+        "tris": 54,
+        "draw_calls": 2,
+        "materials": [
+          "ME_Opaque",
+          "ME_Decals"
+        ],
+        "bbox_min": [
+          -1.6,
+          -0.44,
+          0.0
+        ],
+        "bbox_max": [
+          1.6,
+          0.44,
+          1.08
+        ]
+      },
+      "L2": {
+        "tris": 28,
+        "draw_calls": 1,
+        "materials": [
+          "ME_Opaque"
+        ],
+        "bbox_min": [
+          -1.6,
+          -0.42,
+          0.0
+        ],
+        "bbox_max": [
+          1.6,
+          0.42,
+          1.08
+        ]
+      },
+      "L3": {
+        "tris": 28,
+        "draw_calls": 1,
+        "materials": [
+          "ME_Opaque"
+        ],
+        "bbox_min": [
+          -1.6,
+          -0.42,
+          0.0
+        ],
+        "bbox_max": [
+          1.6,
+          0.42,
+          1.08
+        ]
+      }
+    },
+    "ME_PRP_Concrete_Block_Cluster": {
+      "L0": {
+        "tris": 112,
+        "draw_calls": 2,
+        "materials": [
+          "ME_Opaque",
+          "ME_Decals"
+        ],
+        "bbox_min": [
+          -1.55,
+          -1.247,
+          -0.041
+        ],
+        "bbox_max": [
+          2.059,
+          0.767,
+          1.94
+        ]
+      },
+      "L1": {
+        "tris": 112,
+        "draw_calls": 2,
+        "materials": [
+          "ME_Opaque",
+          "ME_Decals"
+        ],
+        "bbox_min": [
+          -1.55,
+          -1.247,
+          -0.041
+        ],
+        "bbox_max": [
+          2.059,
+          0.767,
+          1.94
+        ]
+      },
+      "L2": {
+        "tris": 36,
+        "draw_calls": 1,
+        "materials": [
+          "ME_Opaque"
+        ],
+        "bbox_min": [
+          -1.55,
+          -0.594,
+          0.0
+        ],
+        "bbox_max": [
+          2.059,
+          0.767,
+          1.82
+        ]
+      },
+      "L3": {
+        "tris": 24,
+        "draw_calls": 1,
+        "materials": [
+          "ME_Opaque"
+        ],
+        "bbox_min": [
+          -1.55,
+          -0.567,
+          0.0
+        ],
+        "bbox_max": [
+          2.059,
+          0.767,
+          0.98
+        ]
+      }
+    },
+    "ME_PRP_Paddock_Container": {
+      "L0": {
+        "tris": 196,
+        "draw_calls": 3,
+        "materials": [
+          "ME_Opaque",
+          "ME_NeonCyan",
+          "ME_Decals"
+        ],
+        "bbox_min": [
+          -3.06,
+          -1.32,
+          0.0
+        ],
+        "bbox_max": [
+          3.06,
+          1.32,
+          2.65
+        ]
+      },
+      "L1": {
+        "tris": 196,
+        "draw_calls": 3,
+        "materials": [
+          "ME_Opaque",
+          "ME_NeonCyan",
+          "ME_Decals"
+        ],
+        "bbox_min": [
+          -3.06,
+          -1.32,
+          0.0
+        ],
+        "bbox_max": [
+          3.06,
+          1.32,
+          2.65
+        ]
+      },
+      "L2": {
+        "tris": 36,
+        "draw_calls": 2,
+        "materials": [
+          "ME_Opaque",
+          "ME_NeonCyan"
+        ],
+        "bbox_min": [
+          -3.04,
+          -1.3,
+          0.0
+        ],
+        "bbox_max": [
+          3.04,
+          1.29,
+          2.64
+        ]
+      },
+      "L3": {
+        "tris": 36,
+        "draw_calls": 2,
+        "materials": [
+          "ME_Opaque",
+          "ME_NeonCyan"
+        ],
+        "bbox_min": [
+          -3.04,
+          -1.3,
+          0.0
+        ],
+        "bbox_max": [
+          3.04,
+          1.29,
+          2.64
+        ]
+      }
+    },
+    "ME_PRP_Paddock_Tent": {
+      "L0": {
+        "tris": 306,
+        "draw_calls": 1,
+        "materials": [
+          "ME_Opaque"
+        ],
+        "bbox_min": [
+          -2.35,
+          -2.35,
+          0.0
+        ],
+        "bbox_max": [
+          2.35,
+          2.35,
+          3.45
+        ]
+      },
+      "L1": {
+        "tris": 306,
+        "draw_calls": 1,
+        "materials": [
+          "ME_Opaque"
+        ],
+        "bbox_min": [
+          -2.35,
+          -2.35,
+          0.0
+        ],
+        "bbox_max": [
+          2.35,
+          2.35,
+          3.45
+        ]
+      },
+      "L2": {
+        "tris": 102,
+        "draw_calls": 1,
+        "materials": [
+          "ME_Opaque"
+        ],
+        "bbox_min": [
+          -2.35,
+          -2.35,
+          0.0
+        ],
+        "bbox_max": [
+          2.35,
+          2.35,
+          3.45
+        ]
+      },
+      "L3": {
+        "tris": 54,
+        "draw_calls": 1,
+        "materials": [
+          "ME_Opaque"
+        ],
+        "bbox_min": [
+          -2.35,
+          -2.35,
+          2.19
+        ],
+        "bbox_max": [
+          2.35,
+          2.35,
+          3.45
+        ]
+      }
+    },
+    "ME_PRP_Street_Lamp": {
+      "L0": {
+        "tris": 72,
+        "draw_calls": 2,
+        "materials": [
+          "ME_Opaque",
+          "ME_NeonAmber"
+        ],
+        "bbox_min": [
+          -0.26,
+          -1.533,
+          0.0
+        ],
+        "bbox_max": [
+          0.26,
+          0.3,
+          5.689
+        ]
+      },
+      "L1": {
+        "tris": 72,
+        "draw_calls": 2,
+        "materials": [
+          "ME_Opaque",
+          "ME_NeonAmber"
+        ],
+        "bbox_min": [
+          -0.26,
+          -1.533,
+          0.0
+        ],
+        "bbox_max": [
+          0.26,
+          0.3,
+          5.689
+        ]
+      },
+      "L2": {
+        "tris": 64,
+        "draw_calls": 2,
+        "materials": [
+          "ME_Opaque",
+          "ME_NeonAmber"
+        ],
+        "bbox_min": [
+          -0.26,
+          -1.533,
+          0.0
+        ],
+        "bbox_max": [
+          0.26,
+          0.3,
+          5.689
+        ]
+      },
+      "L3": {
+        "tris": 64,
+        "draw_calls": 2,
+        "materials": [
+          "ME_Opaque",
+          "ME_NeonAmber"
+        ],
+        "bbox_min": [
+          -0.26,
+          -1.533,
+          0.0
+        ],
+        "bbox_max": [
+          0.26,
+          0.3,
+          5.689
+        ]
+      }
+    },
+    "ME_PRP_Bench": {
+      "L0": {
+        "tris": 72,
+        "draw_calls": 1,
+        "materials": [
+          "ME_Opaque"
+        ],
+        "bbox_min": [
+          -1.05,
+          -0.32,
+          0.0
+        ],
+        "bbox_max": [
+          1.05,
+          0.34,
+          0.92
+        ]
+      },
+      "L1": {
+        "tris": 72,
+        "draw_calls": 1,
+        "materials": [
+          "ME_Opaque"
+        ],
+        "bbox_min": [
+          -1.05,
+          -0.32,
+          0.0
+        ],
+        "bbox_max": [
+          1.05,
+          0.34,
+          0.92
+        ]
+      },
+      "L2": {
+        "tris": 72,
+        "draw_calls": 1,
+        "materials": [
+          "ME_Opaque"
+        ],
+        "bbox_min": [
+          -1.05,
+          -0.32,
+          0.0
+        ],
+        "bbox_max": [
+          1.05,
+          0.34,
+          0.92
+        ]
+      },
+      "L3": {
+        "tris": 72,
+        "draw_calls": 1,
+        "materials": [
+          "ME_Opaque"
+        ],
+        "bbox_min": [
+          -1.05,
+          -0.32,
+          0.0
+        ],
+        "bbox_max": [
+          1.05,
+          0.34,
+          0.92
+        ]
+      }
+    },
+    "ME_PRP_Dumpster": {
+      "L0": {
+        "tris": 98,
+        "draw_calls": 2,
+        "materials": [
+          "ME_Opaque",
+          "ME_Decals"
+        ],
+        "bbox_min": [
+          -0.94,
+          -0.62,
+          0.0
+        ],
+        "bbox_max": [
+          0.94,
+          0.62,
+          1.388
+        ]
+      },
+      "L1": {
+        "tris": 98,
+        "draw_calls": 2,
+        "materials": [
+          "ME_Opaque",
+          "ME_Decals"
+        ],
+        "bbox_min": [
+          -0.94,
+          -0.62,
+          0.0
+        ],
+        "bbox_max": [
+          0.94,
+          0.62,
+          1.388
+        ]
+      },
+      "L2": {
+        "tris": 48,
+        "draw_calls": 1,
+        "materials": [
+          "ME_Opaque"
+        ],
+        "bbox_min": [
+          -0.94,
+          -0.62,
+          0.14
+        ],
+        "bbox_max": [
+          0.94,
+          0.62,
+          1.388
+        ]
+      },
+      "L3": {
+        "tris": 48,
+        "draw_calls": 1,
+        "materials": [
+          "ME_Opaque"
+        ],
+        "bbox_min": [
+          -0.94,
+          -0.62,
+          0.14
+        ],
+        "bbox_max": [
+          0.94,
+          0.62,
+          1.388
+        ]
+      }
+    },
+    "ME_PRP_Rubble_Cluster": {
+      "L0": {
+        "tris": 204,
+        "draw_calls": 1,
+        "materials": [
+          "ME_Opaque"
+        ],
+        "bbox_min": [
+          -1.365,
+          -1.499,
+          -0.17
+        ],
+        "bbox_max": [
+          1.55,
+          1.481,
+          1.882
+        ]
+      },
+      "L1": {
+        "tris": 132,
+        "draw_calls": 1,
+        "materials": [
+          "ME_Opaque"
+        ],
+        "bbox_min": [
+          -1.12,
+          -1.557,
+          -0.17
+        ],
+        "bbox_max": [
+          0.866,
+          1.451,
+          1.882
+        ]
+      },
+      "L2": {
+        "tris": 48,
+        "draw_calls": 1,
+        "materials": [
+          "ME_Opaque"
+        ],
+        "bbox_min": [
+          -0.805,
+          -0.686,
+          0.058
+        ],
+        "bbox_max": [
+          0.658,
+          1.451,
+          1.182
+        ]
+      },
+      "L3": {
+        "tris": 48,
+        "draw_calls": 1,
+        "materials": [
+          "ME_Opaque"
+        ],
+        "bbox_min": [
+          -0.805,
+          -0.686,
+          0.058
+        ],
+        "bbox_max": [
+          0.658,
+          1.451,
+          1.182
+        ]
+      }
+    }
+  },
+  "glb_files": {
+    "ME_VEG_Paris_L0.glb": {
+      "kb": 126.4
+    },
+    "ME_VEG_Paris_L1.glb": {
+      "kb": 116.3
+    },
+    "ME_VEG_Paris_L2.glb": {
+      "kb": 62.5
+    },
+    "ME_VEG_Paris_L3.glb": {
+      "kb": 43.4
+    },
+    "ME_PRP_Paris_L0.glb": {
+      "kb": 436.8
+    },
+    "ME_PRP_Paris_L1.glb": {
+      "kb": 417.1
+    },
+    "ME_PRP_Paris_L2.glb": {
+      "kb": 83.3
+    },
+    "ME_PRP_Paris_L3.glb": {
+      "kb": 74.3
+    }
+  }
+}

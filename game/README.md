@@ -1,6 +1,6 @@
-# MAD EARTH — Human Death Prix (Engine Web 3D Isométrica)
+# MAD EARTH GRAND PRIX (Engine Web 3D Isométrica)
 
-Engine do jogo em **TypeScript + React + Three.js + Tailwind CSS** (Fases 1 e 2 concluídas: 4 circuitos 3D, temporada completa de 8 etapas sem reposição, Títulos Únicos, Memorial, Modo Camarote e Laboratório de Lote).
+Engine do jogo em **TypeScript + React + Three.js + Tailwind CSS** (Fases 1 e 2 concluídas: 4 circuitos 3D, simulação de temporada com 8 etapas e grid decrescente, Títulos Únicos, Memorial, Modo Camarote e Laboratório de Lote).
 
 ## Desenvolvimento local
 

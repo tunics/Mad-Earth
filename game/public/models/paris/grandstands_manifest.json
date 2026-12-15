@@ -1,0 +1,338 @@
+{
+  "version": "1.0",
+  "assets": {
+    "ME_TRK_Grandstand_Straight": {
+      "L0": {
+        "tris": 1344,
+        "draw_calls": 4,
+        "materials": [
+          "ME_Opaque",
+          "ME_NeonPink",
+          "ME_NeonCyan",
+          "ME_Decals"
+        ],
+        "bbox_min": [
+          -7.68,
+          -0.642,
+          0.0
+        ],
+        "bbox_max": [
+          7.68,
+          9.55,
+          10.768
+        ]
+      },
+      "L1": {
+        "tris": 1056,
+        "draw_calls": 4,
+        "materials": [
+          "ME_Opaque",
+          "ME_NeonPink",
+          "ME_NeonCyan",
+          "ME_Decals"
+        ],
+        "bbox_min": [
+          -7.68,
+          -0.642,
+          0.0
+        ],
+        "bbox_max": [
+          7.68,
+          9.55,
+          10.768
+        ]
+      },
+      "L2": {
+        "tris": 348,
+        "draw_calls": 3,
+        "materials": [
+          "ME_Opaque",
+          "ME_NeonPink",
+          "ME_NeonCyan"
+        ],
+        "bbox_min": [
+          -7.68,
+          -0.642,
+          0.0
+        ],
+        "bbox_max": [
+          7.68,
+          9.55,
+          10.722
+        ]
+      },
+      "L3": {
+        "tris": 36,
+        "draw_calls": 1,
+        "materials": [
+          "ME_Opaque"
+        ],
+        "bbox_min": [
+          -7.7,
+          -0.544,
+          0.0
+        ],
+        "bbox_max": [
+          7.7,
+          9.344,
+          10.609
+        ]
+      }
+    },
+    "ME_TRK_Grandstand_Short": {
+      "L0": {
+        "tris": 948,
+        "draw_calls": 4,
+        "materials": [
+          "ME_Opaque",
+          "ME_NeonPink",
+          "ME_NeonCyan",
+          "ME_Decals"
+        ],
+        "bbox_min": [
+          -4.68,
+          -0.642,
+          0.0
+        ],
+        "bbox_max": [
+          4.68,
+          9.55,
+          10.768
+        ]
+      },
+      "L1": {
+        "tris": 768,
+        "draw_calls": 4,
+        "materials": [
+          "ME_Opaque",
+          "ME_NeonPink",
+          "ME_NeonCyan",
+          "ME_Decals"
+        ],
+        "bbox_min": [
+          -4.68,
+          -0.642,
+          0.0
+        ],
+        "bbox_max": [
+          4.68,
+          9.55,
+          10.768
+        ]
+      },
+      "L2": {
+        "tris": 312,
+        "draw_calls": 3,
+        "materials": [
+          "ME_Opaque",
+          "ME_NeonPink",
+          "ME_NeonCyan"
+        ],
+        "bbox_min": [
+          -4.68,
+          -0.642,
+          0.0
+        ],
+        "bbox_max": [
+          4.68,
+          9.55,
+          10.722
+        ]
+      },
+      "L3": {
+        "tris": 36,
+        "draw_calls": 1,
+        "materials": [
+          "ME_Opaque"
+        ],
+        "bbox_min": [
+          -4.7,
+          -0.544,
+          0.0
+        ],
+        "bbox_max": [
+          4.7,
+          9.344,
+          10.609
+        ]
+      }
+    },
+    "ME_TRK_Grandstand_Curve30": {
+      "L0": {
+        "tris": 1280,
+        "draw_calls": 4,
+        "materials": [
+          "ME_Opaque",
+          "ME_NeonPink",
+          "ME_Decals",
+          "ME_NeonCyan"
+        ],
+        "bbox_min": [
+          -10.754,
+          -1.952,
+          0.0
+        ],
+        "bbox_max": [
+          10.754,
+          9.392,
+          10.85
+        ]
+      },
+      "L1": {
+        "tris": 1040,
+        "draw_calls": 4,
+        "materials": [
+          "ME_Opaque",
+          "ME_NeonPink",
+          "ME_Decals",
+          "ME_NeonCyan"
+        ],
+        "bbox_min": [
+          -10.754,
+          -1.952,
+          0.0
+        ],
+        "bbox_max": [
+          10.754,
+          9.392,
+          10.85
+        ]
+      },
+      "L2": {
+        "tris": 504,
+        "draw_calls": 3,
+        "materials": [
+          "ME_Opaque",
+          "ME_NeonPink",
+          "ME_NeonCyan"
+        ],
+        "bbox_min": [
+          -10.754,
+          -1.428,
+          0.0
+        ],
+        "bbox_max": [
+          10.754,
+          9.392,
+          10.72
+        ]
+      },
+      "L3": {
+        "tris": 48,
+        "draw_calls": 1,
+        "materials": [
+          "ME_Opaque"
+        ],
+        "bbox_min": [
+          -10.767,
+          -1.38,
+          0.0
+        ],
+        "bbox_max": [
+          10.767,
+          9.6,
+          10.66
+        ]
+      }
+    },
+    "ME_TRK_Floodlight_Totem": {
+      "L0": {
+        "tris": 268,
+        "draw_calls": 5,
+        "materials": [
+          "ME_Opaque",
+          "ME_NeonPink",
+          "ME_NeonCyan",
+          "ME_Decals",
+          "ME_NeonAmber"
+        ],
+        "bbox_min": [
+          -1.35,
+          -1.05,
+          0.0
+        ],
+        "bbox_max": [
+          1.35,
+          1.05,
+          13.334
+        ]
+      },
+      "L1": {
+        "tris": 268,
+        "draw_calls": 5,
+        "materials": [
+          "ME_Opaque",
+          "ME_NeonPink",
+          "ME_NeonCyan",
+          "ME_Decals",
+          "ME_NeonAmber"
+        ],
+        "bbox_min": [
+          -1.35,
+          -1.05,
+          0.0
+        ],
+        "bbox_max": [
+          1.35,
+          1.05,
+          13.334
+        ]
+      },
+      "L2": {
+        "tris": 132,
+        "draw_calls": 4,
+        "materials": [
+          "ME_Opaque",
+          "ME_NeonPink",
+          "ME_NeonCyan",
+          "ME_NeonAmber"
+        ],
+        "bbox_min": [
+          -1.35,
+          -1.05,
+          0.0
+        ],
+        "bbox_max": [
+          1.35,
+          1.05,
+          13.334
+        ]
+      },
+      "L3": {
+        "tris": 12,
+        "draw_calls": 1,
+        "materials": [
+          "ME_Opaque"
+        ],
+        "bbox_min": [
+          -0.55,
+          -0.55,
+          0.0
+        ],
+        "bbox_max": [
+          0.55,
+          0.55,
+          12.8
+        ]
+      }
+    }
+  },
+  "glb_files": {
+    "L0": {
+      "file": "ME_TRK_Grandstands_L0.glb",
+      "kb": 563.4
+    },
+    "L1": {
+      "file": "ME_TRK_Grandstands_L1.glb",
+      "kb": 503.9
+    },
+    "L2": {
+      "file": "ME_TRK_Grandstands_L2.glb",
+      "kb": 120.4
+    },
+    "L3": {
+      "file": "ME_TRK_Grandstands_L3.glb",
+      "kb": 14.9
+    }
+  }
+}

@@ -1,4 +1,4 @@
-# 🏁 MAD EARTH — Human Death Prix
+# 🏁 MAD EARTH GRAND PRIX
 
 > **"It's only humans, after all."**  
 > *Gerencie uma equipe de corrida no reality show mais brutal da galáxia.*
@@ -7,11 +7,11 @@
 
 ## 🎮 Sobre o Jogo
 
-No futuro, a Terra foi conquistada por uma civilização alienígena que transformou a humanidade em entretenimento para trilhões de espectadores. O maior espetáculo do universo é o **Human Death Prix**: corridas armadas em alta velocidade onde humanos competem — e morrem ao vivo — para gerar audiência e lucro para seus proprietários alienígenas.
+A humanidade criou a inteligência artificial, declarou guerra às próprias máquinas e perdeu 80% da população ao recorrer ao arsenal nuclear. Os sintéticos partiram para as estrelas e encontraram outras civilizações. Juntos, criaram reality shows de mortalidade controlada para preservar o que restava da espécie. Bilhões de espectadores fizeram de negociar humanos um grande negócio. No **Mad Earth Grand Prix**, esse negócio é feito de corridas armadas transmitidas ao vivo.
 
 Em **MAD EARTH**, você não pilota o carro. Você é o **empresário alienígena** dono da equipe: acompanha as corridas do camarote, decide quando disparar as armas remotamente, vê seus humanos evoluírem (ou explodirem) ao longo de uma temporada inteira e tenta construir lendas memoráveis antes que a pista acabe com elas.
 
-No Human Death Prix:
+O Mad Earth Grand Prix segue três máximas.
 - **Fama** vale mais que talento.
 - **Audiência** vale mais que vitórias.
 - **Lucro** vale mais que vidas.
@@ -22,7 +22,7 @@ No Human Death Prix:
 
 - **Pilotagem 100% Humana (Regra da Comissão Galáctica):** você nunca controla volante nem acelerador. Cada piloto dirige de acordo com seus atributos (`Velocidade`, `Curvas`, `Precisão`, `Estamina`, `Ataque`, `Sobrevivência`, `Carisma`, `Sorte` fixa e `Fama` orgânica) e sua personalidade (*Psicopata*, *Showman*, *Calculista*, *Medroso*, *Vingativo*, *Destemido*, etc.).
 - **Modo Camarote (Link Remoto de Armas):** alterne a qualquer momento entre assistir como espectador ou assumir o gatilho remoto das armas do seu carro (**Metralhadora**, **Míssil Teleguiado** e **Minas com dano em área**), liberadas a partir da 2ª volta.
-- **Sem Pit Stop e Sem Reposição na Temporada:** a pista existe para matar. Carros destruídos viram **destroços permanentes** no asfalto até o fim da prova, e pilotos mortos **não são substituídos** até o fim do campeonato — o grid encolhe corrida após corrida até sobrar um punhado de veteranos na final.
+- **Sem Pit Stop e com Mercado na Pós-Temporada** — carcaças ficam no asfalto até o fim da prova. Entre etapas da carreira, a equipe pode preencher uma vaga com um reserva ou mecânico do próprio elenco. O mercado de humanos reabre na pós-temporada.
 - **Sponsor Drops (Estilo Jogos Vorazes):** raríssimos (no máximo 1 por corrida, só armamento, sem cura), enviados pelos fãs galácticos aos humanos mais famosos e sortudos.
 - **Títulos Únicos & Memorial:** todo humano nasce apenas com nome e sobrenome. Ao sobreviver a muitas corridas, acumular eliminações ou conquistar títulos, você escolhe um **epíteto único** que o acompanha na história (e no Memorial, quando inevitavelmente morrer).
 
@@ -44,7 +44,7 @@ Quatro circuitos gerados por spline 3D, cada um com identidade visual e perfil d
 | Fase | Escopo | Status |
 |---|---|---|
 | **Fase 1** | Engine Web 3D isométrica (Three.js), física 2D com contra-esterço, IA de 7 raias, combate espacial, destroços, Sponsor Drops e Modo Camarote | ✅ Concluída |
-| **Fase 2** | 4 circuitos 3D temáticos, temporada completa de 8 etapas sem reposição, evolução de XP/perks, Títulos Únicos, Memorial e Laboratório de simulação em lote | ✅ Concluída |
+| **Fase 2** | 4 circuitos 3D temáticos, simulação de temporada com 8 etapas e grid decrescente, evolução de XP/perks, Títulos Únicos, Memorial e Laboratório de simulação em lote | ✅ Concluída |
 | **Fase 3** | Camada completa de Manager: economia, mercado de compra/venda de humanos na pós-temporada, garagem/upgrades, engenheiros, instalações (Conforto vs. Exploração) e patrocinadores | 🚧 Planejada |
 
 ---
@@ -81,6 +81,7 @@ npm run build
 
 ## 📂 Documentação de Design (`docs/`)
 
+- [Lore e Introdução narrativa do jogo](docs/Lore%20e%20Introdu%C3%A7%C3%A3o%20narrativa%20do%20jogo.md) — Origem do universo e roteiro da abertura.
 - [Mad Earth.md](docs/Mad%20Earth.md) — Universo, regras oficiais e roadmap.
 - [Jornada do jogador.md](docs/Jornada%20do%20jogador.md) — Fluxo completo da experiência do jogador (Fase 3).
 - [FASE_3_ESPECIFICACAO.md](docs/FASE_3_ESPECIFICACAO.md) — Arquitetura técnica, contratos de dados e mapa do `balanceConfig.ts`.

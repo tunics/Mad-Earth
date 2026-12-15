@@ -1,0 +1,23 @@
+category,asset,variants,lod0_tri_target,lod1_tri_target,lod2_tri_target,lod3_tri_target,priority,status,notes
+architecture,ME_BLD_Paris_Chunk,1,12600,4000,1050,180,P0,done,Trecho consolidado A-B-C-D pronto em game/public/models/paris/
+architecture,ME_BLD_Closed_Blocks,7,6500,1800,500,120,P0,done,7 blocos fechados com empenas (Straight_M/Narrow_S/Wide_L/Corner90/CornerRound/Collapsed/Courtyard_Block) em ME_BLD_Blocks_L0..L3.glb
+track,ME_TRK_Grandstand_Straight,1,1344,1056,348,36,P0,done,Modulo reto 15m simplificado c/ torcida pre-assada + espaco animado em ME_TRK_Grandstands_L0..L3.glb
+track,ME_TRK_Grandstand_Short,1,948,768,312,36,P0,done,Modulo curto 9m simplificado em ME_TRK_Grandstands_L0..L3.glb
+track,ME_TRK_Grandstand_Curve30,1,1280,1040,504,48,P0,done,Modulo curvo real 30 graus (R_in=32m gap=0) p/ rotatoria do Arco e hairpin sul em ME_TRK_Grandstands_L0..L3.glb
+landmark,ME_LMK_Eiffel_LED,1,11484,9324,1392,816,P1,review,Torre Eiffel 80m c/ anel de 4 teloes LED no 1o andar + trechos enferrujados + antena torta em ME_LMK_Eiffel_L0..L3.glb (aguardando aprovacao visual)
+landmark,ME_LMK_Arc_Triomphe,1,2292,1656,624,360,P1,review,Arco do Triunfo 24.5x12x27m c/ cratera frontal + quina traseira desabada + escoras + 4 banners neon em ME_LMK_Arc_L0..L3.glb (aguardando aprovacao visual)
+vegetation,ME_VEG_Tree_Foliage,2,228,204,104,36,P1,done,2 arvores meia-mortas (Sparse_A/B) oliva-seco/ocre/cinza c/ galhos secos em ME_VEG_Paris_L0..L3.glb
+vegetation,ME_VEG_Tree_Dead,2,184,116,80,48,P1,done,2 arvores secas esqueleticas/quebradas (Dead_A/B) em ME_VEG_Paris_L0..L3.glb
+vegetation,ME_VEG_Shrub_Hedge,2,116,116,40,20,P1,done,Arbusto seco (Shrub_Dry) + canteiro de pedra c/ cerca viva falhada (Hedge_Planter) em ME_VEG_Paris_L0..L3.glb
+plaza,ME_VEG_Fountain,1,372,372,188,168,P1,done,Fonte decagonal quebrada (ME_VEG_Broken_Fountain) c/ brecha e pedras caidas em ME_VEG_Paris_L0..L3.glb
+track,ME_TRK_Start_Gantry,1,672,552,120,120,P1,done,Portico de largada trelicado 22m c/ 5 pods de luzes e neon rosa/ciano em ME_PRP_Paris_L0..L3.glb
+track,ME_TRK_Floodlight_Tower,1,268,268,132,12,P1,done,ME_TRK_Floodlight_Totem (holofote ambar 6 lampadas + banner LED vertical) em ME_TRK_Grandstands_L0..L3.glb
+track,ME_TRK_Banner_Pole,1,102,102,88,40,P1,done,Poste com banner neon rosa vertical dupla-face (SECTOR 07 + chevrons) em ME_PRP_Paris_L0..L3.glb
+track,ME_TRK_LED_Barrier_Chevron,2,168,168,72,72,P1,done,Painel direcional LED_Chevron_Panel (>>>) + barreira tubular LED_Guardrail em ME_PRP_Paris_L0..L3.glb
+track,ME_TRK_Jersey_Barrier,1,54,54,28,28,P1,done,Barreira Jersey chanfrada de concreto c/ faixa hazard em ME_PRP_Paris_L0..L3.glb
+urban,ME_PRP_Concrete_Block_Cluster,1,112,112,36,24,P1,done,Blocos pesados de concreto empilhados c/ encaixes vergalhoes enferrujados e placa quebrada em ME_PRP_Paris_L0..L3.glb
+urban,ME_PRP_Paddock_Container_Tent,2,306,306,102,54,P1,done,Paddock_Container (GARAGE 24H/PIT LANE) + Paddock_Tent c/ bancada e pneus em ME_PRP_Paris_L0..L3.glb
+urban,ME_PRP_Street_Lamp,1,72,72,64,64,P2,done,Poste parisiense cyberpunk c/ luminaria ambar em ME_PRP_Paris_L0..L3.glb
+urban,ME_PRP_Bench_Trash_Bollard,2,98,98,72,48,P2,done,Banco de praca (ME_PRP_Bench) + cacamba c/ graffiti caveira (ME_PRP_Dumpster) em ME_PRP_Paris_L0..L3.glb
+urban,ME_PRP_Rubble_Cluster,1,204,132,48,48,P2,done,Monte de entulho de alvenaria concreto e vigas retorcidas em ME_PRP_Paris_L0..L3.glb
+decals,atlas_mad_earth,1,0,0,0,0,P1,partial,Atlas unico 2048x1024 pronto — falta trocar marca provisoria LES por marcas Mad Earth

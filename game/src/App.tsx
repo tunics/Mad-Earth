@@ -89,6 +89,8 @@ import { TitleAndIntroScreen } from './components/career/TitleAndIntroScreen';
 import { CareerHub } from './components/career/CareerHub';
 import { SkillTooltipWrap } from './components/career/SkillBadgeTooltip';
 import { TrackEditorView } from './components/TrackEditorView';
+import { ParisAssetShowcase } from './components/ParisAssetShowcase';
+import { ParisBakedPilotView } from './components/ParisBakedPilotView';
 
 const GRID_OPTIONS = [12, 16, 20, 24] as const;
 const LAP_OPTIONS = [4, 6, 8] as const;
@@ -109,8 +111,16 @@ interface ActiveRaceSetup {
 }
 
 export const App: React.FC = () => {
-  // Top-level Phase 3 & 4 navigation: Title Screen <-> Career Manager <-> Sandbox/Lab <-> Track Editor <-> Live 3D Race
-  const [screenMode, setScreenMode] = useState<'title' | 'career' | 'sandbox' | 'track_editor'>('title');
+  // Top-level Phase 3 & 4 navigation: Title Screen <-> Career Manager <-> Sandbox/Lab <-> Track Editor <-> Paris 3D Lab <-> Live 3D Race
+  const [screenMode, setScreenMode] = useState<'title' | 'career' | 'sandbox' | 'track_editor' | 'paris_showcase' | 'paris_pilot'>(() => {
+    if (typeof window !== 'undefined') {
+      const qs = new URLSearchParams(window.location.search);
+      if (qs.get('showcase') === 'paris-pilot') return 'paris_pilot';
+      if (qs.get('showcase') === 'paris') return 'paris_showcase';
+      if (qs.get('editor') === 'paris-gp') return 'track_editor';
+    }
+    return 'title';
+  });
   const [career, setCareer] = useState<CareerState | null>(() => loadCareerFromLocalStorage());
   const careerRef = useRef<CareerState | null>(career);
   careerRef.current = career;
@@ -519,15 +529,33 @@ export const App: React.FC = () => {
           }}
           onOpenSandbox={() => setScreenMode('sandbox')}
           onOpenTrackEditor={() => setScreenMode('track_editor')}
+          onOpenParisShowcase={() => setScreenMode('paris_showcase')}
+        />
+      );
+    }
+
+    if (screenMode === 'paris_pilot') {
+      return <ParisBakedPilotView onBack={() => setScreenMode('title')} />;
+    }
+
+    if (screenMode === 'paris_showcase') {
+      return (
+        <ParisAssetShowcase
+          onBack={() => setScreenMode('title')}
+          onOpenParisRace={() => handleOpenQuickRace('paris-2077')}
         />
       );
     }
 
     if (screenMode === 'track_editor') {
+      const wantsParisGp =
+        typeof window !== 'undefined' &&
+        new URLSearchParams(window.location.search).get('editor') === 'paris-gp';
       return (
         <TrackEditorView
           onBack={() => setScreenMode('title')}
           onTestTrack={(trackId) => handleOpenQuickRace(trackId)}
+          initialPreset={wantsParisGp ? 'paris_gp_night' : undefined}
         />
       );
     }
@@ -722,7 +750,7 @@ export const App: React.FC = () => {
                 )}
               </div>
               <div className="text-[10px] font-mono text-zinc-400 tracking-widest uppercase truncate">
-                HUMAN DEATH PRIX • {state?.track.profileTag ?? 'AO VIVO'}
+                MAD EARTH GRAND PRIX • {state?.track.profileTag ?? 'AO VIVO'}
               </div>
             </div>
           </div>

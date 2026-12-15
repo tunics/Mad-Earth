@@ -1582,7 +1582,7 @@ export const CareerHub: React.FC<CareerHubProps> = (props) => {
             <div className="p-4 rounded-xl bg-[#0d0f17] border border-purple-500/40 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="text-sm font-black text-white uppercase flex items-center gap-2">
-                  🏗️ ESTRUTURAS EXTRAS DA SEDE (IMPÉRIO GALÁCTICO)
+                  🏗️ ESTRUTURAS EXTRAS DA SEDE
                 </div>
                 <span className="text-[10px] text-zinc-400">
                   Evolução permanente da franquia (Nv 0 → 3) • aumenta receita, Fama e treino dos Reservas!

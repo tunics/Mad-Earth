@@ -1,0 +1,2540 @@
+{
+  "seed": 75003,
+  "units": "m",
+  "axes": "Blender Z up. GLB Y up. Street along X. Local origin = front left on floor.",
+  "roles": [
+    "wall_base",
+    "wall_light",
+    "wall_dark",
+    "trim_stone",
+    "roof",
+    "metal",
+    "wood",
+    "glass_opaque",
+    "awning",
+    "rust",
+    "asphalt",
+    "paving",
+    "soil",
+    "dead_wood",
+    "foliage_dry",
+    "foliage_dark",
+    "neon_magenta",
+    "neon_cyan",
+    "neon_amber",
+    "hazard",
+    "marking",
+    "neon_violet",
+    "screen_dark",
+    "decal_dark"
+  ],
+  "lots": [
+    {
+      "id": "A",
+      "width": 9,
+      "height": 13,
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "floors": 2,
+      "palette": "old_stone",
+      "shop": "cafe",
+      "roof": "hole",
+      "shared": [
+        "right"
+      ],
+      "collision": {
+        "polygon_xy": [
+          [
+            0,
+            0
+          ],
+          [
+            9,
+            0
+          ],
+          [
+            9,
+            12
+          ],
+          [
+            0,
+            12
+          ]
+        ],
+        "z": [
+          0,
+          13
+        ]
+      },
+      "files": [
+        "ME_BLD_A_L0.glb",
+        "ME_BLD_A_L1.glb",
+        "ME_BLD_A_L2.glb",
+        "ME_BLD_A_L3.glb"
+      ],
+      "bbox_local": [
+        [
+          -0.17000000178813934,
+          -1.3980000019073486,
+          0.0
+        ],
+        [
+          9.0,
+          12.27400016784668,
+          14.468000411987305
+        ]
+      ],
+      "components": [
+        {
+          "name": "ME_BLD_A_000_RDC_cafe",
+          "anchor": [
+            0.0,
+            0.0,
+            0
+          ],
+          "radians": 0.0,
+          "tri": 158,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_A_001_Store_torn",
+          "anchor": [
+            0.045,
+            0.0,
+            0
+          ],
+          "radians": 0.0,
+          "tri": 38,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_A_002_Window_Normal",
+          "anchor": [
+            0.0,
+            0.0,
+            4
+          ],
+          "radians": 0.0,
+          "tri": 76,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_A_003_Balcon_1",
+          "anchor": [
+            0.0,
+            0.0,
+            4
+          ],
+          "radians": 0.0,
+          "tri": 150,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_A_004_Window_Broken",
+          "anchor": [
+            0.0,
+            0.0,
+            7
+          ],
+          "radians": 0.0,
+          "tri": 80,
+          "decals": [
+            "damage_crack"
+          ]
+        },
+        {
+          "name": "ME_BLD_A_005_Balcon_0",
+          "anchor": [
+            0.0,
+            0.0,
+            7
+          ],
+          "radians": 0.0,
+          "tri": 138,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_A_006_RDC_cafe",
+          "anchor": [
+            3.0,
+            0.0,
+            0
+          ],
+          "radians": 0.0,
+          "tri": 170,
+          "decals": [
+            "cafe"
+          ]
+        },
+        {
+          "name": "ME_BLD_A_007_Window_Normal",
+          "anchor": [
+            3.0,
+            0.0,
+            4
+          ],
+          "radians": 0.0,
+          "tri": 76,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_A_008_Balcon_1",
+          "anchor": [
+            3.0,
+            0.0,
+            4
+          ],
+          "radians": 0.0,
+          "tri": 150,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_A_009_Window_Boarded",
+          "anchor": [
+            3.0,
+            0.0,
+            7
+          ],
+          "radians": 0.0,
+          "tri": 100,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_A_010_RDC_cafe",
+          "anchor": [
+            6.0,
+            0.0,
+            0
+          ],
+          "radians": 0.0,
+          "tri": 158,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_A_011_Store_A2",
+          "anchor": [
+            6.045,
+            0.0,
+            0
+          ],
+          "radians": 0.0,
+          "tri": 34,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_A_012_Window_Normal",
+          "anchor": [
+            6.0,
+            0.0,
+            4
+          ],
+          "radians": 0.0,
+          "tri": 76,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_A_013_Balcon_1",
+          "anchor": [
+            6.0,
+            0.0,
+            4
+          ],
+          "radians": 0.0,
+          "tri": 150,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_A_014_Window_Normal",
+          "anchor": [
+            6.0,
+            0.0,
+            7
+          ],
+          "radians": 0.0,
+          "tri": 76,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_A_015_Enseigne",
+          "anchor": [
+            0.31,
+            0.0,
+            4
+          ],
+          "radians": 0.0,
+          "tri": 56,
+          "decals": [
+            "chevrons_magenta",
+            "chevrons_magenta",
+            "chevrons_magenta",
+            "chevrons_magenta",
+            "chevrons_magenta",
+            "chevrons_magenta"
+          ]
+        },
+        {
+          "name": "ME_BLD_A_016_Corniche_0",
+          "anchor": [
+            0.0,
+            0.0,
+            4
+          ],
+          "radians": 0.0,
+          "tri": 12,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_A_017_Corniche_0",
+          "anchor": [
+            3.0,
+            0.0,
+            4
+          ],
+          "radians": 0.0,
+          "tri": 12,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_A_018_Corniche_0",
+          "anchor": [
+            6.0,
+            0.0,
+            4
+          ],
+          "radians": 0.0,
+          "tri": 12,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_A_019_Corniche_0",
+          "anchor": [
+            0.0,
+            0.0,
+            7
+          ],
+          "radians": 0.0,
+          "tri": 12,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_A_020_Corniche_0",
+          "anchor": [
+            3.0,
+            0.0,
+            7
+          ],
+          "radians": 0.0,
+          "tri": 12,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_A_021_Corniche_0",
+          "anchor": [
+            6.0,
+            0.0,
+            7
+          ],
+          "radians": 0.0,
+          "tri": 12,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_A_022_Corniche_1",
+          "anchor": [
+            0.0,
+            0.0,
+            10
+          ],
+          "radians": 0.0,
+          "tri": 38,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_A_023_Corniche_1",
+          "anchor": [
+            3.0,
+            0.0,
+            10
+          ],
+          "radians": 0.0,
+          "tri": 38,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_A_024_Corniche_1",
+          "anchor": [
+            6.0,
+            0.0,
+            10
+          ],
+          "radians": 0.0,
+          "tri": 38,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_A_025_Service",
+          "anchor": [
+            9.0,
+            12.0,
+            0
+          ],
+          "radians": 3.141592654,
+          "tri": 40,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_A_026_Window_Boarded",
+          "anchor": [
+            9.0,
+            12.0,
+            4
+          ],
+          "radians": 3.141592654,
+          "tri": 22,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_A_027_Window_Normal",
+          "anchor": [
+            9.0,
+            12.0,
+            7
+          ],
+          "radians": 3.141592654,
+          "tri": 20,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_A_028_Service",
+          "anchor": [
+            6.0,
+            12.0,
+            0
+          ],
+          "radians": 3.141592654,
+          "tri": 20,
+          "decals": [
+            "graffiti_paris"
+          ]
+        },
+        {
+          "name": "ME_BLD_A_029_Window_Normal",
+          "anchor": [
+            6.0,
+            12.0,
+            4
+          ],
+          "radians": 3.141592654,
+          "tri": 20,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_A_030_Window_Normal",
+          "anchor": [
+            6.0,
+            12.0,
+            7
+          ],
+          "radians": 3.141592654,
+          "tri": 20,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_A_031_Service",
+          "anchor": [
+            3.0,
+            12.0,
+            0
+          ],
+          "radians": 3.141592654,
+          "tri": 36,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_A_032_Window_Normal",
+          "anchor": [
+            3.0,
+            12.0,
+            4
+          ],
+          "radians": 3.141592654,
+          "tri": 20,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_A_033_Window_Broken",
+          "anchor": [
+            3.0,
+            12.0,
+            7
+          ],
+          "radians": 3.141592654,
+          "tri": 20,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_A_034_Corniche_cour",
+          "anchor": [
+            9.0,
+            12.0,
+            4
+          ],
+          "radians": 3.141592654,
+          "tri": 6,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_A_035_Corniche_cour",
+          "anchor": [
+            9.0,
+            12.0,
+            7
+          ],
+          "radians": 3.141592654,
+          "tri": 6,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_A_036_Corniche_cour",
+          "anchor": [
+            9.0,
+            12.0,
+            10
+          ],
+          "radians": 3.141592654,
+          "tri": 6,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_A_037_Service",
+          "anchor": [
+            0.0,
+            12.0,
+            0
+          ],
+          "radians": -1.570796327,
+          "tri": 40,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_A_038_Window_Normal",
+          "anchor": [
+            0.0,
+            12.0,
+            4
+          ],
+          "radians": -1.570796327,
+          "tri": 20,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_A_039_Window_Normal",
+          "anchor": [
+            0.0,
+            12.0,
+            7
+          ],
+          "radians": -1.570796327,
+          "tri": 20,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_A_040_Service",
+          "anchor": [
+            0.0,
+            9.0,
+            0
+          ],
+          "radians": -1.570796327,
+          "tri": 20,
+          "decals": [
+            "graffiti_paris"
+          ]
+        },
+        {
+          "name": "ME_BLD_A_041_Window_Boarded",
+          "anchor": [
+            0.0,
+            9.0,
+            4
+          ],
+          "radians": -1.570796327,
+          "tri": 22,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_A_042_Window_Boarded",
+          "anchor": [
+            0.0,
+            9.0,
+            7
+          ],
+          "radians": -1.570796327,
+          "tri": 22,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_A_043_Service",
+          "anchor": [
+            0.0,
+            6.0,
+            0
+          ],
+          "radians": -1.570796327,
+          "tri": 36,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_A_044_Window_Normal",
+          "anchor": [
+            0.0,
+            6.0,
+            4
+          ],
+          "radians": -1.570796327,
+          "tri": 20,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_A_045_Window_Normal",
+          "anchor": [
+            0.0,
+            6.0,
+            7
+          ],
+          "radians": -1.570796327,
+          "tri": 20,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_A_046_Service",
+          "anchor": [
+            0.0,
+            3.0,
+            0
+          ],
+          "radians": -1.570796327,
+          "tri": 20,
+          "decals": [
+            "damage_crack"
+          ]
+        },
+        {
+          "name": "ME_BLD_A_047_Window_Broken",
+          "anchor": [
+            0.0,
+            3.0,
+            4
+          ],
+          "radians": -1.570796327,
+          "tri": 20,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_A_048_Window_Normal",
+          "anchor": [
+            0.0,
+            3.0,
+            7
+          ],
+          "radians": -1.570796327,
+          "tri": 20,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_A_049_Corniche_cour",
+          "anchor": [
+            0.0,
+            12.0,
+            4
+          ],
+          "radians": -1.570796327,
+          "tri": 6,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_A_050_Corniche_cour",
+          "anchor": [
+            0.0,
+            12.0,
+            7
+          ],
+          "radians": -1.570796327,
+          "tri": 6,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_A_051_Corniche_cour",
+          "anchor": [
+            0.0,
+            12.0,
+            10
+          ],
+          "radians": -1.570796327,
+          "tri": 6,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_A_052_Pignon",
+          "anchor": [
+            0.0,
+            0.0,
+            10
+          ],
+          "radians": 0.0,
+          "tri": 8,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_A_053_Mansarde_hole",
+          "anchor": [
+            0.0,
+            0.0,
+            10
+          ],
+          "radians": 0.0,
+          "tri": 374,
+          "decals": []
+        }
+      ]
+    },
+    {
+      "id": "B",
+      "width": 12,
+      "height": 16,
+      "position": [
+        9,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "floors": 3,
+      "palette": "cold_residential",
+      "shop": "residence",
+      "roof": "whole",
+      "shared": [
+        "left",
+        "right"
+      ],
+      "collision": {
+        "polygon_xy": [
+          [
+            0,
+            0
+          ],
+          [
+            12,
+            0
+          ],
+          [
+            12,
+            12
+          ],
+          [
+            0,
+            12
+          ]
+        ],
+        "z": [
+          0,
+          16
+        ]
+      },
+      "files": [
+        "ME_BLD_B_L0.glb",
+        "ME_BLD_B_L1.glb",
+        "ME_BLD_B_L2.glb",
+        "ME_BLD_B_L3.glb"
+      ],
+      "bbox_local": [
+        [
+          0.0,
+          -0.6600000262260437,
+          0.0
+        ],
+        [
+          12.0,
+          12.27400016784668,
+          17.468000411987305
+        ]
+      ],
+      "components": [
+        {
+          "name": "ME_BLD_B_000_RDC_residence",
+          "anchor": [
+            0.0,
+            0.0,
+            0
+          ],
+          "radians": 0.0,
+          "tri": 197,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_B_001_Window_Normal",
+          "anchor": [
+            0.0,
+            0.0,
+            4
+          ],
+          "radians": 0.0,
+          "tri": 76,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_B_002_Balcon_0",
+          "anchor": [
+            0.0,
+            0.0,
+            4
+          ],
+          "radians": 0.0,
+          "tri": 138,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_B_003_Window_Boarded",
+          "anchor": [
+            0.0,
+            0.0,
+            7
+          ],
+          "radians": 0.0,
+          "tri": 100,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_B_004_Window_Normal",
+          "anchor": [
+            0.0,
+            0.0,
+            10
+          ],
+          "radians": 0.0,
+          "tri": 76,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_B_005_RDC_closed",
+          "anchor": [
+            3.0,
+            0.0,
+            0
+          ],
+          "radians": 0.0,
+          "tri": 146,
+          "decals": [
+            "graffiti_crown"
+          ]
+        },
+        {
+          "name": "ME_BLD_B_006_Window_Normal",
+          "anchor": [
+            3.0,
+            0.0,
+            4
+          ],
+          "radians": 0.0,
+          "tri": 76,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_B_007_Balcon_0",
+          "anchor": [
+            3.0,
+            0.0,
+            4
+          ],
+          "radians": 0.0,
+          "tri": 138,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_B_008_Window_Normal",
+          "anchor": [
+            3.0,
+            0.0,
+            7
+          ],
+          "radians": 0.0,
+          "tri": 76,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_B_009_Window_Normal",
+          "anchor": [
+            3.0,
+            0.0,
+            10
+          ],
+          "radians": 0.0,
+          "tri": 76,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_B_010_Balcon_0",
+          "anchor": [
+            3.0,
+            0.0,
+            10
+          ],
+          "radians": 0.0,
+          "tri": 138,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_B_011_RDC_residence",
+          "anchor": [
+            6.0,
+            0.0,
+            0
+          ],
+          "radians": 0.0,
+          "tri": 197,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_B_012_Window_Normal",
+          "anchor": [
+            6.0,
+            0.0,
+            4
+          ],
+          "radians": 0.0,
+          "tri": 76,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_B_013_Balcon_0",
+          "anchor": [
+            6.0,
+            0.0,
+            4
+          ],
+          "radians": 0.0,
+          "tri": 138,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_B_014_Window_Normal",
+          "anchor": [
+            6.0,
+            0.0,
+            7
+          ],
+          "radians": 0.0,
+          "tri": 76,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_B_015_Balcon_1",
+          "anchor": [
+            6.0,
+            0.0,
+            7
+          ],
+          "radians": 0.0,
+          "tri": 150,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_B_016_Window_Boarded",
+          "anchor": [
+            6.0,
+            0.0,
+            10
+          ],
+          "radians": 0.0,
+          "tri": 100,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_B_017_RDC_closed",
+          "anchor": [
+            9.0,
+            0.0,
+            0
+          ],
+          "radians": 0.0,
+          "tri": 146,
+          "decals": [
+            "graffiti_anarchy"
+          ]
+        },
+        {
+          "name": "ME_BLD_B_018_Window_Normal",
+          "anchor": [
+            9.0,
+            0.0,
+            4
+          ],
+          "radians": 0.0,
+          "tri": 76,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_B_019_Balcon_0",
+          "anchor": [
+            9.0,
+            0.0,
+            4
+          ],
+          "radians": 0.0,
+          "tri": 138,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_B_020_Window_Normal",
+          "anchor": [
+            9.0,
+            0.0,
+            7
+          ],
+          "radians": 0.0,
+          "tri": 76,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_B_021_Balcon_1",
+          "anchor": [
+            9.0,
+            0.0,
+            7
+          ],
+          "radians": 0.0,
+          "tri": 150,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_B_022_Window_Normal",
+          "anchor": [
+            9.0,
+            0.0,
+            10
+          ],
+          "radians": 0.0,
+          "tri": 76,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_B_023_Corniche_0",
+          "anchor": [
+            0.0,
+            0.0,
+            4
+          ],
+          "radians": 0.0,
+          "tri": 12,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_B_024_Corniche_0",
+          "anchor": [
+            3.0,
+            0.0,
+            4
+          ],
+          "radians": 0.0,
+          "tri": 12,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_B_025_Corniche_0",
+          "anchor": [
+            6.0,
+            0.0,
+            4
+          ],
+          "radians": 0.0,
+          "tri": 12,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_B_026_Corniche_0",
+          "anchor": [
+            9.0,
+            0.0,
+            4
+          ],
+          "radians": 0.0,
+          "tri": 12,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_B_027_Corniche_0",
+          "anchor": [
+            0.0,
+            0.0,
+            7
+          ],
+          "radians": 0.0,
+          "tri": 12,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_B_028_Corniche_0",
+          "anchor": [
+            3.0,
+            0.0,
+            7
+          ],
+          "radians": 0.0,
+          "tri": 12,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_B_029_Corniche_0",
+          "anchor": [
+            6.0,
+            0.0,
+            7
+          ],
+          "radians": 0.0,
+          "tri": 12,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_B_030_Corniche_0",
+          "anchor": [
+            9.0,
+            0.0,
+            7
+          ],
+          "radians": 0.0,
+          "tri": 12,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_B_031_Corniche_0",
+          "anchor": [
+            0.0,
+            0.0,
+            10
+          ],
+          "radians": 0.0,
+          "tri": 12,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_B_032_Corniche_0",
+          "anchor": [
+            3.0,
+            0.0,
+            10
+          ],
+          "radians": 0.0,
+          "tri": 12,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_B_033_Corniche_0",
+          "anchor": [
+            6.0,
+            0.0,
+            10
+          ],
+          "radians": 0.0,
+          "tri": 12,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_B_034_Corniche_0",
+          "anchor": [
+            9.0,
+            0.0,
+            10
+          ],
+          "radians": 0.0,
+          "tri": 12,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_B_035_Corniche_1",
+          "anchor": [
+            0.0,
+            0.0,
+            13
+          ],
+          "radians": 0.0,
+          "tri": 38,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_B_036_Corniche_1",
+          "anchor": [
+            3.0,
+            0.0,
+            13
+          ],
+          "radians": 0.0,
+          "tri": 38,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_B_037_Corniche_1",
+          "anchor": [
+            6.0,
+            0.0,
+            13
+          ],
+          "radians": 0.0,
+          "tri": 38,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_B_038_Corniche_1",
+          "anchor": [
+            9.0,
+            0.0,
+            13
+          ],
+          "radians": 0.0,
+          "tri": 38,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_B_039_Service",
+          "anchor": [
+            12.0,
+            12.0,
+            0
+          ],
+          "radians": 3.141592654,
+          "tri": 36,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_B_040_Window_Boarded",
+          "anchor": [
+            12.0,
+            12.0,
+            4
+          ],
+          "radians": 3.141592654,
+          "tri": 22,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_B_041_Window_Boarded",
+          "anchor": [
+            12.0,
+            12.0,
+            7
+          ],
+          "radians": 3.141592654,
+          "tri": 22,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_B_042_Window_Normal",
+          "anchor": [
+            12.0,
+            12.0,
+            10
+          ],
+          "radians": 3.141592654,
+          "tri": 20,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_B_043_Service",
+          "anchor": [
+            9.0,
+            12.0,
+            0
+          ],
+          "radians": 3.141592654,
+          "tri": 20,
+          "decals": [
+            "graffiti_no_gods"
+          ]
+        },
+        {
+          "name": "ME_BLD_B_044_Window_Boarded",
+          "anchor": [
+            9.0,
+            12.0,
+            4
+          ],
+          "radians": 3.141592654,
+          "tri": 22,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_B_045_Window_Broken",
+          "anchor": [
+            9.0,
+            12.0,
+            7
+          ],
+          "radians": 3.141592654,
+          "tri": 20,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_B_046_Window_Broken",
+          "anchor": [
+            9.0,
+            12.0,
+            10
+          ],
+          "radians": 3.141592654,
+          "tri": 20,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_B_047_Service",
+          "anchor": [
+            6.0,
+            12.0,
+            0
+          ],
+          "radians": 3.141592654,
+          "tri": 42,
+          "decals": [
+            "electrical_warning"
+          ]
+        },
+        {
+          "name": "ME_BLD_B_048_Window_Boarded",
+          "anchor": [
+            6.0,
+            12.0,
+            4
+          ],
+          "radians": 3.141592654,
+          "tri": 22,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_B_049_Window_Normal",
+          "anchor": [
+            6.0,
+            12.0,
+            7
+          ],
+          "radians": 3.141592654,
+          "tri": 20,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_B_050_Window_Broken",
+          "anchor": [
+            6.0,
+            12.0,
+            10
+          ],
+          "radians": 3.141592654,
+          "tri": 20,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_B_051_Service",
+          "anchor": [
+            3.0,
+            12.0,
+            0
+          ],
+          "radians": 3.141592654,
+          "tri": 20,
+          "decals": [
+            "damage_crack"
+          ]
+        },
+        {
+          "name": "ME_BLD_B_052_Window_Normal",
+          "anchor": [
+            3.0,
+            12.0,
+            4
+          ],
+          "radians": 3.141592654,
+          "tri": 20,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_B_053_Window_Normal",
+          "anchor": [
+            3.0,
+            12.0,
+            7
+          ],
+          "radians": 3.141592654,
+          "tri": 20,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_B_054_Window_Normal",
+          "anchor": [
+            3.0,
+            12.0,
+            10
+          ],
+          "radians": 3.141592654,
+          "tri": 20,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_B_055_Corniche_cour",
+          "anchor": [
+            12.0,
+            12.0,
+            4
+          ],
+          "radians": 3.141592654,
+          "tri": 6,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_B_056_Corniche_cour",
+          "anchor": [
+            12.0,
+            12.0,
+            7
+          ],
+          "radians": 3.141592654,
+          "tri": 6,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_B_057_Corniche_cour",
+          "anchor": [
+            12.0,
+            12.0,
+            10
+          ],
+          "radians": 3.141592654,
+          "tri": 6,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_B_058_Corniche_cour",
+          "anchor": [
+            12.0,
+            12.0,
+            13
+          ],
+          "radians": 3.141592654,
+          "tri": 6,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_B_059_Pignon",
+          "anchor": [
+            0.0,
+            0.0,
+            13
+          ],
+          "radians": 0.0,
+          "tri": 10,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_B_060_Pignon",
+          "anchor": [
+            12.0,
+            0.0,
+            13
+          ],
+          "radians": 0.0,
+          "tri": 10,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_B_061_Mansarde_whole",
+          "anchor": [
+            0.0,
+            0.0,
+            13
+          ],
+          "radians": 0.0,
+          "tri": 370,
+          "decals": []
+        }
+      ]
+    },
+    {
+      "id": "C",
+      "width": 6,
+      "height": 13,
+      "position": [
+        21,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "floors": 2,
+      "palette": "abandoned",
+      "shop": "closed",
+      "roof": "collapse",
+      "shared": [
+        "left",
+        "right"
+      ],
+      "collision": {
+        "polygon_xy": [
+          [
+            0,
+            0
+          ],
+          [
+            6,
+            0
+          ],
+          [
+            6,
+            12
+          ],
+          [
+            0,
+            12
+          ]
+        ],
+        "z": [
+          0,
+          13
+        ]
+      },
+      "files": [
+        "ME_BLD_C_L0.glb",
+        "ME_BLD_C_L1.glb",
+        "ME_BLD_C_L2.glb",
+        "ME_BLD_C_L3.glb"
+      ],
+      "bbox_local": [
+        [
+          0.0,
+          -0.31299999356269836,
+          0.0
+        ],
+        [
+          6.0,
+          12.27400016784668,
+          14.468000411987305
+        ]
+      ],
+      "components": [
+        {
+          "name": "ME_BLD_C_000_RDC_closed",
+          "anchor": [
+            0.0,
+            0.0,
+            0
+          ],
+          "radians": 0.0,
+          "tri": 156,
+          "decals": [
+            "graffiti_404",
+            "hazard_stripes"
+          ]
+        },
+        {
+          "name": "ME_BLD_C_001_Window_Boarded",
+          "anchor": [
+            0.0,
+            0.0,
+            4
+          ],
+          "radians": 0.0,
+          "tri": 100,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_C_002_Window_Normal",
+          "anchor": [
+            0.0,
+            0.0,
+            7
+          ],
+          "radians": 0.0,
+          "tri": 76,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_C_003_RDC_closed",
+          "anchor": [
+            3.0,
+            0.0,
+            0
+          ],
+          "radians": 0.0,
+          "tri": 146,
+          "decals": [
+            "graffiti_skull"
+          ]
+        },
+        {
+          "name": "ME_BLD_C_004_Window_Boarded",
+          "anchor": [
+            3.0,
+            0.0,
+            4
+          ],
+          "radians": 0.0,
+          "tri": 100,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_C_005_Window_Boarded",
+          "anchor": [
+            3.0,
+            0.0,
+            7
+          ],
+          "radians": 0.0,
+          "tri": 100,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_C_006_Corniche_0",
+          "anchor": [
+            0.0,
+            0.0,
+            4
+          ],
+          "radians": 0.0,
+          "tri": 12,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_C_007_Corniche_0",
+          "anchor": [
+            3.0,
+            0.0,
+            4
+          ],
+          "radians": 0.0,
+          "tri": 12,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_C_008_Corniche_0",
+          "anchor": [
+            0.0,
+            0.0,
+            7
+          ],
+          "radians": 0.0,
+          "tri": 12,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_C_009_Corniche_0",
+          "anchor": [
+            3.0,
+            0.0,
+            7
+          ],
+          "radians": 0.0,
+          "tri": 12,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_C_010_Corniche_1",
+          "anchor": [
+            0.0,
+            0.0,
+            10
+          ],
+          "radians": 0.0,
+          "tri": 38,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_C_011_Corniche_1",
+          "anchor": [
+            3.0,
+            0.0,
+            10
+          ],
+          "radians": 0.0,
+          "tri": 38,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_C_012_Service",
+          "anchor": [
+            6.0,
+            12.0,
+            0
+          ],
+          "radians": 3.141592654,
+          "tri": 40,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_C_013_Window_Broken",
+          "anchor": [
+            6.0,
+            12.0,
+            4
+          ],
+          "radians": 3.141592654,
+          "tri": 20,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_C_014_Window_Normal",
+          "anchor": [
+            6.0,
+            12.0,
+            7
+          ],
+          "radians": 3.141592654,
+          "tri": 20,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_C_015_Service",
+          "anchor": [
+            3.0,
+            12.0,
+            0
+          ],
+          "radians": 3.141592654,
+          "tri": 20,
+          "decals": [
+            "graffiti_run"
+          ]
+        },
+        {
+          "name": "ME_BLD_C_016_Window_Boarded",
+          "anchor": [
+            3.0,
+            12.0,
+            4
+          ],
+          "radians": 3.141592654,
+          "tri": 22,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_C_017_Window_Normal",
+          "anchor": [
+            3.0,
+            12.0,
+            7
+          ],
+          "radians": 3.141592654,
+          "tri": 20,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_C_018_Corniche_cour",
+          "anchor": [
+            6.0,
+            12.0,
+            4
+          ],
+          "radians": 3.141592654,
+          "tri": 6,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_C_019_Corniche_cour",
+          "anchor": [
+            6.0,
+            12.0,
+            7
+          ],
+          "radians": 3.141592654,
+          "tri": 6,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_C_020_Corniche_cour",
+          "anchor": [
+            6.0,
+            12.0,
+            10
+          ],
+          "radians": 3.141592654,
+          "tri": 6,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_C_021_Mansarde_collapse",
+          "anchor": [
+            0.0,
+            0.0,
+            10
+          ],
+          "radians": 0.0,
+          "tri": 246,
+          "decals": []
+        }
+      ]
+    },
+    {
+      "id": "D",
+      "width": 12,
+      "height": 13,
+      "position": [
+        27,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "floors": 2,
+      "palette": "neutral",
+      "shop": "garage",
+      "roof": "whole",
+      "shared": [
+        "left"
+      ],
+      "collision": {
+        "polygon_xy": [
+          [
+            0,
+            0
+          ],
+          [
+            9.0,
+            0
+          ],
+          [
+            12,
+            3.0
+          ],
+          [
+            12,
+            12
+          ],
+          [
+            0,
+            12
+          ]
+        ],
+        "z": [
+          0,
+          13
+        ]
+      },
+      "files": [
+        "ME_BLD_D_L0.glb",
+        "ME_BLD_D_L1.glb",
+        "ME_BLD_D_L2.glb",
+        "ME_BLD_D_L3.glb"
+      ],
+      "bbox_local": [
+        [
+          0.0,
+          -1.3980000019073486,
+          0.0
+        ],
+        [
+          12.675287246704102,
+          12.27400016784668,
+          14.468000411987305
+        ]
+      ],
+      "components": [
+        {
+          "name": "ME_BLD_D_000_RDC_garage",
+          "anchor": [
+            0.0,
+            0.0,
+            0
+          ],
+          "radians": 0.0,
+          "tri": 182,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_D_001_Window_Normal",
+          "anchor": [
+            0.0,
+            0.0,
+            4
+          ],
+          "radians": 0.0,
+          "tri": 76,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_D_002_Balcon_0",
+          "anchor": [
+            0.0,
+            0.0,
+            4
+          ],
+          "radians": 0.0,
+          "tri": 138,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_D_003_Window_Normal",
+          "anchor": [
+            0.0,
+            0.0,
+            7
+          ],
+          "radians": 0.0,
+          "tri": 76,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_D_004_Balcon_1",
+          "anchor": [
+            0.0,
+            0.0,
+            7
+          ],
+          "radians": 0.0,
+          "tri": 150,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_D_005_RDC_garage",
+          "anchor": [
+            3.0,
+            0.0,
+            0
+          ],
+          "radians": 0.0,
+          "tri": 194,
+          "decals": [
+            "les_logo"
+          ]
+        },
+        {
+          "name": "ME_BLD_D_006_Window_Normal",
+          "anchor": [
+            3.0,
+            0.0,
+            4
+          ],
+          "radians": 0.0,
+          "tri": 76,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_D_007_Balcon_0",
+          "anchor": [
+            3.0,
+            0.0,
+            4
+          ],
+          "radians": 0.0,
+          "tri": 138,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_D_008_Window_Boarded",
+          "anchor": [
+            3.0,
+            0.0,
+            7
+          ],
+          "radians": 0.0,
+          "tri": 100,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_D_009_RDC_garage",
+          "anchor": [
+            6.0,
+            0.0,
+            0
+          ],
+          "radians": 0.0,
+          "tri": 182,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_D_010_Window_Normal",
+          "anchor": [
+            6.0,
+            0.0,
+            4
+          ],
+          "radians": 0.0,
+          "tri": 76,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_D_011_Balcon_0",
+          "anchor": [
+            6.0,
+            0.0,
+            4
+          ],
+          "radians": 0.0,
+          "tri": 138,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_D_012_Window_Boarded",
+          "anchor": [
+            6.0,
+            0.0,
+            7
+          ],
+          "radians": 0.0,
+          "tri": 100,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_D_013_Enseigne",
+          "anchor": [
+            8.66,
+            0.0,
+            4
+          ],
+          "radians": 0.0,
+          "tri": 56,
+          "decals": [
+            "chevrons_cyan",
+            "chevrons_cyan",
+            "chevrons_cyan",
+            "chevrons_cyan",
+            "chevrons_cyan",
+            "chevrons_cyan"
+          ]
+        },
+        {
+          "name": "ME_BLD_D_014_Corniche_angle",
+          "anchor": [
+            0.0,
+            0.0,
+            4
+          ],
+          "radians": 0.0,
+          "tri": 6,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_D_015_Corniche_angle",
+          "anchor": [
+            0.0,
+            0.0,
+            7
+          ],
+          "radians": 0.0,
+          "tri": 6,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_D_016_Corniche_angle",
+          "anchor": [
+            0.0,
+            0.0,
+            10
+          ],
+          "radians": 0.0,
+          "tri": 36,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_D_017_RDC_garage",
+          "anchor": [
+            9.0,
+            0.0,
+            0
+          ],
+          "radians": 0.785398163,
+          "tri": 194,
+          "decals": [
+            "garage"
+          ]
+        },
+        {
+          "name": "ME_BLD_D_018_Store_angle",
+          "anchor": [
+            9.116673,
+            0.116673,
+            0
+          ],
+          "radians": 0.785398163,
+          "tri": 34,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_D_019_Window_Normal",
+          "anchor": [
+            9.0,
+            0.0,
+            4
+          ],
+          "radians": 0.785398163,
+          "tri": 76,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_D_020_Balcon_0",
+          "anchor": [
+            9.43934,
+            0.43934,
+            4
+          ],
+          "radians": 0.785398163,
+          "tri": 138,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_D_021_Window_Normal",
+          "anchor": [
+            9.0,
+            0.0,
+            7
+          ],
+          "radians": 0.785398163,
+          "tri": 76,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_D_022_Balcon_1",
+          "anchor": [
+            9.43934,
+            0.43934,
+            7
+          ],
+          "radians": 0.785398163,
+          "tri": 150,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_D_023_Corniche_angle",
+          "anchor": [
+            9.0,
+            0.0,
+            4
+          ],
+          "radians": 0.785398163,
+          "tri": 6,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_D_024_Corniche_angle",
+          "anchor": [
+            9.0,
+            0.0,
+            7
+          ],
+          "radians": 0.785398163,
+          "tri": 6,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_D_025_Corniche_angle",
+          "anchor": [
+            9.0,
+            0.0,
+            10
+          ],
+          "radians": 0.785398163,
+          "tri": 16,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_D_026_RDC_closed",
+          "anchor": [
+            12.0,
+            3.0,
+            0
+          ],
+          "radians": 1.570796327,
+          "tri": 146,
+          "decals": [
+            "hazard_stripes"
+          ]
+        },
+        {
+          "name": "ME_BLD_D_027_Window_Boarded",
+          "anchor": [
+            12.0,
+            3.0,
+            4
+          ],
+          "radians": 1.570796327,
+          "tri": 100,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_D_028_Window_Broken",
+          "anchor": [
+            12.0,
+            3.0,
+            7
+          ],
+          "radians": 1.570796327,
+          "tri": 80,
+          "decals": [
+            "damage_crack"
+          ]
+        },
+        {
+          "name": "ME_BLD_D_029_Balcon_1",
+          "anchor": [
+            12.0,
+            3.0,
+            7
+          ],
+          "radians": 1.570796327,
+          "tri": 150,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_D_030_RDC_garage",
+          "anchor": [
+            12.0,
+            6.0,
+            0
+          ],
+          "radians": 1.570796327,
+          "tri": 194,
+          "decals": [
+            "sector_03"
+          ]
+        },
+        {
+          "name": "ME_BLD_D_031_Window_Broken",
+          "anchor": [
+            12.0,
+            6.0,
+            4
+          ],
+          "radians": 1.570796327,
+          "tri": 80,
+          "decals": [
+            "damage_crack"
+          ]
+        },
+        {
+          "name": "ME_BLD_D_032_Balcon_0",
+          "anchor": [
+            12.0,
+            6.0,
+            4
+          ],
+          "radians": 1.570796327,
+          "tri": 138,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_D_033_Window_Normal",
+          "anchor": [
+            12.0,
+            6.0,
+            7
+          ],
+          "radians": 1.570796327,
+          "tri": 76,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_D_034_Balcon_1",
+          "anchor": [
+            12.0,
+            6.0,
+            7
+          ],
+          "radians": 1.570796327,
+          "tri": 150,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_D_035_RDC_residence",
+          "anchor": [
+            12.0,
+            9.0,
+            0
+          ],
+          "radians": 1.570796327,
+          "tri": 197,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_D_036_Window_Normal",
+          "anchor": [
+            12.0,
+            9.0,
+            4
+          ],
+          "radians": 1.570796327,
+          "tri": 76,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_D_037_Balcon_0",
+          "anchor": [
+            12.0,
+            9.0,
+            4
+          ],
+          "radians": 1.570796327,
+          "tri": 138,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_D_038_Window_Broken",
+          "anchor": [
+            12.0,
+            9.0,
+            7
+          ],
+          "radians": 1.570796327,
+          "tri": 80,
+          "decals": [
+            "damage_crack"
+          ]
+        },
+        {
+          "name": "ME_BLD_D_039_Corniche_angle",
+          "anchor": [
+            12.0,
+            3.0,
+            4
+          ],
+          "radians": 1.570796327,
+          "tri": 6,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_D_040_Corniche_angle",
+          "anchor": [
+            12.0,
+            3.0,
+            7
+          ],
+          "radians": 1.570796327,
+          "tri": 6,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_D_041_Corniche_angle",
+          "anchor": [
+            12.0,
+            3.0,
+            10
+          ],
+          "radians": 1.570796327,
+          "tri": 36,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_D_042_Service",
+          "anchor": [
+            12.0,
+            12.0,
+            0
+          ],
+          "radians": 3.141592654,
+          "tri": 36,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_D_043_Window_Normal",
+          "anchor": [
+            12.0,
+            12.0,
+            4
+          ],
+          "radians": 3.141592654,
+          "tri": 20,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_D_044_Window_Normal",
+          "anchor": [
+            12.0,
+            12.0,
+            7
+          ],
+          "radians": 3.141592654,
+          "tri": 20,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_D_045_Service",
+          "anchor": [
+            9.0,
+            12.0,
+            0
+          ],
+          "radians": 3.141592654,
+          "tri": 20,
+          "decals": [
+            "graffiti_anarchy"
+          ]
+        },
+        {
+          "name": "ME_BLD_D_046_Window_Boarded",
+          "anchor": [
+            9.0,
+            12.0,
+            4
+          ],
+          "radians": 3.141592654,
+          "tri": 22,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_D_047_Window_Normal",
+          "anchor": [
+            9.0,
+            12.0,
+            7
+          ],
+          "radians": 3.141592654,
+          "tri": 20,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_D_048_Service",
+          "anchor": [
+            6.0,
+            12.0,
+            0
+          ],
+          "radians": 3.141592654,
+          "tri": 42,
+          "decals": [
+            "electrical_warning"
+          ]
+        },
+        {
+          "name": "ME_BLD_D_049_Window_Normal",
+          "anchor": [
+            6.0,
+            12.0,
+            4
+          ],
+          "radians": 3.141592654,
+          "tri": 20,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_D_050_Window_Broken",
+          "anchor": [
+            6.0,
+            12.0,
+            7
+          ],
+          "radians": 3.141592654,
+          "tri": 20,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_D_051_Service",
+          "anchor": [
+            3.0,
+            12.0,
+            0
+          ],
+          "radians": 3.141592654,
+          "tri": 20,
+          "decals": [
+            "damage_crack"
+          ]
+        },
+        {
+          "name": "ME_BLD_D_052_Window_Normal",
+          "anchor": [
+            3.0,
+            12.0,
+            4
+          ],
+          "radians": 3.141592654,
+          "tri": 20,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_D_053_Window_Normal",
+          "anchor": [
+            3.0,
+            12.0,
+            7
+          ],
+          "radians": 3.141592654,
+          "tri": 20,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_D_054_Corniche_cour",
+          "anchor": [
+            12.0,
+            12.0,
+            4
+          ],
+          "radians": 3.141592654,
+          "tri": 6,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_D_055_Corniche_cour",
+          "anchor": [
+            12.0,
+            12.0,
+            7
+          ],
+          "radians": 3.141592654,
+          "tri": 6,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_D_056_Corniche_cour",
+          "anchor": [
+            12.0,
+            12.0,
+            10
+          ],
+          "radians": 3.141592654,
+          "tri": 6,
+          "decals": []
+        },
+        {
+          "name": "ME_BLD_D_057_Mansarde_whole",
+          "anchor": [
+            0.0,
+            0.0,
+            10
+          ],
+          "radians": 0.0,
+          "tri": 514,
+          "decals": []
+        }
+      ]
+    }
+  ]
+}

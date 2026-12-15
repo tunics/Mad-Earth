@@ -1,4 +1,4 @@
-TRILHA SONORA PERSONALIZADA — MAD EARTH // Human Death Prix
+TRILHA SONORA PERSONALIZADA — MAD EARTH GRAND PRIX
 
 Para substituir as faixas procedurais pelas suas músicas geradas em IA (Suno, Udio, etc.),
 basta salvar os arquivos de áudio nesta pasta com estes nomes exatos (.mp3 ou .ogg):

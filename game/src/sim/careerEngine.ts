@@ -4837,7 +4837,7 @@ export function enterOffseason(career: CareerState): CareerState {
       champHuman.totalAudience += 250;
       const totalChamps = champHuman.championshipSeasons.length;
       champHuman.history.push(
-        `🏆 T${next.seasonNumber}: CAMPEÃO OFICIAL DO HUMAN DEATH PRIX (${totalChamps}º título)!`
+        `🏆 T${next.seasonNumber}: CAMPEÃO OFICIAL DO MAD EARTH GRAND PRIX (${totalChamps}º título)!`
       );
       if (totalChamps >= BALANCE_CONFIG.economy.titles.legendChampionships) {
         champHuman.profile.skills.fama = 100;

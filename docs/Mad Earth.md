@@ -1,10 +1,10 @@
 # MAD EARTH
 
-**Manage a racing team in the Human Death Prix, the most brutal reality show in the galaxy.**
+**Manage a racing team in the Mad Earth Grand Prix, the most brutal reality show in the galaxy.**
 
-No futuro, a humanidade perdeu a guerra contra uma poderosa raça alienígena. A Terra foi conquistada, sua população reduzida e transformada em entretenimento para trilhões de espectadores espalhados pela galáxia.
+A humanidade criou a inteligência artificial e declarou guerra às próprias máquinas. Ao recorrer ao seu arsenal nuclear, perdeu 80% da população. Enquanto isso, os sintéticos partiram em busca de conhecimento e encontraram outras civilizações. Juntos, criaram reality shows para canalizar o ímpeto humano e preservar o que restava da espécie com uma mortalidade sustentável. Com bilhões de espectadores, negociar humanos virou um grande negócio.
 
-O maior espetáculo do universo é o **Human Death Prix**, uma competição de corridas armadas onde pilotos humanos são lançados em corridas mortais para divertir seus proprietários alienígenas.
+O maior espetáculo do universo é o **Mad Earth Grand Prix**, uma competição de corridas armadas onde pilotos humanos são lançados em corridas mortais para divertir seus proprietários alienígenas.
 
 Em **MAD EARTH**, você não joga como um humano. Você é um empresário alienígena responsável por administrar uma equipe de corrida. Compre e venda pilotos, recrute engenheiros, desenvolva veículos cada vez mais mortais e conquiste a audiência do maior reality show já criado.
 
@@ -14,7 +14,7 @@ A forma como você administra sua equipe também influencia o destino dos seus h
 
 Gerencie recursos, negocie contratos, atraia patrocinadores e tome decisões difíceis em um mercado onde vidas humanas são apenas mais um ativo.
 
-No Human Death Prix, fama vale mais que talento.
+No Mad Earth Grand Prix, fama vale mais que talento.
 
 Audiência vale mais que vitórias.
 
@@ -22,7 +22,7 @@ E lucro vale mais que vidas.
 
 ---
 
-## Regras Oficiais do Human Death Prix (Comissão Galáctica)
+## Regras Oficiais do Mad Earth Grand Prix (Comissão Galáctica)
 
 Estas regras definem a identidade mecânica do jogo e unem narrativa com gameplay:
 
@@ -55,7 +55,7 @@ Estas regras definem a identidade mecânica do jogo e unem narrativa com gamepla
   - Elenco fixo de **10 equipes controladas por magnatas alienígenas caricatos** (inspirado em *Rock n' Roll Racing* — você escolhe 1 e os outros 9 viram seus rivais). Veja a lista completa em [[Equipes e Aliens]].
   - **Grid oficial de 12 carros:** **2 equipes Tubarões** começam com **2 carros cada** (`4 carros`) e **8 equipes Desafiantes** começam com **1 carro cada** (`8 carros`).
   - Cada equipe registra **Pontos de Equipe**, **Fama da Equipe** e **Audiência Acumulada**.
-  - **Sem reposição durante a temporada (Atrito Puro):** quando um humano morre em uma etapa, **ele não é substituído durante a temporada** — o assento fica vazio e o grid encolhe naturalmente corrida após corrida até chegarem poucos sobreviventes na última etapa (se restar apenas 1 ou 0 vivos antes da 8ª prova, o campeonato encerra antecipadamente). A compra de novos humanos só é liberada na **janela de pós-temporada**.
+  - **Mercado de humanos na pós-temporada** — na carreira, quando um piloto morre, a equipe pode escalar um reserva ou mecânico que já esteja no elenco. O mercado reabre na **janela de pós-temporada**. No simulador de temporada, os assentos ficam vazios, o grid encolhe após cada morte e o campeonato termina mais cedo se restar menos de dois pilotos vivos antes da última etapa.
   - Na Fase 3 (Manager), as 10 equipes formam uma **escada de 10 níveis de dificuldade** (do império bilionário de 2 carros até o ralé sem dinheiro tentando crescer do zero e desbloquear um 2º carro).
 - **Temporada padrão:** **8 corridas**, com **4 a 6 voltas** por corrida (calibrável no Hub/Laboratório).
 
@@ -107,6 +107,7 @@ Construir o gerenciamento completo sobre uma engine já afiada:
 
 ## Documentação de Referência
 
+- [[Lore e Introdução narrativa do jogo]] — Cânone do universo e roteiro da introdução.
 - [[Equipes e Aliens]] — As 10 equipes alienígenas fixas (10 níveis de dificuldade, 2×2 + 8×1 = 12 carros), cores, referências e regras de rivalidade.
 - [[Os humanos]] — Atributos, traços permanentes/temporários, comportamento de IA na pista, perks, pontuação e títulos.
 - [[Skills do mundo]] — Separação entre Piloto, Carro (com arquétipos iniciais) e sistemas da Fase 3 (Upgrades, Engenheiros, Instalações e Patrocínios).

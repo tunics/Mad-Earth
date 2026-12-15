@@ -1,0 +1,545 @@
+{
+  "version": "1.0",
+  "blocks": {
+    "ME_BLD_Straight_M": {
+      "L0": {
+        "tris": 4476,
+        "draw_calls": 3,
+        "materials": [
+          "ME_Opaque",
+          "ME_Decals",
+          "ME_NeonPink"
+        ],
+        "bbox_min": [
+          -0.2,
+          -1.12,
+          0.0
+        ],
+        "bbox_max": [
+          12.12,
+          12.264,
+          17.85
+        ]
+      },
+      "L1": {
+        "tris": 1246,
+        "draw_calls": 3,
+        "materials": [
+          "ME_Opaque",
+          "ME_NeonPink",
+          "ME_Decals"
+        ],
+        "bbox_min": [
+          -0.2,
+          -1.118,
+          0.0
+        ],
+        "bbox_max": [
+          12.12,
+          12.28,
+          17.85
+        ]
+      },
+      "L2": {
+        "tris": 420,
+        "draw_calls": 1,
+        "materials": [
+          "ME_Opaque"
+        ],
+        "bbox_min": [
+          0.0,
+          -0.28,
+          0.0
+        ],
+        "bbox_max": [
+          12.0,
+          12.28,
+          16.0
+        ]
+      },
+      "L3": {
+        "tris": 84,
+        "draw_calls": 1,
+        "materials": [
+          "ME_Opaque"
+        ],
+        "bbox_min": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "bbox_max": [
+          12.0,
+          12.0,
+          16.0
+        ]
+      }
+    },
+    "ME_BLD_Narrow_S": {
+      "L0": {
+        "tris": 2779,
+        "draw_calls": 3,
+        "materials": [
+          "ME_Opaque",
+          "ME_NeonCyan",
+          "ME_Decals"
+        ],
+        "bbox_min": [
+          -0.12,
+          -1.12,
+          0.0
+        ],
+        "bbox_max": [
+          6.2,
+          12.264,
+          20.65
+        ]
+      },
+      "L1": {
+        "tris": 846,
+        "draw_calls": 3,
+        "materials": [
+          "ME_Opaque",
+          "ME_NeonCyan",
+          "ME_Decals"
+        ],
+        "bbox_min": [
+          -0.12,
+          -1.118,
+          0.0
+        ],
+        "bbox_max": [
+          6.2,
+          12.28,
+          20.65
+        ]
+      },
+      "L2": {
+        "tris": 324,
+        "draw_calls": 1,
+        "materials": [
+          "ME_Opaque"
+        ],
+        "bbox_min": [
+          0.0,
+          -0.28,
+          0.0
+        ],
+        "bbox_max": [
+          6.0,
+          12.28,
+          18.8
+        ]
+      },
+      "L3": {
+        "tris": 84,
+        "draw_calls": 1,
+        "materials": [
+          "ME_Opaque"
+        ],
+        "bbox_min": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "bbox_max": [
+          6.0,
+          12.0,
+          18.8
+        ]
+      }
+    },
+    "ME_BLD_Wide_L": {
+      "L0": {
+        "tris": 6530,
+        "draw_calls": 3,
+        "materials": [
+          "ME_Opaque",
+          "ME_Decals",
+          "ME_NeonCyan"
+        ],
+        "bbox_min": [
+          0.0,
+          -0.66,
+          0.0
+        ],
+        "bbox_max": [
+          18.0,
+          12.264,
+          17.85
+        ]
+      },
+      "L1": {
+        "tris": 1568,
+        "draw_calls": 3,
+        "materials": [
+          "ME_Opaque",
+          "ME_NeonCyan",
+          "ME_Decals"
+        ],
+        "bbox_min": [
+          0.0,
+          -0.5,
+          0.0
+        ],
+        "bbox_max": [
+          18.0,
+          12.28,
+          17.85
+        ]
+      },
+      "L2": {
+        "tris": 564,
+        "draw_calls": 1,
+        "materials": [
+          "ME_Opaque"
+        ],
+        "bbox_min": [
+          0.0,
+          -0.28,
+          0.0
+        ],
+        "bbox_max": [
+          18.0,
+          12.28,
+          16.0
+        ]
+      },
+      "L3": {
+        "tris": 84,
+        "draw_calls": 1,
+        "materials": [
+          "ME_Opaque"
+        ],
+        "bbox_min": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "bbox_max": [
+          18.0,
+          12.0,
+          16.0
+        ]
+      }
+    },
+    "ME_BLD_Corner90": {
+      "L0": {
+        "tris": 9125,
+        "draw_calls": 4,
+        "materials": [
+          "ME_Opaque",
+          "ME_Decals",
+          "ME_NeonPink",
+          "ME_NeonCyan"
+        ],
+        "bbox_min": [
+          -1.12,
+          -1.12,
+          0.0
+        ],
+        "bbox_max": [
+          18.0,
+          18.0,
+          17.85
+        ]
+      },
+      "L1": {
+        "tris": 2503,
+        "draw_calls": 4,
+        "materials": [
+          "ME_Opaque",
+          "ME_NeonPink",
+          "ME_Decals",
+          "ME_NeonCyan"
+        ],
+        "bbox_min": [
+          -1.118,
+          -1.118,
+          0.0
+        ],
+        "bbox_max": [
+          18.0,
+          18.0,
+          17.85
+        ]
+      },
+      "L2": {
+        "tris": 605,
+        "draw_calls": 1,
+        "materials": [
+          "ME_Opaque"
+        ],
+        "bbox_min": [
+          -0.28,
+          -0.28,
+          0.0
+        ],
+        "bbox_max": [
+          18.0,
+          18.0,
+          16.0
+        ]
+      },
+      "L3": {
+        "tris": 125,
+        "draw_calls": 1,
+        "materials": [
+          "ME_Opaque"
+        ],
+        "bbox_min": [
+          -0.15,
+          -0.15,
+          0.0
+        ],
+        "bbox_max": [
+          18.0,
+          18.0,
+          16.0
+        ]
+      }
+    },
+    "ME_BLD_CornerRound": {
+      "L0": {
+        "tris": 6812,
+        "draw_calls": 3,
+        "materials": [
+          "ME_Opaque",
+          "ME_Decals",
+          "ME_NeonCyan"
+        ],
+        "bbox_min": [
+          -1.12,
+          -1.12,
+          0.0
+        ],
+        "bbox_max": [
+          15.0,
+          15.0,
+          18.05
+        ]
+      },
+      "L1": {
+        "tris": 2022,
+        "draw_calls": 3,
+        "materials": [
+          "ME_Opaque",
+          "ME_NeonCyan",
+          "ME_Decals"
+        ],
+        "bbox_min": [
+          -1.118,
+          -1.118,
+          0.0
+        ],
+        "bbox_max": [
+          15.0,
+          15.0,
+          18.05
+        ]
+      },
+      "L2": {
+        "tris": 624,
+        "draw_calls": 1,
+        "materials": [
+          "ME_Opaque"
+        ],
+        "bbox_min": [
+          -0.28,
+          -0.28,
+          0.0
+        ],
+        "bbox_max": [
+          15.0,
+          15.0,
+          16.2
+        ]
+      },
+      "L3": {
+        "tris": 180,
+        "draw_calls": 1,
+        "materials": [
+          "ME_Opaque"
+        ],
+        "bbox_min": [
+          -0.0,
+          -0.0,
+          0.0
+        ],
+        "bbox_max": [
+          15.0,
+          15.0,
+          16.2
+        ]
+      }
+    },
+    "ME_BLD_Collapsed": {
+      "L0": {
+        "tris": 4384,
+        "draw_calls": 2,
+        "materials": [
+          "ME_Opaque",
+          "ME_Decals"
+        ],
+        "bbox_min": [
+          0.0,
+          -1.449,
+          -0.619
+        ],
+        "bbox_max": [
+          18.444,
+          15.264,
+          17.85
+        ]
+      },
+      "L1": {
+        "tris": 1254,
+        "draw_calls": 2,
+        "materials": [
+          "ME_Opaque",
+          "ME_Decals"
+        ],
+        "bbox_min": [
+          0.0,
+          -1.449,
+          -0.131
+        ],
+        "bbox_max": [
+          18.444,
+          15.28,
+          17.85
+        ]
+      },
+      "L2": {
+        "tris": 480,
+        "draw_calls": 1,
+        "materials": [
+          "ME_Opaque"
+        ],
+        "bbox_min": [
+          0.0,
+          -0.4,
+          0.0
+        ],
+        "bbox_max": [
+          18.0,
+          15.28,
+          16.0
+        ]
+      },
+      "L3": {
+        "tris": 192,
+        "draw_calls": 1,
+        "materials": [
+          "ME_Opaque"
+        ],
+        "bbox_min": [
+          0.0,
+          -0.4,
+          0.0
+        ],
+        "bbox_max": [
+          18.0,
+          15.0,
+          16.0
+        ]
+      }
+    },
+    "ME_BLD_Courtyard_Block": {
+      "L0": {
+        "tris": 16128,
+        "draw_calls": 4,
+        "materials": [
+          "ME_Opaque",
+          "ME_Decals",
+          "ME_NeonPink",
+          "ME_NeonCyan"
+        ],
+        "bbox_min": [
+          -1.12,
+          -1.12,
+          0.0
+        ],
+        "bbox_max": [
+          31.118,
+          25.118,
+          22.2
+        ]
+      },
+      "L1": {
+        "tris": 6468,
+        "draw_calls": 4,
+        "materials": [
+          "ME_Opaque",
+          "ME_NeonPink",
+          "ME_Decals",
+          "ME_NeonCyan"
+        ],
+        "bbox_min": [
+          -1.118,
+          -1.118,
+          0.0
+        ],
+        "bbox_max": [
+          31.118,
+          25.118,
+          22.2
+        ]
+      },
+      "L2": {
+        "tris": 1512,
+        "draw_calls": 3,
+        "materials": [
+          "ME_Opaque",
+          "ME_NeonPink",
+          "ME_NeonCyan"
+        ],
+        "bbox_min": [
+          -0.28,
+          -0.28,
+          0.0
+        ],
+        "bbox_max": [
+          30.28,
+          24.28,
+          22.2
+        ]
+      },
+      "L3": {
+        "tris": 252,
+        "draw_calls": 1,
+        "materials": [
+          "ME_Opaque"
+        ],
+        "bbox_min": [
+          -0.0,
+          0.0,
+          0.0
+        ],
+        "bbox_max": [
+          30.0,
+          24.0,
+          16.0
+        ]
+      }
+    }
+  },
+  "glb_files": {
+    "L0": {
+      "file": "ME_BLD_Blocks_L0.glb",
+      "kb": 4453.4
+    },
+    "L1": {
+      "file": "ME_BLD_Blocks_L1.glb",
+      "kb": 1580.9
+    },
+    "L2": {
+      "file": "ME_BLD_Blocks_L2.glb",
+      "kb": 389.0
+    },
+    "L3": {
+      "file": "ME_BLD_Blocks_L3.glb",
+      "kb": 89.2
+    }
+  }
+}

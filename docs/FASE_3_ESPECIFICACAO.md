@@ -92,7 +92,7 @@ Cada fatia terá build verificado, simulação *headless* multi-temporada, QA vi
 - `src/sim/careerEngine.ts` (banco `worldHumans`, PP, idade/velhice, mercado + mini-leilão Top 3, compra/venda `-30%`, loja de carros + mecânico inicial, IA econômica das 9 rivais + 10 Aliens Sobressalentes, pós-temporada e Game Over)
 - `src/components/HumanPortrait.tsx` & `src/components/AlienPortrait.tsx` (retratos procedurais SVG únicos com cicatrizes, moldura dourada e variação livre sem trava de gênero)
 - `src/audio/musicEngine.ts` (3 estilos musicais procedurais + override automático via `public/music/` + SFX `"piu piu"`)
-- Fluxo de telas: **Tela Inicial** → **Intro Star Wars** → **Seleção das 10 Equipes (3 recomendadas + DNT editável)** → **Abertura (Mercado/Leilão + Loja de Carros + Patrocínio Roguelike)** → **Corrida 3D integrada** → **Pós-corrida (XP manual + Provocações dos Rivais + Pagamento + Memorial)** → **Pós-Temporada Infinita**.
+- Fluxo de telas: **Tela Inicial** → **Intro curta baseada na [[Lore e Introdução narrativa do jogo]] (com opção de pular)** → **Seleção das 10 Equipes (3 recomendadas + DNT editável)** → **Abertura (Mercado/Leilão + Loja de Carros + Patrocínio Roguelike)** → **Corrida 3D integrada** → **Pós-corrida (XP manual + Provocações dos Rivais + Pagamento + Memorial)** → **Pós-Temporada Infinita**.
 - Geração dos **11 logos estilo GTA** para as marcas em `game/public/sponsors/` (integrados na tela de Patrocínios!).
 
 ### 🔧 Fase 3B — Sede da Equipe Completa (Oficina, Alojamento & Escritório)

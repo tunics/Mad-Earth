@@ -144,13 +144,52 @@ export type TrackPropKind =
   | 'light_pole'
   | 'tank'
   | 'grandstand'
+  | 'grandstand_curve'
   | 'pit_garage'
   | 'jumbotron'
   | 'tire_stack'
   | 'crane'
   | 'radar_dish'
   | 'wreck_pile'
+  | 'eiffel_rig'
+  | 'arc_de_triomphe'
+  | 'seine_river'
+  | 'fire_pit'
+  | 'paris_quarter'
+  | 'paris_kiosk'
+  | 'wreck_car'
+  | 'barricade'
+  | 'burn_barrel'
   | 'custom_glb';
+
+export type GroundBrushMaterial = 'base' | 'asphalt' | 'sidewalk' | 'grass' | 'dirt' | 'sand' | 'water';
+export type GroundBrushEdgeMode = 'soft' | 'curb';
+
+export interface GroundPaintStroke {
+  x: number;
+  z: number;
+  radius: number;
+  material: GroundBrushMaterial;
+  edgeMode?: GroundBrushEdgeMode;
+}
+
+export type LegoBlockKind = 'haussmann' | 'ruin';
+
+export interface LegoGridCell {
+  gx: number; // Grid column (world X = gx * 20)
+  gz: number; // Grid row    (world Z = gz * 20)
+  kind: LegoBlockKind;
+}
+
+export type TreeBrushVariant = 'park' | 'dead';
+
+export interface TreeBrushCluster {
+  x: number;
+  z: number;
+  radius: number;
+  variant: TreeBrushVariant;
+  seed: number;
+}
 
 export interface TrackProp {
   kind: TrackPropKind;
@@ -160,11 +199,19 @@ export interface TrackProp {
   scaleY: number;
   scaleZ: number;
   rotationY: number;
+  quarterId?: string; // Node name inside paris_quarters.glb (e.g. 'ME_QTR_Courtyard')
   modelUrl?: string; // Optional .glb path inside game/public/models/ (e.g. './models/props/tower.glb')
   color?: string;
 }
 
-export type TrackThemePresetId = 'paris' | 'atacama' | 'neotokyo' | 'spscrap';
+export type TrackThemePresetId = 'paris' | 'paris_night' | 'atacama' | 'neotokyo' | 'spscrap';
+
+export interface TrackControlPoint {
+  x: number;
+  z: number;
+  inHandle?: { x: number; z: number };  // Relative Bézier incoming handle (optional; auto Catmull-Rom when omitted)
+  outHandle?: { x: number; z: number }; // Relative Bézier outgoing handle (optional; auto Catmull-Rom when omitted)
+}
 
 export interface CustomTrackBlueprint {
   id: string;
@@ -173,12 +220,17 @@ export interface CustomTrackBlueprint {
   profileTag: string;
   themePresetId: TrackThemePresetId;
   theme?: TrackTheme;
-  controlPoints: Array<{ x: number; z: number }>;
+  controlPoints: TrackControlPoint[];
   trackWidth: number;
   shoulderWidth: number;
   oilSpecs: Array<{ tNorm: number; lateralFraction: number; radius: number }>;
   billboards: TrackBillboard[];
   props: TrackProp[];
+  groundPaint?: GroundPaintStroke[];
+  legoCells?: LegoGridCell[];
+  treeClusters?: TreeBrushCluster[];
+  useParisKit?: boolean;
+  parisAutoPopulate?: boolean;
 }
 
 export interface TrackTheme {
@@ -211,6 +263,11 @@ export interface TrackDefinition {
   oilSpots: TrackOilSpot[];
   billboards: TrackBillboard[];
   props: TrackProp[];
+  groundPaint?: GroundPaintStroke[];
+  legoCells?: LegoGridCell[];
+  treeClusters?: TreeBrushCluster[];
+  useParisKit?: boolean;
+  parisAutoPopulate?: boolean;
 }
 
 export type DrivingStatus =
