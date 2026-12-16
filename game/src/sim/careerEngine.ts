@@ -3443,6 +3443,7 @@ export function buildCareerRaceConfig(career: CareerState): RaceConfig | null {
         primaryColor: team.primaryColor,
         accentColor: team.accentColor,
         archetype: car.archetype,
+        carUpgrades: { ...car.upgrades },
         skills: raceSkills,
         perks: [...h.profile.perks],
       };

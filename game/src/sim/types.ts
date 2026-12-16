@@ -25,6 +25,16 @@ export type TemporaryTraitId = 'Destemido' | 'Medroso' | 'Showman';
 export type TraitId = PermanentTraitId | TemporaryTraitId;
 export type TraitRarity = 'Comum' | 'Incomum' | 'Raro' | 'Épico';
 export type CarArchetypeId = 'standard' | 'interceptor' | 'tank' | 'showcar';
+export type CarModelId =
+  | 'devil-berlinda'
+  | 'shark-cheveras'
+  | 'muricoca'
+  | 'sp-sem-piedade'
+  | 'mira-x9';
+
+export type CarVisualUpgrades = Partial<
+  Record<'bullets' | 'armor' | 'style' | 'engine' | 'chassis' | 'ordnance' | 'ergonomics', number>
+>;
 
 export interface TraitDefinition {
   id: TraitId;
@@ -88,6 +98,8 @@ export interface DriverProfile {
   primaryColor: string;
   accentColor: string;
   archetype: CarArchetypeId;
+  carModelId?: CarModelId;
+  carUpgrades?: CarVisualUpgrades;
   trait: PermanentTraitId;
   temporaryTrait: TemporaryTraitId | null;
   temporaryTraitRaces: number;
@@ -206,6 +218,13 @@ export interface TrackProp {
 
 export type TrackThemePresetId = 'paris' | 'paris_night' | 'atacama' | 'neotokyo' | 'spscrap';
 
+export type SkyMoodId =
+  | 'golden_sunset'
+  | 'purple_dusk'
+  | 'neon_night'
+  | 'blood_dusk'
+  | 'cyber_twilight';
+
 export interface TrackControlPoint {
   x: number;
   z: number;
@@ -229,6 +248,7 @@ export interface CustomTrackBlueprint {
   groundPaint?: GroundPaintStroke[];
   legoCells?: LegoGridCell[];
   treeClusters?: TreeBrushCluster[];
+  skyMood?: SkyMoodId;
   useParisKit?: boolean;
   parisAutoPopulate?: boolean;
 }
@@ -266,6 +286,7 @@ export interface TrackDefinition {
   groundPaint?: GroundPaintStroke[];
   legoCells?: LegoGridCell[];
   treeClusters?: TreeBrushCluster[];
+  skyMood?: SkyMoodId;
   useParisKit?: boolean;
   parisAutoPopulate?: boolean;
 }
@@ -522,6 +543,8 @@ export interface PostRaceSummaryRow {
   teamName: string;
   primaryColor: string;
   archetype: CarArchetypeId;
+  carModelId?: CarModelId;
+  carUpgrades?: CarVisualUpgrades;
   trait: PermanentTraitId;
   temporaryTrait: TemporaryTraitId | null;
   alive: boolean;

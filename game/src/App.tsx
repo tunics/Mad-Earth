@@ -390,11 +390,12 @@ export const App: React.FC = () => {
       if (!pausedRef.current) {
         accumulator += rawDt * effectiveSpeed;
         let steps = 0;
-        while (accumulator >= FIXED_DT && steps < 10) {
+        while (accumulator >= FIXED_DT && steps < 4) {
           ctrl.step(FIXED_DT);
           accumulator -= FIXED_DT;
           steps++;
         }
+        if (steps >= 4) accumulator = 0;
       }
 
       const latestEvent = ctrl.state.events[0];
@@ -775,6 +776,23 @@ export const App: React.FC = () => {
             <span className="hidden xl:flex px-2 py-0.5 rounded bg-zinc-900 border border-cyan-500/30 text-cyan-300 font-bold items-center gap-1 whitespace-nowrap">
               <Tv className="w-3 h-3" /> {(state?.totalAudience ?? 0).toLocaleString('pt-BR')}M
             </span>
+            {sceneRef.current && (() => {
+              const p = sceneRef.current.getPerfStats();
+              return (
+                <span
+                  data-testid="race-perf-hud"
+                  className={`hidden 2xl:inline-block px-2 py-0.5 rounded bg-zinc-950/90 border text-[10px] font-bold whitespace-nowrap ${
+                    p.fps >= 48
+                      ? 'border-emerald-500/40 text-emerald-300'
+                      : p.fps >= 30
+                        ? 'border-amber-500/40 text-amber-300'
+                        : 'border-red-500/50 text-red-300'
+                  }`}
+                >
+                  {p.fps} FPS • {p.calls} calls • {(p.triangles / 1000).toFixed(0)}k tris
+                </span>
+              );
+            })()}
           </div>
         </div>
 

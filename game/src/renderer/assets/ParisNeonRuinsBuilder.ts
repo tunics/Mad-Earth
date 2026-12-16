@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { LegoBlockKind, TrackDefinition, TrackSample } from '../../sim/types';
-import { parisKitLoader, type InstanceTransform } from './ParisKitLoader';
+import { parisKitLoader, type InstanceTransform, type ParisPackId } from './ParisKitLoader';
 
 const LEGO_CELL_SIZE = 20;
 
@@ -222,6 +222,7 @@ function createCityLightPools(
   });
 
   const inst = new THREE.InstancedMesh(geo, mat, pools.length);
+  inst.name = 'ParisCityLightPools';
   const dummy = new THREE.Object3D();
   const col = new THREE.Color();
   for (let i = 0; i < pools.length; i++) {
@@ -248,9 +249,6 @@ export async function buildParisNeonRuinsScenery(
   shouldCancel: () => boolean,
   registerSearchlight?: (obj: THREE.Object3D, phase: number) => void
 ): Promise<void> {
-  const packs = await parisKitLoader.loadAllPacks();
-  if (shouldCancel()) return;
-
   const samples = track.samples;
   const halfRoad = track.trackWidth * 0.5;
   const halfTotal = halfRoad + track.shoulderWidth;
@@ -306,16 +304,30 @@ export async function buildParisNeonRuinsScenery(
   ];
 
   if (registerSearchlight) {
-    const beamGeo = new THREE.ConeGeometry(6.5, 90, 12, 1, true);
-    beamGeo.translate(0, 45, 0);
+    // True upward-widening volumetric searchlight cone (narrow 0.5m lamp base -> wide 8.5m sky spread, soft alpha fade to 0 at top!)
+    const beamGeo = new THREE.CylinderGeometry(8.5, 0.5, 76, 16, 1, true);
+    beamGeo.translate(0, 38, 0);
+    const beamCanvas = document.createElement('canvas');
+    beamCanvas.width = 32;
+    beamCanvas.height = 128;
+    const bCtx = beamCanvas.getContext('2d')!;
+    const bGrad = bCtx.createLinearGradient(0, 128, 0, 0);
+    bGrad.addColorStop(0.0, 'rgba(255, 224, 165, 0.85)');
+    bGrad.addColorStop(0.35, 'rgba(255, 200, 130, 0.35)');
+    bGrad.addColorStop(1.0, 'rgba(255, 190, 120, 0.0)');
+    bCtx.fillStyle = bGrad;
+    bCtx.fillRect(0, 0, 32, 128);
+    const beamTex = new THREE.CanvasTexture(beamCanvas);
     const beamMat = new THREE.MeshBasicMaterial({
-      color: 0xffc178,
+      map: beamTex,
+      color: 0xffd08a,
       transparent: true,
-      opacity: 0.055,
+      opacity: 0.14,
       side: THREE.DoubleSide,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
     });
+    beamMat.userData.isSearchlightBeam = true;
     for (let i = 0; i < 2; i++) {
       const pivot = new THREE.Group();
       pivot.position.set(eiffelPos.x + (i === 0 ? -14 : 14), 2, eiffelPos.y + (i === 0 ? -14 : 12));
@@ -647,52 +659,51 @@ export async function buildParisNeonRuinsScenery(
   const poolMesh = createCityLightPools(lightPools);
   if (poolMesh) targetGroup.add(poolMesh);
 
-  // 10. INSTANTIATE ALL BUCKETS WITH THREE.InstancedMesh!
+  // 10. ON-DEMAND PACK LOADING (skip unused legacy GLBs -> saves ~3.8 MB & RAM!)
+  const prefixToPack: Record<string, ParisPackId> = {
+    track_hero: 'track_hero',
+    street_props: 'street_props',
+    lego: 'lego',
+    p1: 'portao1',
+    qtr: 'quarters',
+    bld1: 'blocks_l1',
+    bld2: 'blocks_l2',
+    bld3: 'blocks_l3',
+    grandstands: 'grandstands_l0',
+    veg: 'veg_l0',
+    eiffel: 'eiffel_l0',
+    arc: 'arc_l0',
+    props: 'props_l0',
+  };
+  const neededPacks = new Set<ParisPackId>();
+  for (const fullKey of buckets.keys()) {
+    const prefix = fullKey.split(':')[0];
+    neededPacks.add(prefixToPack[prefix] ?? 'props_l0');
+  }
+  const packs = await parisKitLoader.loadPacks(Array.from(neededPacks));
+  if (shouldCancel()) return;
+
+  // 11. INSTANTIATE ALL BUCKETS WITH THREE.InstancedMesh!
   for (const [fullKey, transforms] of buckets.entries()) {
     const [prefix, nodeName] = fullKey.split(':');
-    let packMap = packs.props_l0;
+    const packId = prefixToPack[prefix] ?? 'props_l0';
+    const packMap = packs[packId];
     let centerXZ = false;
     let castShadow = true;
     let receiveShadow = true;
 
-    if (prefix === 'track_hero') {
-      packMap = packs.track_hero;
-      centerXZ = false;
-    } else if (prefix === 'street_props') {
-      packMap = packs.street_props;
-      centerXZ = false;
-    } else if (prefix === 'lego') {
-      packMap = packs.lego;
-      centerXZ = false;
-    } else if (prefix === 'p1') {
-      packMap = packs.portao1;
-      centerXZ = false;
-    } else if (prefix === 'qtr') {
-      packMap = packs.quarters;
-      centerXZ = false;
-    } else if (prefix === 'bld1') {
-      packMap = packs.blocks_l1;
+    if (prefix === 'bld1') {
       centerXZ = true;
     } else if (prefix === 'bld2') {
-      packMap = packs.blocks_l2;
       centerXZ = true;
       castShadow = false;
     } else if (prefix === 'bld3') {
-      packMap = packs.blocks_l3;
       centerXZ = true;
       castShadow = false;
       receiveShadow = false;
-    } else if (prefix === 'grandstands') {
-      packMap = packs.grandstands_l0;
-    } else if (prefix === 'veg') {
-      packMap = packs.veg_l0;
-    } else if (prefix === 'eiffel') {
-      packMap = packs.eiffel_l0;
-    } else if (prefix === 'arc') {
-      packMap = packs.arc_l0;
     }
 
-    const template = packMap.get(nodeName);
+    const template = packMap?.get(nodeName);
     if (!template) {
       console.warn(`[ParisNeonRuinsBuilder] Missing template: ${fullKey}`);
       continue;

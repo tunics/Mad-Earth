@@ -26,3 +26,7 @@ Thumbs.db
 npm-debug.log*
 .vscode/
 .idea/
+
+# Blender autosave backups
+*.blend1
+*.blend2

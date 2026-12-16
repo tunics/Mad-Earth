@@ -1,5 +1,6 @@
 import type {
   CustomTrackBlueprint,
+  SkyMoodId,
   SpeedZoneName,
   TrackBillboard,
   TrackControlPoint,
@@ -11,8 +12,201 @@ import type {
   TrackThemePresetId,
 } from './types';
 import { clamp } from './data';
+import neonParis2068Raw from './tracks/neon-paris-2068.json';
 
 export type Vec2 = TrackControlPoint;
+
+export interface SkyMoodConfig {
+  id: SkyMoodId;
+  label: string;
+  shortLabel: string;
+  emoji: string;
+  swatch: string;
+  skyColor: string;
+  fogColor: string;
+  fogDensity: number;
+  envTop: string;
+  envHorizon: string;
+  envGround: string;
+  envSun: string;
+  envIntensity: number;
+  sunColor: string;
+  sunIntensity: number;
+  sunOffset: [number, number, number];
+  hemiSky: string;
+  hemiGround: string;
+  hemiIntensity: number;
+  rimColor: string;
+  rimIntensity: number;
+  groundTint: string;
+  exposure: number;
+  bloomStrength: number;
+  bloomThreshold: number;
+  emissiveBoost: number;
+  lightPoolOpacity: number;
+  searchlightOpacity: number;
+}
+
+export const SKY_MOOD_PRESETS: Record<SkyMoodId, SkyMoodConfig> = {
+  golden_sunset: {
+    id: 'golden_sunset',
+    label: 'Pôr do Sol Dourado (Oficial)',
+    shortLabel: 'Dourado',
+    emoji: '🌇',
+    swatch: 'linear-gradient(135deg, #4f4280 0%, #ffaf68 100%)',
+    skyColor: '#4c3e64',
+    fogColor: '#6b5378',
+    fogDensity: 0.00016,
+    envTop: '#4f4280',
+    envHorizon: '#ffaf68',
+    envGround: '#46323d',
+    envSun: '#ffd499',
+    envIntensity: 0.36,
+    sunColor: '#ffbe78',
+    sunIntensity: 3.25,
+    sunOffset: [192, 108, 138],
+    hemiSky: '#8d7bc7',
+    hemiGround: '#442f3d',
+    hemiIntensity: 0.68,
+    rimColor: '#4c7eff',
+    rimIntensity: 0.06,
+    groundTint: '#a69588',
+    exposure: 1.15,
+    bloomStrength: 0.3,
+    bloomThreshold: 1.06,
+    emissiveBoost: 1.0,
+    lightPoolOpacity: 0.28,
+    searchlightOpacity: 0.055,
+  },
+  purple_dusk: {
+    id: 'purple_dusk',
+    label: 'Pôr do Sol Roxo Neon',
+    shortLabel: 'Roxo',
+    emoji: '🌆',
+    swatch: 'linear-gradient(135deg, #220d42 0%, #d94fa0 100%)',
+    skyColor: '#26123e',
+    fogColor: '#431e66',
+    fogDensity: 0.00023,
+    envTop: '#1f0b3e',
+    envHorizon: '#d94fa0',
+    envGround: '#2d1638',
+    envSun: '#ff96c8',
+    envIntensity: 0.44,
+    sunColor: '#ff8cc4',
+    sunIntensity: 2.7,
+    sunOffset: [215, 82, 130],
+    hemiSky: '#a463f0',
+    hemiGround: '#341744',
+    hemiIntensity: 0.78,
+    rimColor: '#c04dff',
+    rimIntensity: 0.24,
+    groundTint: '#917c91',
+    exposure: 1.18,
+    bloomStrength: 0.44,
+    bloomThreshold: 0.96,
+    emissiveBoost: 1.4,
+    lightPoolOpacity: 0.46,
+    searchlightOpacity: 0.09,
+  },
+  neon_night: {
+    id: 'neon_night',
+    label: 'Noturno Neon (Luar & LEDs)',
+    shortLabel: 'Noturno',
+    emoji: '🌙',
+    swatch: 'linear-gradient(135deg, #070a1c 0%, #3d2a7a 60%, #ff3fa4 100%)',
+    skyColor: '#080b1a',
+    fogColor: '#121836',
+    fogDensity: 0.00032,
+    envTop: '#06091a',
+    envHorizon: '#2a1d54',
+    envGround: '#0d1020',
+    envSun: '#88b4ff',
+    envIntensity: 0.4,
+    sunColor: '#8cb4ff',
+    sunIntensity: 1.45,
+    sunOffset: [-165, 145, 130],
+    hemiSky: '#435bb8',
+    hemiGround: '#1b142c',
+    hemiIntensity: 0.62,
+    rimColor: '#ff3fa4',
+    rimIntensity: 0.26,
+    groundTint: '#6f6c7c',
+    exposure: 1.14,
+    bloomStrength: 0.58,
+    bloomThreshold: 0.86,
+    emissiveBoost: 2.25,
+    lightPoolOpacity: 0.68,
+    searchlightOpacity: 0.14,
+  },
+  blood_dusk: {
+    id: 'blood_dusk',
+    label: 'Crepúsculo Carmim (Apocalipse)',
+    shortLabel: 'Carmim',
+    emoji: '🌋',
+    swatch: 'linear-gradient(135deg, #2e1033 0%, #ff5e3a 100%)',
+    skyColor: '#311427',
+    fogColor: '#5e2336',
+    fogDensity: 0.00024,
+    envTop: '#2c0f32',
+    envHorizon: '#ff5e3a',
+    envGround: '#381a1e',
+    envSun: '#ff8048',
+    envIntensity: 0.4,
+    sunColor: '#ff7642',
+    sunIntensity: 3.1,
+    sunOffset: [212, 84, 126],
+    hemiSky: '#bc586d',
+    hemiGround: '#3d1d24',
+    hemiIntensity: 0.68,
+    rimColor: '#a855f7',
+    rimIntensity: 0.16,
+    groundTint: '#9c8277',
+    exposure: 1.16,
+    bloomStrength: 0.38,
+    bloomThreshold: 0.98,
+    emissiveBoost: 1.3,
+    lightPoolOpacity: 0.4,
+    searchlightOpacity: 0.08,
+  },
+  cyber_twilight: {
+    id: 'cyber_twilight',
+    label: 'Hora Azul (Twilight Cyber)',
+    shortLabel: 'Hora Azul',
+    emoji: '🌌',
+    swatch: 'linear-gradient(135deg, #0d1838 0%, #4b74d9 100%)',
+    skyColor: '#111d3a',
+    fogColor: '#1e2e58',
+    fogDensity: 0.00025,
+    envTop: '#0d1838',
+    envHorizon: '#5a4ca8',
+    envGround: '#181c30',
+    envSun: '#94c8ff',
+    envIntensity: 0.44,
+    sunColor: '#a8ceff',
+    sunIntensity: 2.1,
+    sunOffset: [175, 118, 145],
+    hemiSky: '#5c84d6',
+    hemiGround: '#241d38',
+    hemiIntensity: 0.72,
+    rimColor: '#38bdf8',
+    rimIntensity: 0.22,
+    groundTint: '#84889a',
+    exposure: 1.16,
+    bloomStrength: 0.46,
+    bloomThreshold: 0.92,
+    emissiveBoost: 1.65,
+    lightPoolOpacity: 0.5,
+    searchlightOpacity: 0.1,
+  },
+};
+
+export const SKY_MOOD_ORDER: SkyMoodId[] = [
+  'golden_sunset',
+  'purple_dusk',
+  'neon_night',
+  'blood_dusk',
+  'cyber_twilight',
+];
 
 export const TRACK_THEME_PRESETS: Record<TrackThemePresetId, { label: string; theme: TrackTheme }> = {
   paris: {
@@ -610,111 +804,19 @@ export function projectPointToTrack(
 }
 
 // =========================================================================
-// 1. PARIS 2077 — Dieselpunk Technical Classic
+// 1. PARIS 2077 / NEON PARIS 2068 — Official User-Crafted Paris Diorama Circuit!
 // =========================================================================
 export function createParis2077Track(): TrackDefinition {
-  const theme: TrackTheme = {
-    skyColor: '#0b0c12',
-    fogColor: '#0b0c12',
-    fogDensity: 0.0011,
-    groundBase: '#18161a',
-    asphaltBase: '#383842',
-    dirtBase: '#332822',
-    wallColor: '#3b3836',
-    wallCapColor: '#b93822',
-    curbPrimary: '#c81d25',
-    curbSecondary: '#e5e5e5',
-    sunColor: '#ffdfb8',
-    hemiSkyColor: '#88a8e6',
-    hemiGroundColor: '#2e1f18',
-    accentGlowColor: '#ff5500',
-  };
-
-  const controlPoints: Vec2[] = [
-    { x: -140, z: 32 },
-    { x: -140, z: -38 },
-    { x: -140, z: -112 },
-    { x: -120, z: -158 },
-    { x: -58, z: -168 },
-    { x: 26, z: -168 },
-    { x: 96, z: -158 },
-    { x: 118, z: -124 },
-    { x: 88, z: -94 },
-    { x: 22, z: -94 },
-    { x: -38, z: -88 },
-    { x: -72, z: -52 },
-    { x: -70, z: 12 },
-    { x: -24, z: 50 },
-    { x: 34, z: 42 },
-    { x: 84, z: -4 },
-    { x: 126, z: -58 },
-    { x: 164, z: -48 },
-    { x: 158, z: 2 },
-    { x: 186, z: 36 },
-    { x: 152, z: 74 },
-    { x: 146, z: 120 },
-    { x: 132, z: 162 },
-    { x: 76, z: 168 },
-    { x: 14, z: 132 },
-    { x: -42, z: 112 },
-    { x: -86, z: 148 },
-    { x: -146, z: 170 },
-    { x: -186, z: 140 },
-    { x: -178, z: 90 },
-    { x: -146, z: 68 },
-  ];
-
-  const oilSpecs = [
-    { tNorm: 0.08, lateralFraction: -0.35, radius: 3.6 },
-    { tNorm: 0.21, lateralFraction: 0.3, radius: 4.1 },
-    { tNorm: 0.34, lateralFraction: -0.25, radius: 3.5 },
-    { tNorm: 0.48, lateralFraction: 0.38, radius: 3.8 },
-    { tNorm: 0.62, lateralFraction: -0.3, radius: 3.9 },
-    { tNorm: 0.76, lateralFraction: 0.28, radius: 4.0 },
-    { tNorm: 0.89, lateralFraction: -0.32, radius: 3.7 },
-  ];
-
-  const billboards: TrackBillboard[] = [
-    { x: 12, z: -130, rotationY: 0, title: 'FRANCA 2077', subtitle: 'MAD EARTH GRAND PRIX', color: '#ff4d94' },
-    { x: 16, z: -34, rotationY: -0.25, title: 'NO FUTURE', subtitle: 'ONLY FUEL', color: '#a855f7' },
-    { x: 208, z: -24, rotationY: -Math.PI / 2, title: 'NEO DIESEL', subtitle: 'LIVE GALACTIC FEED', color: '#39ff14' },
-    { x: 194, z: 112, rotationY: -Math.PI / 2, title: 'RUST & GLORY', subtitle: 'SPONSORED BY BLS', color: '#ff6b00' },
-    { x: -10, z: 176, rotationY: 0, title: 'LAST LAP', subtitle: 'LAST BREATH', color: '#00e5ff' },
-    { x: -186, z: -120, rotationY: Math.PI / 2, title: 'DIESEL RUN', subtitle: 'IT IS ONLY HUMANS', color: '#ef4444' },
-  ];
-
-  const props: TrackProp[] = [
-    { kind: 'cooling_tower', x: -16, z: -18, scaleX: 18, scaleY: 32, scaleZ: 18, rotationY: 0.2 },
-    { kind: 'tank', x: 14, z: -2, scaleX: 9, scaleY: 11, scaleZ: 9, rotationY: 0 },
-    { kind: 'tank', x: 30, z: -6, scaleX: 7, scaleY: 9, scaleZ: 7, rotationY: 0.4 },
-    { kind: 'ruin_block', x: -12, z: -56, scaleX: 22, scaleY: 12, scaleZ: 14, rotationY: 0.08 },
-    { kind: 'ruin_block', x: -182, z: -18, scaleX: 22, scaleY: 16, scaleZ: 88, rotationY: 0 },
-    { kind: 'chimney', x: -196, z: -142, scaleX: 6, scaleY: 42, scaleZ: 6, rotationY: 0 },
-    { kind: 'chimney', x: -202, z: 24, scaleX: 5, scaleY: 34, scaleZ: 5, rotationY: 0 },
-    { kind: 'ruin_block', x: 162, z: -150, scaleX: 36, scaleY: 22, scaleZ: 28, rotationY: 0.1 },
-    { kind: 'chimney', x: 188, z: -166, scaleX: 6, scaleY: 44, scaleZ: 6, rotationY: 0 },
-    { kind: 'ruin_block', x: 74, z: 82, scaleX: 30, scaleY: 16, scaleZ: 24, rotationY: -0.25 },
-    { kind: 'ruin_block', x: 24, z: 88, scaleX: 24, scaleY: 13, scaleZ: 18, rotationY: 0.18 },
-    { kind: 'ruin_block', x: -116, z: -214, scaleX: 58, scaleY: 20, scaleZ: 26, rotationY: 0 },
-    { kind: 'ruin_block', x: 38, z: -216, scaleX: 74, scaleY: 24, scaleZ: 26, rotationY: 0.03 },
-    { kind: 'ruin_block', x: -64, z: 210, scaleX: 68, scaleY: 18, scaleZ: 28, rotationY: -0.04 },
-    { kind: 'crane', x: 112, z: -206, scaleX: 6, scaleY: 44, scaleZ: 6, rotationY: 0.6 },
-    { kind: 'wreck_pile', x: -46, z: 18, scaleX: 10, scaleY: 5, scaleZ: 10, rotationY: 0.4 },
-  ];
-
-  return buildTrackFromSpline(
-    'paris-2077',
-    'PARIS 2077',
-    'Setor Industrial França // Ruínas Dieselpunk',
-    'Técnico & Equilibrado',
-    theme,
-    controlPoints,
-    19,
-    4.2,
-    oilSpecs,
-    billboards,
-    props
-  );
+  const bp = neonParis2068Raw as unknown as CustomTrackBlueprint;
+  return buildTrackFromBlueprint({
+    ...bp,
+    id: 'paris-2077',
+    name: bp.name || 'NEON PARIS 2068',
+    subtitle: bp.subtitle || 'Circuito Neon nas Ruínas de Paris // 8K Ao Vivo',
+    profileTag: bp.profileTag || 'Técnico & Equilibrado',
+    useParisKit: true,
+    skyMood: bp.skyMood ?? 'neon_night',
+  });
 }
 
 // =========================================================================
@@ -1029,6 +1131,9 @@ export function buildTrackFromBlueprint(bp: CustomTrackBlueprint): TrackDefiniti
   if (bp.treeClusters && bp.treeClusters.length > 0) {
     built.treeClusters = bp.treeClusters;
   }
+  if (bp.skyMood) {
+    built.skyMood = bp.skyMood;
+  }
   return built;
 }
 
@@ -1078,167 +1183,11 @@ export function getAllAvailableTracks(): Array<{ id: string; name: string; profi
 }
 
 export function getParisGpNightBlueprint(): CustomTrackBlueprint {
-  // Compacted (~1.75 km, < 2 km) Champs-Elysees / Arc de Triomphe / Park / Eiffel 8K Rig / Seine River circuit!
-  // Clockwise layout inspired by the Paris GP concept art:
-  // - Long Champs-Elysees straight East from the Arc de Triomphe roundabout
-  // - Technical sweeping S-curves through the North-East park sector
-  // - Fast descent along the Seine River wrapping around the Eiffel Tower 8K Broadcast Rig
-  // - Southern sweeping chicane returning West along Champs-Elysees back around the Arc!
-  const controlPoints: Vec2[] = [
-    { x: -154, z: -26 },
-    { x: -82, z: -22 },
-    { x: 4, z: -18 },
-    { x: 52, z: -36 },
-    { x: 34, z: -78 },
-    { x: 74, z: -112 },
-    { x: 118, z: -156 },
-    { x: 174, z: -158 },
-    { x: 198, z: -120 },
-    { x: 152, z: -84 },
-    { x: 152, z: -32 },
-    { x: 186, z: 18 },
-    { x: 196, z: 96 },
-    { x: 186, z: 160 },
-    { x: 132, z: 176 },
-    { x: 74, z: 144 },
-    { x: 30, z: 116 },
-    { x: 36, z: 66 },
-    { x: 4, z: 32 },
-    { x: -78, z: 30 },
-    { x: -154, z: 34 },
-    { x: -198, z: 26 },
-    { x: -214, z: 4 },
-    { x: -198, z: -18 },
-  ];
-
-  const trackWidth = 18.5;
-  const shoulderWidth = 3.8;
-
-  const props: TrackProp[] = [
-    // Iconic hero landmark anchors (new Chunky Golden-Hour Arc de Triomphe & Eiffel 8K Rig!)
-    { kind: 'arc_de_triomphe', x: -172, z: 4, scaleX: 1, scaleY: 1, scaleZ: 1, rotationY: Math.PI / 2 },
-    { kind: 'eiffel_rig', x: 118, z: 74, scaleX: 1, scaleY: 1, scaleZ: 1, rotationY: 0.72 },
-
-    // Explicit user-editable Grandstands (Straight & Curved — zero hidden procedural grandstands!)
-    { kind: 'grandstand', x: -12, z: -46, scaleX: 14, scaleY: 12, scaleZ: 32, rotationY: 0 },
-    { kind: 'grandstand', x: -56, z: 54, scaleX: 14, scaleY: 12, scaleZ: 32, rotationY: Math.PI },
-    { kind: 'grandstand_curve', x: -214, z: -42, scaleX: 14, scaleY: 12, scaleZ: 22, rotationY: 0.72 },
-    { kind: 'grandstand_curve', x: -222, z: 44, scaleX: 14, scaleY: 12, scaleZ: 22, rotationY: 2.38 },
-    { kind: 'grandstand', x: 144, z: -186, scaleX: 14, scaleY: 12, scaleZ: 32, rotationY: 0 },
-
-    // Post-apocalyptic Parisian street life props (kiosks, abandoned cars, barricades & burning barrels!)
-    { kind: 'paris_kiosk', x: -144, z: -44, scaleX: 4.5, scaleY: 6, scaleZ: 4.5, rotationY: 0.2 },
-    { kind: 'paris_kiosk', x: -100, z: 4, scaleX: 4.5, scaleY: 6, scaleZ: 4.5, rotationY: -0.4 },
-    { kind: 'wreck_car', x: -134, z: 48, scaleX: 2.2, scaleY: 2, scaleZ: 4.6, rotationY: 1.32 },
-    { kind: 'wreck_car', x: -64, z: -46, scaleX: 2.2, scaleY: 2, scaleZ: 4.6, rotationY: -1.78 },
-    { kind: 'wreck_car', x: -162, z: -56, scaleX: 2.2, scaleY: 2, scaleZ: 4.6, rotationY: 0.55 },
-    { kind: 'barricade', x: -72, z: -46, scaleX: 6, scaleY: 2, scaleZ: 2.5, rotationY: 0.15 },
-    { kind: 'barricade', x: -102, z: 48, scaleX: 6, scaleY: 2, scaleZ: 2.5, rotationY: 3.0 },
-    { kind: 'burn_barrel', x: -78, z: -48, scaleX: 2, scaleY: 2.2, scaleZ: 2, rotationY: 0.4 },
-    { kind: 'burn_barrel', x: -116, z: 50, scaleX: 2, scaleY: 2.2, scaleZ: 2, rotationY: -0.6 },
-  ];
-
-  const billboards: TrackBillboard[] = [
-    { x: 34, z: -58, rotationY: 0.25, title: 'PARIS GP', subtitle: 'CHAMPS-ÉLYSÉES 8K', color: '#ff3fa4' },
-    { x: 112, z: -186, rotationY: 0.25, title: 'LITTLE TIGER', subtitle: 'NOSSO DINHEIRO LAVADO', color: '#36d7ff' },
-    { x: 162, z: 204, rotationY: Math.PI, title: 'OPAQUE AI', subtitle: 'SUA CRIATIVIDADE. NOSSA.', color: '#a855f7' },
-    { x: -16, z: 58, rotationY: Math.PI, title: 'McDROGAS', subtitle: 'MAD EARTH GRAND PRIX', color: '#ef4444' },
-  ];
-
-  // Portão 2: 4-bit Bitmask LEGO City Blocks (20x20m exact grid, zero track overlap!)
-  const legoCells: NonNullable<CustomTrackBlueprint['legoCells']> = [
-    // 1. Hero 3x3 Parisian City Block North of Champs-Élysées (showcases Corner, Tee, Fill courtyard & bombed Corner_Ruin!)
-    { gx: -6, gz: -5, kind: 'haussmann' },
-    { gx: -5, gz: -5, kind: 'haussmann' },
-    { gx: -4, gz: -5, kind: 'haussmann' },
-    { gx: -6, gz: -4, kind: 'haussmann' },
-    { gx: -5, gz: -4, kind: 'haussmann' },
-    { gx: -4, gz: -4, kind: 'haussmann' },
-    { gx: -6, gz: -3, kind: 'haussmann' },
-    { gx: -5, gz: -3, kind: 'haussmann' },
-    { gx: -4, gz: -3, kind: 'ruin' }, // Dramatic bombed-out corner right facing the straight!
-
-    // 2. Northwest L-shaped Boulevard Row near Arc de Triomphe (End + Row_Ruin + Corner + End!)
-    { gx: -10, gz: -4, kind: 'haussmann' },
-    { gx: -10, gz: -3, kind: 'haussmann' },
-    { gx: -9, gz: -3, kind: 'ruin' }, // Bombed row center!
-    { gx: -8, gz: -3, kind: 'haussmann' },
-
-    // 3. North-Center 2x2 Block (between the 3x3 block and Northeast Park)
-    { gx: -2, gz: -5, kind: 'haussmann' },
-    { gx: -1, gz: -5, kind: 'haussmann' },
-    { gx: -2, gz: -4, kind: 'haussmann' },
-    { gx: -1, gz: -4, kind: 'haussmann' },
-
-    // 4. South Champs-Élysées 3x2 City Block (with bombed corner facing the chicane!)
-    { gx: -8, gz: 3, kind: 'haussmann' },
-    { gx: -7, gz: 3, kind: 'haussmann' },
-    { gx: -6, gz: 3, kind: 'haussmann' },
-    { gx: -8, gz: 4, kind: 'haussmann' },
-    { gx: -7, gz: 4, kind: 'haussmann' },
-    { gx: -6, gz: 4, kind: 'ruin' },
-
-    // 5. South-West Row hugging the Arc exit
-    { gx: -11, gz: 3, kind: 'haussmann' },
-    { gx: -10, gz: 3, kind: 'haussmann' },
-    { gx: -11, gz: 5, kind: 'haussmann' }, // Standalone Solo block
-
-    // 6. South-East 2x2 Quarter flanking the Southern park lawn
-    { gx: -2, gz: 4, kind: 'haussmann' },
-    { gx: -1, gz: 4, kind: 'haussmann' },
-    { gx: -2, gz: 5, kind: 'haussmann' },
-    { gx: -1, gz: 5, kind: 'ruin' },
-  ];
-
-  const oilSpecs = [
-    { tNorm: 0.16, lateralFraction: 0.2, radius: 3.6 },
-    { tNorm: 0.42, lateralFraction: -0.25, radius: 3.8 },
-    { tNorm: 0.68, lateralFraction: 0.18, radius: 3.8 },
-    { tNorm: 0.86, lateralFraction: -0.22, radius: 3.6 },
-  ];
-
+  const bp = JSON.parse(JSON.stringify(neonParis2068Raw)) as CustomTrackBlueprint;
   return {
-    id: 'paris-gp-night-draft',
-    name: 'PARIS NEON RUINS — KIT 3D',
-    subtitle: 'Pôr do Sol em Paris // Quarteirões LEGO Auto-Tiling, Pincel de Chão & Monumentos',
-    profileTag: 'Pôr do Sol & LEGO 3D',
-    themePresetId: 'paris_night',
+    ...bp,
     useParisKit: true,
-    parisAutoPopulate: false,
-    legoCells,
-    treeClusters: [
-      // Park / Lush branching trees in gardens & boulevard median
-      { x: 96, z: -92, radius: 42, variant: 'park', seed: 101 },
-      { x: 96, z: -14, radius: 34, variant: 'park', seed: 202 },
-      { x: 112, z: 128, radius: 32, variant: 'park', seed: 303 },
-      { x: -64, z: 86, radius: 28, variant: 'park', seed: 404 },
-      { x: -75, z: 4, radius: 24, variant: 'park', seed: 505 },
-      { x: -120, z: 4, radius: 18, variant: 'park', seed: 606 },
-      // Twisted dry/autumn ruin trees near bombed outskirts
-      { x: -60, z: -84, radius: 22, variant: 'dead', seed: 707 },
-      { x: -162, z: -104, radius: 26, variant: 'dead', seed: 808 },
-      { x: -196, z: 102, radius: 26, variant: 'dead', seed: 909 },
-    ],
-    groundPaint: [
-      // Feathered transparent texture accents brushed cleanly over the solid matte stone base (zero PS1 tile grid!)
-      { x: -172, z: 4, radius: 52, material: 'sidewalk' },
-      { x: -95, z: 4, radius: 48, material: 'sidewalk' },
-      { x: 118, z: 74, radius: 50, material: 'sidewalk' },
-      { x: 96, z: -92, radius: 58, material: 'grass' },
-      { x: 94, z: -12, radius: 46, material: 'grass' },
-      { x: 112, z: 128, radius: 44, material: 'grass' },
-      { x: -60, z: -82, radius: 34, material: 'grass' },
-      { x: -64, z: 86, radius: 38, material: 'grass' },
-      { x: -162, z: -102, radius: 36, material: 'dirt' },
-      { x: -196, z: 102, radius: 38, material: 'dirt' },
-      { x: -90, z: 118, radius: 42, material: 'asphalt' },
-    ],
-    controlPoints,
-    trackWidth,
-    shoulderWidth,
-    oilSpecs,
-    billboards,
-    props,
+    skyMood: bp.skyMood ?? 'neon_night',
   };
 }
 

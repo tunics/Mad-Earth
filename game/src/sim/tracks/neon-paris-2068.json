@@ -1,0 +1,1173 @@
+{
+  "id": "paris-gp-night-draft",
+  "name": "PARIS NEON RUINS — KIT 3D",
+  "subtitle": "Pôr do Sol em Paris // Quarteirões LEGO Auto-Tiling, Pincel de Chão & Monumentos",
+  "profileTag": "Pôr do Sol & LEGO 3D",
+  "themePresetId": "paris_night",
+  "skyMood": "neon_night",
+  "controlPoints": [
+    {
+      "x": -114,
+      "z": -9.5,
+      "inHandle": {
+        "x": -28.5,
+        "z": 0
+      },
+      "outHandle": {
+        "x": 31,
+        "z": 0
+      }
+    },
+    {
+      "x": 7,
+      "z": -8.5,
+      "inHandle": {
+        "x": -33.5,
+        "z": 0.5
+      },
+      "outHandle": {
+        "x": 29,
+        "z": -0.5
+      }
+    },
+    {
+      "x": 52,
+      "z": -36,
+      "inHandle": {
+        "x": -3,
+        "z": 10
+      },
+      "outHandle": {
+        "x": 11,
+        "z": -35
+      }
+    },
+    {
+      "x": 14.5,
+      "z": -99,
+      "inHandle": {
+        "x": -8.5,
+        "z": 31.5
+      },
+      "outHandle": {
+        "x": 11.5,
+        "z": -42.5
+      }
+    },
+    {
+      "x": 164,
+      "z": -161
+    },
+    {
+      "x": 198,
+      "z": -120,
+      "inHandle": {
+        "x": 4.5,
+        "z": -13
+      },
+      "outHandle": {
+        "x": -10,
+        "z": 29
+      }
+    },
+    {
+      "x": 149,
+      "z": -67,
+      "inHandle": {
+        "x": 2.5,
+        "z": -16
+      },
+      "outHandle": {
+        "x": -12,
+        "z": 76.5
+      }
+    },
+    {
+      "x": 217.5,
+      "z": 9,
+      "inHandle": {
+        "x": -2.5,
+        "z": -39.5
+      },
+      "outHandle": {
+        "x": 3,
+        "z": 48.5
+      }
+    },
+    {
+      "x": 206,
+      "z": 132.5,
+      "inHandle": {
+        "x": 23.5,
+        "z": -66
+      },
+      "outHandle": {
+        "x": -18.5,
+        "z": 52.5
+      }
+    },
+    {
+      "x": 112,
+      "z": 193.5,
+      "inHandle": {
+        "x": 15,
+        "z": 9
+      },
+      "outHandle": {
+        "x": -28,
+        "z": -16.5
+      }
+    },
+    {
+      "x": 90,
+      "z": 125,
+      "inHandle": {
+        "x": 43,
+        "z": 14
+      },
+      "outHandle": {
+        "x": -44,
+        "z": -14.5
+      }
+    },
+    {
+      "x": -26,
+      "z": 140,
+      "inHandle": {
+        "x": 28.5,
+        "z": 53.5
+      },
+      "outHandle": {
+        "x": -21,
+        "z": -39.5
+      }
+    },
+    {
+      "x": 36,
+      "z": 66
+    },
+    {
+      "x": 7,
+      "z": 27.5,
+      "inHandle": {
+        "x": 26,
+        "z": 1
+      },
+      "outHandle": {
+        "x": -44.5,
+        "z": -1.5
+      }
+    },
+    {
+      "x": -115.5,
+      "z": 25.5,
+      "inHandle": {
+        "x": 32,
+        "z": 1
+      },
+      "outHandle": {
+        "x": -31,
+        "z": -1
+      }
+    },
+    {
+      "x": -178.5,
+      "z": 39.5,
+      "inHandle": {
+        "x": 23,
+        "z": 2
+      },
+      "outHandle": {
+        "x": -26,
+        "z": -2.5
+      }
+    },
+    {
+      "x": -214,
+      "z": 4
+    },
+    {
+      "x": -180.5,
+      "z": -28.5,
+      "inHandle": {
+        "x": -24,
+        "z": 2
+      },
+      "outHandle": {
+        "x": 17.5,
+        "z": -1.5
+      }
+    }
+  ],
+  "trackWidth": 18.5,
+  "shoulderWidth": 3.8,
+  "oilSpecs": [
+    {
+      "tNorm": 0.16,
+      "lateralFraction": 0.2,
+      "radius": 3.6
+    },
+    {
+      "tNorm": 0.42,
+      "lateralFraction": -0.25,
+      "radius": 3.8
+    },
+    {
+      "tNorm": 0.68,
+      "lateralFraction": 0.18,
+      "radius": 3.8
+    },
+    {
+      "tNorm": 0.86,
+      "lateralFraction": -0.22,
+      "radius": 3.6
+    },
+    {
+      "tNorm": 0.062,
+      "lateralFraction": 0.06,
+      "radius": 3.8
+    },
+    {
+      "tNorm": 0.54,
+      "lateralFraction": 0.37,
+      "radius": 3.8
+    },
+    {
+      "tNorm": 0.643,
+      "lateralFraction": 0.52,
+      "radius": 3.8
+    },
+    {
+      "tNorm": 0.243,
+      "lateralFraction": -0.12,
+      "radius": 3.8
+    }
+  ],
+  "billboards": [
+    {
+      "x": 52.5,
+      "z": 109,
+      "rotationY": 0.35,
+      "title": "MAD EARTH",
+      "subtitle": "AO VIVO EM 8K",
+      "color": "#ff5500"
+    },
+    {
+      "x": 26.5,
+      "z": -34,
+      "rotationY": 0.68,
+      "title": "MAD EARTH",
+      "subtitle": "AO VIVO EM 8K",
+      "color": "#ff5500"
+    }
+  ],
+  "props": [
+    {
+      "kind": "arc_de_triomphe",
+      "x": -172,
+      "z": 4,
+      "scaleX": 1,
+      "scaleY": 1,
+      "scaleZ": 1,
+      "rotationY": 1.5707963267948966
+    },
+    {
+      "kind": "paris_kiosk",
+      "x": -100,
+      "z": 4,
+      "scaleX": 4.5,
+      "scaleY": 6,
+      "scaleZ": 4.5,
+      "rotationY": -0.4
+    },
+    {
+      "kind": "grandstand_curve",
+      "x": -209,
+      "z": -40,
+      "scaleX": 11,
+      "scaleY": 12,
+      "scaleZ": 22,
+      "rotationY": 0.62
+    },
+    {
+      "kind": "grandstand_curve",
+      "x": -224.5,
+      "z": -25.5,
+      "scaleX": 11,
+      "scaleY": 12,
+      "scaleZ": 22,
+      "rotationY": 0.89
+    },
+    {
+      "kind": "grandstand_curve",
+      "x": -232,
+      "z": -4.5,
+      "scaleX": 11,
+      "scaleY": 12,
+      "scaleZ": 22,
+      "rotationY": 1.42
+    },
+    {
+      "kind": "grandstand_curve",
+      "x": -232,
+      "z": 19,
+      "scaleX": 11,
+      "scaleY": 12,
+      "scaleZ": 22,
+      "rotationY": 1.82
+    },
+    {
+      "kind": "grandstand_curve",
+      "x": -224.5,
+      "z": 39,
+      "scaleX": 11,
+      "scaleY": 12,
+      "scaleZ": 22,
+      "rotationY": 2.25
+    },
+    {
+      "kind": "grandstand_curve",
+      "x": -206.5,
+      "z": 54,
+      "scaleX": 11,
+      "scaleY": 12,
+      "scaleZ": 22,
+      "rotationY": 2.58
+    },
+    {
+      "kind": "grandstand_curve",
+      "x": -183.5,
+      "z": 60.5,
+      "scaleX": 11,
+      "scaleY": 12,
+      "scaleZ": 22,
+      "rotationY": 2.95
+    },
+    {
+      "kind": "paris_quarter",
+      "quarterId": "ME_QTR_LBlock",
+      "x": -8,
+      "z": 58,
+      "scaleX": 24,
+      "scaleY": 18,
+      "scaleZ": 24,
+      "rotationY": 3.14
+    },
+    {
+      "kind": "paris_quarter",
+      "quarterId": "ME_QTR_TallCorner",
+      "x": -0.5,
+      "z": 128,
+      "scaleX": 14,
+      "scaleY": 22,
+      "scaleZ": 14,
+      "rotationY": 5.5
+    },
+    {
+      "kind": "paris_kiosk",
+      "x": 20.5,
+      "z": 126,
+      "scaleX": 4.5,
+      "scaleY": 6,
+      "scaleZ": 4.5,
+      "rotationY": 0.57
+    },
+    {
+      "kind": "paris_kiosk",
+      "x": 25,
+      "z": 100,
+      "scaleX": 4.5,
+      "scaleY": 6,
+      "scaleZ": 4.5,
+      "rotationY": -2.56
+    },
+    {
+      "kind": "wreck_car",
+      "x": 35.5,
+      "z": 112.5,
+      "scaleX": 2.2,
+      "scaleY": 2,
+      "scaleZ": 4.6,
+      "rotationY": 0.57
+    },
+    {
+      "kind": "wreck_car",
+      "x": -36.5,
+      "z": 164,
+      "scaleX": 2.2,
+      "scaleY": 2,
+      "scaleZ": 4.6,
+      "rotationY": 2.37
+    },
+    {
+      "kind": "wreck_car",
+      "x": -27,
+      "z": 172,
+      "scaleX": 2.2,
+      "scaleY": 2,
+      "scaleZ": 4.6,
+      "rotationY": 2.58
+    },
+    {
+      "kind": "wreck_car",
+      "x": -14.5,
+      "z": 176.5,
+      "scaleX": 2.2,
+      "scaleY": 2,
+      "scaleZ": 4.6,
+      "rotationY": 2.83
+    },
+    {
+      "kind": "wreck_car",
+      "x": 3,
+      "z": 178,
+      "scaleX": 2.2,
+      "scaleY": 2,
+      "scaleZ": 4.6,
+      "rotationY": -2.97
+    },
+    {
+      "kind": "wreck_car",
+      "x": -45,
+      "z": 145.5,
+      "scaleX": 2.2,
+      "scaleY": 2,
+      "scaleZ": 4.6,
+      "rotationY": 1.98
+    },
+    {
+      "kind": "wreck_car",
+      "x": -49.5,
+      "z": 120,
+      "scaleX": 2.2,
+      "scaleY": 2,
+      "scaleZ": 4.6,
+      "rotationY": 1.46
+    },
+    {
+      "kind": "wreck_car",
+      "x": -21.5,
+      "z": 81.5,
+      "scaleX": 2.2,
+      "scaleY": 2,
+      "scaleZ": 4.6,
+      "rotationY": 0.63
+    },
+    {
+      "kind": "wreck_car",
+      "x": 22.5,
+      "z": 173,
+      "scaleX": 2.2,
+      "scaleY": 2,
+      "scaleZ": 4.6,
+      "rotationY": -2.76
+    },
+    {
+      "kind": "grandstand_curve",
+      "x": 79,
+      "z": 170.5,
+      "scaleX": 11,
+      "scaleY": 12,
+      "scaleZ": 22,
+      "rotationY": 1.38
+    },
+    {
+      "kind": "grandstand_curve",
+      "x": 80,
+      "z": 189.5,
+      "scaleX": 11,
+      "scaleY": 12,
+      "scaleZ": 22,
+      "rotationY": 1.84
+    },
+    {
+      "kind": "grandstand_curve",
+      "x": 87.5,
+      "z": 205.5,
+      "scaleX": 11,
+      "scaleY": 12,
+      "scaleZ": 22,
+      "rotationY": 2.24
+    },
+    {
+      "kind": "grandstand_curve",
+      "x": 100,
+      "z": 217.5,
+      "scaleX": 11,
+      "scaleY": 12,
+      "scaleZ": 22,
+      "rotationY": 2.61
+    },
+    {
+      "kind": "grandstand_curve",
+      "x": 115.5,
+      "z": 224,
+      "scaleX": 11,
+      "scaleY": 12,
+      "scaleZ": 22,
+      "rotationY": 3.07
+    },
+    {
+      "kind": "barricade",
+      "x": -55.5,
+      "z": 7,
+      "scaleX": 6,
+      "scaleY": 2,
+      "scaleZ": 2.5,
+      "rotationY": 3.07
+    },
+    {
+      "kind": "barricade",
+      "x": -20.5,
+      "z": 9.5,
+      "scaleX": 6,
+      "scaleY": 2,
+      "scaleZ": 2.5,
+      "rotationY": -0.12
+    },
+    {
+      "kind": "burn_barrel",
+      "x": -75.5,
+      "z": 8.5,
+      "scaleX": 2,
+      "scaleY": 2.2,
+      "scaleZ": 2,
+      "rotationY": 3.07
+    },
+    {
+      "kind": "paris_quarter",
+      "quarterId": "ME_QTR_Courtyard",
+      "x": 179,
+      "z": -50.5,
+      "scaleX": 26,
+      "scaleY": 16,
+      "scaleZ": 26,
+      "rotationY": 4.71
+    },
+    {
+      "kind": "paris_quarter",
+      "quarterId": "ME_QTR_TallCorner",
+      "x": 128,
+      "z": 172,
+      "scaleX": 14,
+      "scaleY": 22,
+      "scaleZ": 14,
+      "rotationY": 0
+    },
+    {
+      "kind": "grandstand",
+      "x": 113.5,
+      "z": -172,
+      "scaleX": 10,
+      "scaleY": 12,
+      "scaleZ": 16,
+      "rotationY": 0.16
+    },
+    {
+      "kind": "grandstand",
+      "x": 89.5,
+      "z": -167,
+      "scaleX": 10,
+      "scaleY": 12,
+      "scaleZ": 16,
+      "rotationY": 0.19
+    },
+    {
+      "kind": "grandstand",
+      "x": 65,
+      "z": -159,
+      "scaleX": 10,
+      "scaleY": 12,
+      "scaleZ": 16,
+      "rotationY": 0.29
+    },
+    {
+      "kind": "grandstand",
+      "x": -97,
+      "z": -30.5,
+      "scaleX": 10,
+      "scaleY": 12,
+      "scaleZ": 16,
+      "rotationY": -0.05
+    },
+    {
+      "kind": "grandstand",
+      "x": -70.5,
+      "z": -30.5,
+      "scaleX": 10,
+      "scaleY": 12,
+      "scaleZ": 16,
+      "rotationY": 0.01
+    },
+    {
+      "kind": "grandstand",
+      "x": -46,
+      "z": -29,
+      "scaleX": 10,
+      "scaleY": 12,
+      "scaleZ": 16,
+      "rotationY": -0.02
+    },
+    {
+      "kind": "grandstand",
+      "x": -24,
+      "z": -29.5,
+      "scaleX": 10,
+      "scaleY": 12,
+      "scaleZ": 16,
+      "rotationY": 0.07
+    },
+    {
+      "kind": "grandstand",
+      "x": -3,
+      "z": -29,
+      "scaleX": 10,
+      "scaleY": 12,
+      "scaleZ": 16,
+      "rotationY": 0.02
+    },
+    {
+      "kind": "grandstand",
+      "x": 230,
+      "z": 132.5,
+      "scaleX": 10,
+      "scaleY": 12,
+      "scaleZ": 16,
+      "rotationY": -1.9
+    },
+    {
+      "kind": "grandstand",
+      "x": 222,
+      "z": 149,
+      "scaleX": 10,
+      "scaleY": 12,
+      "scaleZ": 16,
+      "rotationY": -2.01
+    },
+    {
+      "kind": "grandstand",
+      "x": 213,
+      "z": 166,
+      "scaleX": 10,
+      "scaleY": 12,
+      "scaleZ": 16,
+      "rotationY": -2.16
+    },
+    {
+      "kind": "grandstand",
+      "x": 200.5,
+      "z": 180.5,
+      "scaleX": 10,
+      "scaleY": 12,
+      "scaleZ": 16,
+      "rotationY": -2.31
+    }
+  ],
+  "groundPaint": [
+    {
+      "x": -173.5,
+      "z": 6.5,
+      "radius": 40,
+      "material": "sidewalk",
+      "edgeMode": "soft"
+    },
+    {
+      "x": -84.5,
+      "z": 9.5,
+      "radius": 28,
+      "material": "sidewalk",
+      "edgeMode": "soft"
+    },
+    {
+      "x": -14,
+      "z": 10.5,
+      "radius": 28,
+      "material": "sidewalk",
+      "edgeMode": "soft"
+    },
+    {
+      "x": 9.5,
+      "z": 123.5,
+      "radius": 36,
+      "material": "sidewalk",
+      "edgeMode": "soft"
+    },
+    {
+      "x": 189.5,
+      "z": -53,
+      "radius": 48,
+      "material": "sidewalk",
+      "edgeMode": "soft"
+    },
+    {
+      "x": 204.5,
+      "z": -7.5,
+      "radius": 32,
+      "material": "sidewalk",
+      "edgeMode": "soft"
+    },
+    {
+      "x": 194,
+      "z": -116.5,
+      "radius": 32,
+      "material": "sidewalk",
+      "edgeMode": "soft"
+    },
+    {
+      "x": 95,
+      "z": 68,
+      "radius": 54,
+      "material": "sidewalk",
+      "edgeMode": "soft"
+    },
+    {
+      "x": 151,
+      "z": 123,
+      "radius": 54,
+      "material": "sidewalk",
+      "edgeMode": "soft"
+    },
+    {
+      "x": 168.5,
+      "z": 36,
+      "radius": 54,
+      "material": "sidewalk",
+      "edgeMode": "soft"
+    },
+    {
+      "x": 71.5,
+      "z": 2,
+      "radius": 54,
+      "material": "grass",
+      "edgeMode": "soft"
+    },
+    {
+      "x": 117.5,
+      "z": -37,
+      "radius": 54,
+      "material": "grass",
+      "edgeMode": "soft"
+    },
+    {
+      "x": 88.5,
+      "z": -88,
+      "radius": 54,
+      "material": "grass",
+      "edgeMode": "soft"
+    },
+    {
+      "x": 149.5,
+      "z": -117.5,
+      "radius": 54,
+      "material": "grass",
+      "edgeMode": "soft"
+    },
+    {
+      "x": 149.5,
+      "z": 17.5,
+      "radius": 54,
+      "material": "grass",
+      "edgeMode": "soft"
+    },
+    {
+      "x": 184,
+      "z": 58,
+      "radius": 54,
+      "material": "grass",
+      "edgeMode": "soft"
+    },
+    {
+      "x": -204.5,
+      "z": 92,
+      "radius": 54,
+      "material": "asphalt",
+      "edgeMode": "soft"
+    },
+    {
+      "x": -221.5,
+      "z": 114.5,
+      "radius": 54,
+      "material": "asphalt",
+      "edgeMode": "soft"
+    },
+    {
+      "x": -127.5,
+      "z": 117.5,
+      "radius": 54,
+      "material": "asphalt",
+      "edgeMode": "soft"
+    },
+    {
+      "x": -81.5,
+      "z": 114.5,
+      "radius": 54,
+      "material": "asphalt",
+      "edgeMode": "soft"
+    },
+    {
+      "x": -109.5,
+      "z": 77,
+      "radius": 54,
+      "material": "asphalt",
+      "edgeMode": "soft"
+    },
+    {
+      "x": -28.5,
+      "z": 70.5,
+      "radius": 54,
+      "material": "asphalt",
+      "edgeMode": "soft"
+    },
+    {
+      "x": -174.5,
+      "z": -75.5,
+      "radius": 54,
+      "material": "asphalt",
+      "edgeMode": "soft"
+    },
+    {
+      "x": -78,
+      "z": -71.5,
+      "radius": 54,
+      "material": "asphalt",
+      "edgeMode": "soft"
+    },
+    {
+      "x": -98.5,
+      "z": -71.5,
+      "radius": 54,
+      "material": "asphalt",
+      "edgeMode": "soft"
+    },
+    {
+      "x": -16.5,
+      "z": -66,
+      "radius": 54,
+      "material": "asphalt",
+      "edgeMode": "soft"
+    }
+  ],
+  "legoCells": [
+    {
+      "gx": -8,
+      "gz": 3,
+      "kind": "haussmann"
+    },
+    {
+      "gx": -7,
+      "gz": 3,
+      "kind": "haussmann"
+    },
+    {
+      "gx": -6,
+      "gz": 3,
+      "kind": "haussmann"
+    },
+    {
+      "gx": -5,
+      "gz": 3,
+      "kind": "haussmann"
+    },
+    {
+      "gx": -4,
+      "gz": 3,
+      "kind": "haussmann"
+    },
+    {
+      "gx": -3,
+      "gz": 3,
+      "kind": "haussmann"
+    },
+    {
+      "gx": -2,
+      "gz": 3,
+      "kind": "haussmann"
+    },
+    {
+      "gx": -3,
+      "gz": 4,
+      "kind": "ruin"
+    },
+    {
+      "gx": -3,
+      "gz": 5,
+      "kind": "haussmann"
+    },
+    {
+      "gx": -4,
+      "gz": 5,
+      "kind": "haussmann"
+    },
+    {
+      "gx": -5,
+      "gz": 5,
+      "kind": "haussmann"
+    },
+    {
+      "gx": -6,
+      "gz": 5,
+      "kind": "haussmann"
+    },
+    {
+      "gx": -7,
+      "gz": 5,
+      "kind": "haussmann"
+    },
+    {
+      "gx": -8,
+      "gz": 5,
+      "kind": "haussmann"
+    },
+    {
+      "gx": -8,
+      "gz": 4,
+      "kind": "haussmann"
+    },
+    {
+      "gx": -6,
+      "gz": 4,
+      "kind": "haussmann"
+    },
+    {
+      "gx": -3,
+      "gz": 7,
+      "kind": "ruin"
+    },
+    {
+      "gx": -4,
+      "gz": 7,
+      "kind": "haussmann"
+    },
+    {
+      "gx": -5,
+      "gz": 7,
+      "kind": "haussmann"
+    },
+    {
+      "gx": -7,
+      "gz": 7,
+      "kind": "haussmann"
+    },
+    {
+      "gx": -8,
+      "gz": 7,
+      "kind": "haussmann"
+    },
+    {
+      "gx": -9,
+      "gz": 7,
+      "kind": "haussmann"
+    },
+    {
+      "gx": -9,
+      "gz": 5,
+      "kind": "haussmann"
+    },
+    {
+      "gx": -10,
+      "gz": 4,
+      "kind": "haussmann"
+    },
+    {
+      "gx": -11,
+      "gz": 5,
+      "kind": "haussmann"
+    },
+    {
+      "gx": -10,
+      "gz": 5,
+      "kind": "haussmann"
+    },
+    {
+      "gx": -1,
+      "gz": -3,
+      "kind": "haussmann"
+    },
+    {
+      "gx": -2,
+      "gz": -3,
+      "kind": "haussmann"
+    },
+    {
+      "gx": -3,
+      "gz": -3,
+      "kind": "ruin"
+    },
+    {
+      "gx": -5,
+      "gz": -3,
+      "kind": "haussmann"
+    },
+    {
+      "gx": -6,
+      "gz": -3,
+      "kind": "ruin"
+    },
+    {
+      "gx": -7,
+      "gz": -3,
+      "kind": "haussmann"
+    },
+    {
+      "gx": -8,
+      "gz": -3,
+      "kind": "haussmann"
+    },
+    {
+      "gx": -1,
+      "gz": -5,
+      "kind": "ruin"
+    },
+    {
+      "gx": -2,
+      "gz": -5,
+      "kind": "haussmann"
+    },
+    {
+      "gx": -3,
+      "gz": -5,
+      "kind": "ruin"
+    },
+    {
+      "gx": -5,
+      "gz": -5,
+      "kind": "haussmann"
+    },
+    {
+      "gx": -6,
+      "gz": -5,
+      "kind": "haussmann"
+    },
+    {
+      "gx": -7,
+      "gz": -5,
+      "kind": "haussmann"
+    },
+    {
+      "gx": -8,
+      "gz": -5,
+      "kind": "haussmann"
+    },
+    {
+      "gx": -6,
+      "gz": -4,
+      "kind": "haussmann"
+    },
+    {
+      "gx": -1,
+      "gz": -4,
+      "kind": "haussmann"
+    },
+    {
+      "gx": -3,
+      "gz": -4,
+      "kind": "haussmann"
+    },
+    {
+      "gx": -8,
+      "gz": -4,
+      "kind": "haussmann"
+    },
+    {
+      "gx": -10,
+      "gz": -3,
+      "kind": "haussmann"
+    },
+    {
+      "gx": -10,
+      "gz": -4,
+      "kind": "haussmann"
+    },
+    {
+      "gx": -10,
+      "gz": -5,
+      "kind": "haussmann"
+    },
+    {
+      "gx": -11,
+      "gz": 4,
+      "kind": "ruin"
+    }
+  ],
+  "treeClusters": [
+    {
+      "x": 139,
+      "z": -113.5,
+      "radius": 48,
+      "variant": "park",
+      "seed": 358058
+    },
+    {
+      "x": 100.5,
+      "z": -38,
+      "radius": 48,
+      "variant": "park",
+      "seed": 359720
+    },
+    {
+      "x": 166,
+      "z": 40.5,
+      "radius": 48,
+      "variant": "park",
+      "seed": 373534
+    },
+    {
+      "x": 75.5,
+      "z": -89,
+      "radius": 48,
+      "variant": "dead",
+      "seed": 361710
+    },
+    {
+      "x": 207,
+      "z": -57.5,
+      "radius": 48,
+      "variant": "dead",
+      "seed": 379816
+    },
+    {
+      "x": 53.5,
+      "z": 180,
+      "radius": 48,
+      "variant": "dead",
+      "seed": 659140
+    },
+    {
+      "x": -66,
+      "z": 180,
+      "radius": 48,
+      "variant": "dead",
+      "seed": 649994
+    },
+    {
+      "x": 168,
+      "z": 227,
+      "radius": 48,
+      "variant": "dead",
+      "seed": 680162
+    },
+    {
+      "x": 245,
+      "z": 135,
+      "radius": 48,
+      "variant": "dead",
+      "seed": 687742
+    },
+    {
+      "x": 178,
+      "z": -173.5,
+      "radius": 48,
+      "variant": "dead",
+      "seed": 694789
+    },
+    {
+      "x": 19.5,
+      "z": -130,
+      "radius": 48,
+      "variant": "dead",
+      "seed": 685687
+    }
+  ],
+  "useParisKit": true,
+  "parisAutoPopulate": false
+}

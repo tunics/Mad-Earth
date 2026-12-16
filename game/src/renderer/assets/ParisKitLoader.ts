@@ -191,6 +191,16 @@ class ParisKitLoader {
     return pending;
   }
 
+  public async loadPacks(ids: ParisPackId[]): Promise<Partial<Record<ParisPackId, Map<string, ParisAssetTemplate>>>> {
+    const uniqueIds = Array.from(new Set(ids));
+    const results = await Promise.all(uniqueIds.map((id) => this.loadPack(id)));
+    const map: Partial<Record<ParisPackId, Map<string, ParisAssetTemplate>>> = {};
+    uniqueIds.forEach((id, i) => {
+      map[id] = results[i];
+    });
+    return map;
+  }
+
   public async loadAllPacks(): Promise<Record<ParisPackId, Map<string, ParisAssetTemplate>>> {
     const ids: ParisPackId[] = [
       'blocks_l1',

@@ -7,11 +7,13 @@ import type {
   CarArchetypeId,
   RaceState,
   RacerState,
+  SkyMoodId,
   TrackBillboard,
   TrackDefinition,
   TrackProp,
   WreckState,
 } from '../sim/types';
+import { SKY_MOOD_PRESETS } from '../sim/tracks';
 import { modelLibrary } from './ModelLibrary';
 import { createParisHaussmannBlock, type ParisBlockVariant } from './assets/ParisHaussmannBlock';
 import {
@@ -22,12 +24,14 @@ import {
 } from './assets/ParisLandmarks';
 import { buildParisNeonRuinsScenery } from './assets/ParisNeonRuinsBuilder';
 import { parisKitLoader } from './assets/ParisKitLoader';
+import { carKitLoader, type AssembledModularCar } from './assets/CarKitLoader';
 
 interface CarVisual {
   group: THREE.Group;
   brakeMat: THREE.MeshStandardMaterial;
   frontWheelL: THREE.Group;
   frontWheelR: THREE.Group;
+  modular?: AssembledModularCar | null;
   labelSprite: THREE.Sprite;
   labelCanvas: HTMLCanvasElement;
   labelCtx: CanvasRenderingContext2D;
@@ -35,19 +39,50 @@ interface CarVisual {
   lastLabelKey: string;
 }
 
+type ParticlePoolKind = 'smoke' | 'fire' | 'spark' | 'debris';
+
 interface Particle {
-  mesh: THREE.Mesh;
+  pool: ParticlePoolKind;
+  x: number;
+  y: number;
+  z: number;
+  rx: number;
+  ry: number;
+  rz: number;
   vx: number;
   vy: number;
   vz: number;
+  spinX: number;
+  spinY: number;
+  spinZ: number;
+  gravity: number;
+  drag: number;
+  bounce: boolean;
   age: number;
   maxAge: number;
   startScale: number;
   endScale: number;
-  mat: THREE.MeshBasicMaterial;
+  startColor: THREE.Color;
+  endColor: THREE.Color | null;
 }
 
-const PARIS_MAX_RENDER_PIXELS = 2_600_000;
+interface SpawnParticleOptions {
+  kind?: 'puff' | 'spark' | 'debris';
+  gravity?: number;
+  drag?: number;
+  bounce?: boolean;
+  hdr?: boolean;
+  endColorHex?: number;
+  opacity?: number;
+}
+
+const PARIS_MAX_RENDER_PIXELS = 1_650_000;
+const MAX_SMOKE_INST = 150;
+const MAX_FIRE_INST = 90;
+const MAX_SPARK_INST = 90;
+const MAX_DEBRIS_INST = 50;
+const MAX_SKID_INST = 280;
+const MAX_BULLET_INST = 140;
 
 export class RaceScene {
   private container: HTMLElement;
@@ -65,28 +100,76 @@ export class RaceScene {
   private sunLight!: THREE.DirectionalLight;
   private rimLight!: THREE.DirectionalLight;
   private coreGlowLight!: THREE.PointLight;
-  private sunsetEnvRT: THREE.WebGLRenderTarget | null = null;
+  private envCache = new Map<SkyMoodId, THREE.WebGLRenderTarget>();
+  private currentSkyMood: SkyMoodId = 'golden_sunset';
   private sunOffset = new THREE.Vector3(170, 260, 140);
   private useFocusedShadow = false;
   private lastShadowSnapX = NaN;
   private lastShadowSnapZ = NaN;
+  private lastRenderTs = 0;
+  private smoothedFps = 60;
+  private lastFrameCalls = 0;
+  private lastFrameTriangles = 0;
+  private raceShadowFrame = 0;
+  private inLiveRace = false;
 
   private carVisuals = new Map<string, CarVisual>();
   private mineMeshes = new Map<number, { group: THREE.Group; ledMat: THREE.MeshBasicMaterial }>();
   private wreckMeshes = new Map<number, THREE.Group>();
   private projectileMeshes = new Map<number, THREE.Group>();
+  private seenBulletIds = new Set<number>();
+  private seenHitBurstIds = new Set<number>();
   private dropMeshes = new Map<number, { group: THREE.Group; beam: THREE.Mesh; pod: THREE.Mesh }>();
   private burstMeshes = new Map<number, { mesh: THREE.Mesh; ring: THREE.Mesh }>();
-  private skidMeshes = new Map<number, THREE.Mesh>();
   private particles: Particle[] = [];
+
+  // Batched GPU InstancedMesh pools (6 draw calls total for ALL particles, bullets & skidmarks, ZERO GC!)
+  private smokeInst!: THREE.InstancedMesh;
+  private fireInst!: THREE.InstancedMesh;
+  private sparkInst!: THREE.InstancedMesh;
+  private debrisInst!: THREE.InstancedMesh;
+  private skidInst!: THREE.InstancedMesh;
+  private bulletInst!: THREE.InstancedMesh;
+  private fxDummy = new THREE.Object3D();
+  private fxColor = new THREE.Color();
 
   private focusRing: THREE.Mesh;
   private lockReticle: THREE.Group;
 
-  // Shared geometries & materials for rock-solid 60 FPS even with heavy tracer fire at 24 cars
-  private particleGeo = new THREE.DodecahedronGeometry(0.55, 0);
-  private bulletGeo = new THREE.BoxGeometry(0.22, 0.22, 2.8);
-  private bulletMat = new THREE.MeshBasicMaterial({ color: 0xfde047 });
+  // Shared geometries & materials for rock-solid 60 FPS even with heavy tracer fire & explosions at 24 cars
+  private particleGeo = new THREE.IcosahedronGeometry(0.56, 0);
+  private sparkGeo = new THREE.BoxGeometry(0.14, 0.14, 0.78);
+  private debrisGeo = new THREE.BoxGeometry(0.46, 0.16, 0.56);
+  private bulletGeo = new THREE.BoxGeometry(0.16, 0.16, 3.2);
+  private bulletMat = new THREE.MeshBasicMaterial({
+    color: new THREE.Color(0xffe066).multiplyScalar(2.4),
+    toneMapped: false,
+  });
+  private burstCoreGeo = new THREE.IcosahedronGeometry(1, 1);
+  private burstRingGeo = (() => {
+    const g = new THREE.RingGeometry(0.92, 1.0, 28);
+    g.rotateX(-Math.PI / 2);
+    return g;
+  })();
+  private mineBodyGeo = new THREE.CylinderGeometry(0.9, 1.1, 0.32, 10);
+  private mineBodyMat = new THREE.MeshStandardMaterial({ color: 0x27272a, metalness: 0.7, roughness: 0.4 });
+  private mineLedGeo = new THREE.SphereGeometry(0.32, 8, 8);
+  private missileBodyGeo = (() => {
+    const g = new THREE.CylinderGeometry(0.24, 0.28, 2.2, 8);
+    g.rotateX(Math.PI / 2);
+    return g;
+  })();
+  private missileBodyMat = new THREE.MeshStandardMaterial({ color: 0xe5e7eb, metalness: 0.6, roughness: 0.3 });
+  private missileTipGeo = (() => {
+    const g = new THREE.ConeGeometry(0.26, 0.7, 8);
+    g.rotateX(Math.PI / 2);
+    return g;
+  })();
+  private missileFlameGeo = new THREE.SphereGeometry(0.48, 8, 8);
+  private missileFlameMat = new THREE.MeshBasicMaterial({
+    color: new THREE.Color(0xffb833).multiplyScalar(2.6),
+    toneMapped: false,
+  });
   private skidGeo = new THREE.PlaneGeometry(0.42, 1.55);
   private skidMat = new THREE.MeshBasicMaterial({
     color: 0x09090b,
@@ -150,7 +233,7 @@ export class RaceScene {
     this.setupPostProcessing(w, h);
     this.setRenderSize(w, h);
     this.setupLighting();
-    this.setupSunsetEnvironment();
+    this.ensureSkyMoodEnvironment('golden_sunset');
     this.setupGround();
 
     this.scene.add(this.trackGroup);
@@ -177,20 +260,72 @@ export class RaceScene {
     this.lockReticle.visible = false;
     this.fxGroup.add(this.lockReticle);
 
+    this.setupInstancedFxPools();
+
     this.bindEvents();
     this.updateCameraTransform(1);
+  }
+
+  private setupInstancedFxPools(): void {
+    const makePool = (geo: THREE.BufferGeometry, mat: THREE.Material, maxCount: number): THREE.InstancedMesh => {
+      const inst = new THREE.InstancedMesh(geo, mat, maxCount);
+      inst.count = 0;
+      inst.frustumCulled = false;
+      inst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      // Pre-allocate instanceColor buffer cleanly
+      const white = new THREE.Color(0xffffff);
+      for (let i = 0; i < maxCount; i++) inst.setColorAt(i, white);
+      if (inst.instanceColor) inst.instanceColor.setUsage(THREE.DynamicDrawUsage);
+      this.fxGroup.add(inst);
+      return inst;
+    };
+
+    this.smokeInst = makePool(
+      this.particleGeo,
+      new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.7, depthWrite: false }),
+      MAX_SMOKE_INST
+    );
+    this.fireInst = makePool(
+      this.particleGeo,
+      new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, depthWrite: false, toneMapped: false }),
+      MAX_FIRE_INST
+    );
+    this.sparkInst = makePool(
+      this.sparkGeo,
+      new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.96, depthWrite: false, toneMapped: false }),
+      MAX_SPARK_INST
+    );
+    this.debrisInst = makePool(
+      this.debrisGeo,
+      new THREE.MeshBasicMaterial({ color: 0xffffff }),
+      MAX_DEBRIS_INST
+    );
+
+    const skidFlatGeo = this.skidGeo.clone();
+    skidFlatGeo.rotateX(-Math.PI / 2);
+    this.skidInst = new THREE.InstancedMesh(skidFlatGeo, this.skidMat, MAX_SKID_INST);
+    this.skidInst.count = 0;
+    this.skidInst.frustumCulled = false;
+    this.skidInst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    this.fxGroup.add(this.skidInst);
+
+    this.bulletInst = new THREE.InstancedMesh(this.bulletGeo, this.bulletMat, MAX_BULLET_INST);
+    this.bulletInst.count = 0;
+    this.bulletInst.frustumCulled = false;
+    this.bulletInst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    this.fxGroup.add(this.bulletInst);
   }
 
   private setupPostProcessing(width: number, height: number): void {
     try {
       const rt = new THREE.WebGLRenderTarget(Math.max(1, width), Math.max(1, height), {
         type: THREE.HalfFloatType,
-        samples: 4,
+        samples: 2,
       });
       const composer = new EffectComposer(this.renderer, rt);
       composer.addPass(new RenderPass(this.scene, this.camera));
       const bloom = new UnrealBloomPass(
-        new THREE.Vector2(Math.max(1, Math.floor(width * 0.5)), Math.max(1, Math.floor(height * 0.5))),
+        new THREE.Vector2(Math.max(1, Math.floor(width * 0.35)), Math.max(1, Math.floor(height * 0.35))),
         0.28, // Subtle warm cinematic glow on HDR emissives only
         0.42,
         1.08 // Strict HDR threshold: zero blur on stone, asphalt or grass!
@@ -205,8 +340,10 @@ export class RaceScene {
     }
   }
 
-  private setupSunsetEnvironment(): void {
-    // Procedural Golden-Hour Sunset PMREM Environment (0 FPS runtime cost, gives realistic warm reflections & skylight!)
+  private ensureSkyMoodEnvironment(mood: SkyMoodId): THREE.Texture | null {
+    const cached = this.envCache.get(mood);
+    if (cached) return cached.texture;
+    const preset = SKY_MOOD_PRESETS[mood] ?? SKY_MOOD_PRESETS.golden_sunset;
     try {
       const pmrem = new THREE.PMREMGenerator(this.renderer);
       const envScene = new THREE.Scene();
@@ -214,9 +351,9 @@ export class RaceScene {
       const skyMat = new THREE.ShaderMaterial({
         side: THREE.BackSide,
         uniforms: {
-          topColor: { value: new THREE.Color('#4f4280') },
-          horizonColor: { value: new THREE.Color('#ffaf68') },
-          groundColor: { value: new THREE.Color('#46323d') },
+          topColor: { value: new THREE.Color(preset.envTop) },
+          horizonColor: { value: new THREE.Color(preset.envHorizon) },
+          groundColor: { value: new THREE.Color(preset.envGround) },
         },
         vertexShader: `
           varying vec3 vPos;
@@ -240,34 +377,149 @@ export class RaceScene {
         `,
       });
       envScene.add(new THREE.Mesh(skyGeo, skyMat));
-      // Warm golden sun disc in the sky dome matching sunOffset direction
+      const [sx, sy, sz] = preset.sunOffset;
+      const sunDir = new THREE.Vector3(sx, sy, sz).normalize().multiplyScalar(38);
       const sunDisc = new THREE.Mesh(
         new THREE.SphereGeometry(4.5, 12, 12),
-        new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffd499').multiplyScalar(4.0) })
+        new THREE.MeshBasicMaterial({ color: new THREE.Color(preset.envSun).multiplyScalar(4.0) })
       );
-      sunDisc.position.set(28, 16, 21);
+      sunDisc.position.copy(sunDir);
       envScene.add(sunDisc);
 
-      this.sunsetEnvRT = pmrem.fromScene(envScene, 0.04);
-      this.scene.environment = this.sunsetEnvRT.texture;
-      this.scene.environmentIntensity = 0.34;
+      const rt = pmrem.fromScene(envScene, 0.04);
+      this.envCache.set(mood, rt);
+      this.scene.environment = rt.texture;
+      this.scene.environmentIntensity = preset.envIntensity;
 
       skyGeo.dispose();
       skyMat.dispose();
       (sunDisc.geometry as THREE.BufferGeometry).dispose();
       (sunDisc.material as THREE.Material).dispose();
       pmrem.dispose();
+      return rt.texture;
     } catch {
-      this.sunsetEnvRT = null;
+      return null;
     }
   }
 
+  public setSkyMood(mood: SkyMoodId): void {
+    this.currentSkyMood = mood;
+    if (!this.useParisKit) return;
+    const preset = SKY_MOOD_PRESETS[mood] ?? SKY_MOOD_PRESETS.golden_sunset;
+
+    this.scene.background = new THREE.Color(preset.skyColor);
+    this.scene.fog = new THREE.FogExp2(preset.fogColor, preset.fogDensity);
+    const envTex = this.ensureSkyMoodEnvironment(mood);
+    if (envTex) this.scene.environment = envTex;
+    this.scene.environmentIntensity = preset.envIntensity;
+
+    this.sunOffset.set(preset.sunOffset[0], preset.sunOffset[1], preset.sunOffset[2]);
+    this.sunLight.color.set(preset.sunColor);
+    this.sunLight.intensity = preset.sunIntensity;
+    this.hemiLight.color.set(preset.hemiSky);
+    this.hemiLight.groundColor.set(preset.hemiGround);
+    this.hemiLight.intensity = preset.hemiIntensity;
+    this.rimLight.color.set(preset.rimColor);
+    this.rimLight.intensity = preset.rimIntensity;
+    this.coreGlowLight.intensity = 0;
+
+    this.renderer.toneMapping = THREE.AgXToneMapping;
+    this.renderer.toneMappingExposure = preset.exposure;
+    if (this.bloomPass) {
+      this.bloomPass.strength = preset.bloomStrength;
+      this.bloomPass.threshold = preset.bloomThreshold;
+    }
+
+    const groundMat = this.groundMesh.material as THREE.MeshStandardMaterial;
+    if (groundMat && !groundMat.map) {
+      groundMat.color.set(preset.groundTint);
+      groundMat.needsUpdate = true;
+    }
+
+    this.applyTrackEmissiveMood(preset);
+    this.lastShadowSnapX = NaN;
+    this.lastShadowSnapZ = NaN;
+    this.renderer.shadowMap.needsUpdate = true;
+  }
+
+  private applyTrackEmissiveMood(preset = SKY_MOOD_PRESETS[this.currentSkyMood] ?? SKY_MOOD_PRESETS.golden_sunset): void {
+    const visited = new Set<THREE.Material>();
+    this.trackGroup.traverse((obj) => {
+      if (obj.name === 'ParisCityLightPools' && (obj as THREE.Mesh).material) {
+        const mat = (obj as THREE.Mesh).material as THREE.MeshBasicMaterial;
+        mat.opacity = preset.lightPoolOpacity;
+        mat.needsUpdate = true;
+        return;
+      }
+      const mesh = obj as THREE.Mesh;
+      if (!mesh.isMesh || !mesh.material) return;
+      const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+      for (const m of mats) {
+        if (!m || visited.has(m)) continue;
+        visited.add(m);
+        if (m.userData?.isSearchlightBeam) {
+          (m as THREE.MeshBasicMaterial).opacity = preset.searchlightOpacity;
+          m.needsUpdate = true;
+          continue;
+        }
+        const std = m as THREE.MeshStandardMaterial;
+        if (!std.isMeshStandardMaterial) continue;
+        const em = std.emissive;
+        if (em && em.r + em.g + em.b > 0.02) {
+          if (typeof std.userData.baseEmissiveIntensity !== 'number') {
+            std.userData.baseEmissiveIntensity = std.emissiveIntensity ?? 1.0;
+          }
+          std.emissiveIntensity = std.userData.baseEmissiveIntensity * preset.emissiveBoost;
+          std.needsUpdate = true;
+        }
+      }
+    });
+  }
+
+  public getPerfStats(): {
+    fps: number;
+    calls: number;
+    triangles: number;
+    geometries: number;
+    textures: number;
+    pixelRatio: number;
+    width: number;
+    height: number;
+  } {
+    const size = new THREE.Vector2();
+    this.renderer.getDrawingBufferSize(size);
+    return {
+      fps: Math.round(this.smoothedFps),
+      calls: this.lastFrameCalls,
+      triangles: this.lastFrameTriangles,
+      geometries: this.renderer.info.memory.geometries,
+      textures: this.renderer.info.memory.textures,
+      pixelRatio: Math.round(this.renderer.getPixelRatio() * 100) / 100,
+      width: Math.round(size.x),
+      height: Math.round(size.y),
+    };
+  }
+
   private renderFrame(): void {
+    const now = performance.now();
+    if (this.lastRenderTs > 0) {
+      const frameMs = now - this.lastRenderTs;
+      if (frameMs > 0.5 && frameMs < 1000) {
+        const instFps = 1000 / frameMs;
+        this.smoothedFps = this.smoothedFps * 0.88 + instFps * 0.12;
+      }
+    }
+    this.lastRenderTs = now;
+
+    this.renderer.info.autoReset = false;
+    this.renderer.info.reset();
     if (this.composer) {
       this.composer.render();
     } else {
       this.renderer.render(this.scene, this.camera);
     }
+    this.lastFrameCalls = this.renderer.info.render.calls;
+    this.lastFrameTriangles = this.renderer.info.render.triangles;
   }
 
   private setupLighting(): void {
@@ -277,7 +529,7 @@ export class RaceScene {
     this.sunLight = new THREE.DirectionalLight(0xffdfb8, 1.55);
     this.sunLight.position.set(170, 260, 140);
     this.sunLight.castShadow = true;
-    this.sunLight.shadow.mapSize.set(2048, 2048);
+    this.sunLight.shadow.mapSize.set(1024, 1024);
     const d = 260;
     this.sunLight.shadow.camera.left = -d;
     this.sunLight.shadow.camera.right = d;
@@ -361,8 +613,9 @@ export class RaceScene {
     this.searchlights = [];
     this.firePits = [];
     this.waterUpdaters = [];
-    // Pre-fetch optional models/manifest.json asynchronously so any user .glb overrides attach cleanly
+    // Pre-fetch optional models/manifest.json + modular 3D car kit asynchronously!
     void modelLibrary.loadManifest();
+    carKitLoader.preloadAll();
 
     // Apply per-circuit atmosphere, lighting & ground palette
     const theme = track.theme;
@@ -374,30 +627,15 @@ export class RaceScene {
     this.coreGlowLight.color.set(theme.accentGlowColor);
 
     if (track.useParisKit) {
-      // Blender AgX Diorama Look: strong low warm golden sun + restrained lavender skylight + ZERO rim washout!
+      // Blender AgX Diorama Look driven by active SkyMood preset (instant live switching!)
       this.useFocusedShadow = true;
-      this.sunOffset.set(192, 108, 138);
-      this.sunLight.position.copy(this.sunOffset);
-      this.sunLight.target.position.set(0, 0, 0);
-      this.sunLight.intensity = 3.25;
-      this.hemiLight.intensity = 0.68;
-      this.rimLight.intensity = 0.06;
-      this.coreGlowLight.intensity = 0;
-      this.scene.environmentIntensity = 0.36;
-      this.renderer.toneMapping = THREE.AgXToneMapping;
-      this.renderer.toneMappingExposure = 1.15;
-      if (this.bloomPass) {
-        this.bloomPass.strength = 0.3;
-        this.bloomPass.threshold = 1.06;
-      }
-      const d = 155;
+      const d = 135;
       this.sunLight.shadow.camera.left = -d;
       this.sunLight.shadow.camera.right = d;
       this.sunLight.shadow.camera.top = d;
       this.sunLight.shadow.camera.bottom = -d;
       this.sunLight.shadow.camera.updateProjectionMatrix();
-      this.lastShadowSnapX = NaN;
-      this.lastShadowSnapZ = NaN;
+      this.setSkyMood(track.skyMood ?? 'golden_sunset');
     } else {
       this.useFocusedShadow = false;
       this.sunOffset.set(170, 260, 140);
@@ -427,10 +665,11 @@ export class RaceScene {
       groundMat.map.dispose();
     }
     if (track.useParisKit) {
-      // Clean solid matte warm-stone base ground (zero PlayStation-1 tile repetition!
+      // Clean solid matte base ground tinted by active sky mood (zero PlayStation-1 tile repetition!
       // User brushes feathered textured patches on top only where desired!)
+      const activeMood = SKY_MOOD_PRESETS[this.currentSkyMood] ?? SKY_MOOD_PRESETS.golden_sunset;
       groundMat.map = null;
-      groundMat.color.set('#a69588');
+      groundMat.color.set(activeMood.groundTint);
       groundMat.roughness = 0.94;
       groundMat.metalness = 0.02;
     } else if (track.groundPaint && track.groundPaint.length > 0) {
@@ -585,8 +824,16 @@ export class RaceScene {
         () => !isCurrentTrack(),
         (obj, phase) => this.searchlights.push({ obj, phase })
       ).then(() => {
-        if (isCurrentTrack()) this.renderer.shadowMap.needsUpdate = true;
+        if (isCurrentTrack()) {
+          this.applyTrackEmissiveMood();
+          this.renderer.shadowMap.needsUpdate = true;
+        }
       });
+    } else {
+      // Non-Paris circuits keep standard theme lighting
+    }
+    if (track.useParisKit) {
+      this.applyTrackEmissiveMood();
     }
   }
 
@@ -838,37 +1085,56 @@ export class RaceScene {
       return m;
     };
 
-    let layerIdx = 0;
-    for (const s of strokes) {
-      const mat = getSoftMaterial(s.material);
-      const y = Math.min(0.022, 0.008 + layerIdx * 0.00014);
-      const r = Math.max(5, s.radius);
-      const x0 = s.x - r;
-      const x1 = s.x + r;
-      const z0 = s.z - r;
-      const z1 = s.z + r;
+    // Batch consecutive strokes of the same material into a single merged BufferGeometry
+    // (preserves exact painter's order while slashing transparent draw calls!)
+    let idx = 0;
+    let runOrder = 0;
+    while (idx < strokes.length) {
+      const matId = strokes[idx].material;
+      const mat = getSoftMaterial(matId);
+      const positions: number[] = [];
+      const normals: number[] = [];
+      const uvs: number[] = [];
+      const uv1s: number[] = [];
+      const indices: number[] = [];
+      let quadCount = 0;
+
+      while (idx < strokes.length && strokes[idx].material === matId) {
+        const s = strokes[idx];
+        const y = Math.min(0.022, 0.008 + idx * 0.00014);
+        const r = Math.max(5, s.radius);
+        const x0 = s.x - r;
+        const x1 = s.x + r;
+        const z0 = s.z - r;
+        const z1 = s.z + r;
+        const base = quadCount * 4;
+
+        positions.push(x0, y, z0, x0, y, z1, x1, y, z1, x1, y, z0);
+        normals.push(0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0);
+        uvs.push(
+          x0 / tileScale, z0 / tileScale,
+          x0 / tileScale, z1 / tileScale,
+          x1 / tileScale, z1 / tileScale,
+          x1 / tileScale, z0 / tileScale
+        );
+        uv1s.push(0, 0, 0, 1, 1, 1, 1, 0);
+        indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
+        quadCount++;
+        idx++;
+      }
 
       const geo = new THREE.BufferGeometry();
-      geo.setAttribute(
-        'position',
-        new THREE.Float32BufferAttribute([x0, y, z0, x0, y, z1, x1, y, z1, x1, y, z0], 3)
-      );
-      geo.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3));
-      geo.setAttribute(
-        'uv',
-        new THREE.Float32BufferAttribute(
-          [x0 / tileScale, z0 / tileScale, x0 / tileScale, z1 / tileScale, x1 / tileScale, z1 / tileScale, x1 / tileScale, z0 / tileScale],
-          2
-        )
-      );
-      geo.setAttribute('uv1', new THREE.Float32BufferAttribute([0, 0, 0, 1, 1, 1, 1, 0], 2));
-      geo.setIndex([0, 1, 2, 0, 2, 3]);
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geo.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      geo.setAttribute('uv1', new THREE.Float32BufferAttribute(uv1s, 2));
+      geo.setIndex(indices);
 
       const mesh = new THREE.Mesh(geo, mat);
       mesh.receiveShadow = true;
-      mesh.renderOrder = 1 + layerIdx;
+      mesh.renderOrder = 1 + runOrder;
       this.trackGroup.add(mesh);
-      layerIdx++;
+      runOrder++;
     }
   }
 
@@ -1666,6 +1932,7 @@ export class RaceScene {
    */
   public renderPreviewFrame(dt: number): void {
     if (this.disposed) return;
+    this.inLiveRace = false;
     // Scenery shadows in the Paris editor only change when the track or a model is rebuilt.
     this.renderer.shadowMap.autoUpdate = !this.useParisKit;
     this.previewElapsed += dt;
@@ -1715,6 +1982,20 @@ export class RaceScene {
   }
 
   public syncState(state: RaceState, dt: number): void {
+    this.inLiveRace = true;
+    // Throttle Paris shadow map to ~15-20 Hz (every 4th frame while running, 0 updates while paused!)
+    if (this.useParisKit) {
+      this.renderer.shadowMap.autoUpdate = false;
+      if (dt > 0) {
+        this.raceShadowFrame = (this.raceShadowFrame + 1) % 4;
+        if (this.raceShadowFrame === 0) {
+          this.renderer.shadowMap.needsUpdate = true;
+        }
+      }
+    } else {
+      this.renderer.shadowMap.autoUpdate = true;
+    }
+
     // 1. Sync live cars
     const liveIds = new Set<string>();
     for (const racer of state.racers) {
@@ -1741,12 +2022,69 @@ export class RaceScene {
       visual.group.rotation.order = 'YXZ';
       visual.group.rotation.set(racer.pitch, racer.heading, racer.roll);
 
-      // Animate visible front-wheel steering & counter-steer during drifts!
+      // Animate visible front-wheel steering, rolling spin & counter-steer during drifts!
       visual.frontWheelL.rotation.y = racer.wheelSteerAngle;
       visual.frontWheelR.rotation.y = racer.wheelSteerAngle;
+      const modCar = visual.modular;
+      if (modCar) {
+        for (const p of modCar.frontWheelPivots) {
+          p.rotation.y = racer.wheelSteerAngle;
+        }
+        const wheelSpin = (racer.speedMps / (modCar.isTruck ? 0.44 : 0.33)) * dt;
+        for (const w of modCar.spinWheels) {
+          w.rotation.x += wheelSpin;
+        }
+        // Muricoca black diesel smoke puffs billowing out of vertical stacks!
+        if (modCar.isTruck && racer.throttleInput > 0.5 && racer.speedMps > 5 && Math.random() < dt * 26) {
+          const sinH = Math.sin(racer.heading);
+          const cosH = Math.cos(racer.heading);
+          for (const em of modCar.exhaustEmitters) {
+            const wx = racer.x + em.x * cosH + em.z * sinH;
+            const wz = racer.z - em.x * sinH + em.z * cosH;
+            this.spawnParticle(
+              wx + (Math.random() - 0.5) * 0.22,
+              racer.y + em.y + 0.15,
+              wz + (Math.random() - 0.5) * 0.22,
+              -sinH * 4.2 + (Math.random() - 0.5) * 1.8,
+              4.6 + Math.random() * 2.6,
+              -cosH * 4.2 + (Math.random() - 0.5) * 1.8,
+              0x18181d,
+              0.95,
+              0.46,
+              2.35,
+              { drag: 1.8, endColorHex: 0x3f3f46, opacity: 0.76 }
+            );
+          }
+        } else if (
+          !modCar.isTruck &&
+          modCar.exhaustEmitters.length > 0 &&
+          (Math.abs(racer.slipAngle) > 0.15 || (racer.throttleInput > 0.85 && racer.speedMps > 26)) &&
+          Math.random() < dt * 12
+        ) {
+          // Car exhaust backfire HDR flame bursts from sidepipes / tailpipes!
+          const sinH = Math.sin(racer.heading);
+          const cosH = Math.cos(racer.heading);
+          const em = modCar.exhaustEmitters[Math.floor(Math.random() * modCar.exhaustEmitters.length)];
+          const wx = racer.x + em.x * cosH + em.z * sinH;
+          const wz = racer.z - em.x * sinH + em.z * cosH;
+          this.spawnParticle(
+            wx,
+            racer.y + Math.max(0.24, em.y),
+            wz,
+            -sinH * 9.0 + (Math.random() - 0.5) * 1.4,
+            0.9 + Math.random() * 0.9,
+            -cosH * 9.0 + (Math.random() - 0.5) * 1.4,
+            Math.random() < 0.7 ? 0xff8c24 : 0x38bdf8,
+            0.18,
+            0.38,
+            0.08,
+            { hdr: true, endColorHex: 0xff3300, opacity: 0.92 }
+          );
+        }
+      }
 
-      // Brake lights flare
-      visual.brakeMat.emissiveIntensity = racer.isBraking ? 3.5 : 0.75;
+      // Brake lights flare (HDR bloom on real 3D taillights!)
+      visual.brakeMat.emissiveIntensity = racer.isBraking ? 4.8 : (modCar ? 1.45 : 0.75);
 
       // Floating tactical tag
       visual.labelSprite.visible = this.showLabels;
@@ -1754,20 +2092,24 @@ export class RaceScene {
         this.updateCarLabel(visual, racer, state.camaroteRacerId === racer.id);
       }
 
-      // Emit damage smoke / twin rear-wheel drift smoke & sparks
-      if (racer.hp < racer.maxHp * 0.48 && Math.random() < dt * (racer.hp < racer.maxHp * 0.22 ? 22 : 10)) {
-        const critical = racer.hp < racer.maxHp * 0.22;
+      // Emit stylized tumbling damage smoke / HDR critical flames / twin rear-wheel drift clouds
+      if (racer.hp < racer.maxHp * 0.48 && Math.random() < dt * (racer.hp < racer.maxHp * 0.24 ? 24 : 11)) {
+        const critical = racer.hp < racer.maxHp * 0.24;
+        const isFlame = critical && Math.random() < 0.42;
         this.spawnParticle(
           racer.x + (Math.random() - 0.5) * 1.1,
-          1.4,
+          1.35,
           racer.z + (Math.random() - 0.5) * 1.1,
-          (Math.random() - 0.5) * 2.5,
-          critical ? 7.5 : 5.0,
-          (Math.random() - 0.5) * 2.5,
-          critical ? (Math.random() < 0.35 ? 0xff5500 : 0x18181b) : 0x52525b,
-          0.65,
-          0.6,
-          2.2
+          (Math.random() - 0.5) * 2.4,
+          isFlame ? 6.5 : critical ? 5.6 : 4.4,
+          (Math.random() - 0.5) * 2.4,
+          isFlame ? 0xff9922 : critical ? 0x18181b : 0x52525b,
+          isFlame ? 0.34 : 0.78,
+          isFlame ? 0.52 : 0.58,
+          isFlame ? 0.14 : 2.35,
+          isFlame
+            ? { hdr: true, endColorHex: 0xd92600, drag: 1.5, opacity: 0.92 }
+            : { drag: 2.0, endColorHex: 0x27272a, opacity: 0.72 }
         );
       } else if (Math.abs(racer.slipAngle) > 0.16 && racer.speedMps > 18 && Math.random() < dt * 28) {
         const isShow = racer.status === 'SHOW DRIFT';
@@ -1780,13 +2122,14 @@ export class RaceScene {
           racer.x - fwdX * 1.5 + rightX * side,
           0.35,
           racer.z - fwdZ * 1.5 + rightZ * side,
-          (Math.random() - 0.5) * 3.5,
-          2.6,
-          (Math.random() - 0.5) * 3.5,
-          isShow ? 0xffb347 : 0xb8bec8,
-          0.52,
-          0.42,
-          1.85
+          (Math.random() - 0.5) * 3.2,
+          2.4 + Math.random() * 1.2,
+          (Math.random() - 0.5) * 3.2,
+          isShow ? 0xffc857 : 0xd0d7e2,
+          0.62,
+          0.44,
+          2.05,
+          { drag: 2.4, hdr: isShow, endColorHex: isShow ? 0xff5500 : 0x6b7280, opacity: isShow ? 0.78 : 0.62 }
         );
       }
     }
@@ -1839,19 +2182,23 @@ export class RaceScene {
         this.wreckMeshes.set(wreck.id, mesh);
         this.dynamicGroup.add(mesh);
       }
-      // Persistent dark smoke & fire embers rising from permanent wrecks
-      if (Math.random() < dt * 9) {
+      // Persistent dark stylized smoke & glowing HDR embers rising from permanent wrecks
+      if (Math.random() < dt * 10) {
+        const isEmber = Math.random() < 0.32;
         this.spawnParticle(
-          wreck.x + (Math.random() - 0.5) * 1.5,
-          1.2,
-          wreck.z + (Math.random() - 0.5) * 1.5,
-          (Math.random() - 0.5) * 1.8,
-          6.2,
-          (Math.random() - 0.5) * 1.8,
-          Math.random() < 0.3 ? 0xff4500 : 0x18181b,
-          1.1,
-          0.7,
-          3.0
+          wreck.x + (Math.random() - 0.5) * 1.4,
+          1.15,
+          wreck.z + (Math.random() - 0.5) * 1.4,
+          (Math.random() - 0.5) * 2.2,
+          isEmber ? 7.5 + Math.random() * 3.5 : 5.4,
+          (Math.random() - 0.5) * 2.2,
+          isEmber ? 0xff7718 : 0x16161a,
+          isEmber ? 0.55 : 1.25,
+          isEmber ? 0.36 : 0.72,
+          isEmber ? 0.08 : 3.2,
+          isEmber
+            ? { kind: 'spark', hdr: true, gravity: -8, endColorHex: 0xff2200, opacity: 0.95 }
+            : { drag: 1.4, endColorHex: 0x33333c, opacity: 0.76 }
         );
       }
     }
@@ -1879,14 +2226,47 @@ export class RaceScene {
     for (const [id, entry] of this.mineMeshes.entries()) {
       if (!mineIds.has(id)) {
         this.dynamicGroup.remove(entry.group);
+        entry.ledMat.dispose();
         this.mineMeshes.delete(id);
       }
     }
 
-    // 5. Sync projectiles (bullets & homing missiles)
-    const projIds = new Set<number>();
+    // 5. Sync projectiles (ALL bullets batched in 1 InstancedMesh draw call; homing missiles keep 3D rocket meshes!)
+    const missileIds = new Set<number>();
+    const activeBulletIds = new Set<number>();
+    let bulletCount = 0;
+
     for (const p of state.projectiles) {
-      projIds.add(p.id);
+      if (p.kind === 'bullet') {
+        activeBulletIds.add(p.id);
+        if (!this.seenBulletIds.has(p.id)) {
+          this.seenBulletIds.add(p.id);
+          this.spawnParticle(
+            p.x,
+            p.y,
+            p.z,
+            Math.sin(p.heading) * 6,
+            0.5,
+            Math.cos(p.heading) * 6,
+            0xfff2a8,
+            0.09,
+            0.52,
+            0.08,
+            { hdr: true, endColorHex: 0xff6b00, opacity: 0.95 }
+          );
+        }
+        if (bulletCount < MAX_BULLET_INST) {
+          this.fxDummy.position.set(p.x, p.y, p.z);
+          this.fxDummy.rotation.set(0, p.heading, 0);
+          this.fxDummy.scale.set(1, 1, 1);
+          this.fxDummy.updateMatrix();
+          this.bulletInst.setMatrixAt(bulletCount, this.fxDummy.matrix);
+          bulletCount++;
+        }
+        continue;
+      }
+
+      missileIds.add(p.id);
       let g = this.projectileMeshes.get(p.id);
       if (!g) {
         g = this.createProjectileVisual(p.kind, p.color);
@@ -1896,24 +2276,35 @@ export class RaceScene {
       g.position.set(p.x, p.y, p.z);
       g.rotation.y = p.heading;
 
-      if (p.kind === 'missile' && Math.random() < dt * 45) {
+      if (Math.random() < dt * 45) {
+        const isCore = Math.random() < 0.42;
         this.spawnParticle(
-          p.x - Math.sin(p.heading) * 1.4,
+          p.x - Math.sin(p.heading) * 1.5,
           p.y,
-          p.z - Math.cos(p.heading) * 1.4,
-          (Math.random() - 0.5) * 2,
-          1.2,
-          (Math.random() - 0.5) * 2,
-          Math.random() < 0.45 ? 0xff7700 : 0xd4d4d8,
-          0.38,
-          0.45,
-          1.5
+          p.z - Math.cos(p.heading) * 1.5,
+          (Math.random() - 0.5) * 1.8,
+          1.2 + Math.random() * 0.8,
+          (Math.random() - 0.5) * 1.8,
+          isCore ? 0xff9e2c : 0xe4e4ec,
+          isCore ? 0.22 : 0.52,
+          isCore ? 0.48 : 0.46,
+          isCore ? 0.14 : 1.75,
+          isCore
+            ? { hdr: true, endColorHex: 0xff3b00, opacity: 0.95 }
+            : { drag: 2.2, endColorHex: 0x71717a, opacity: 0.68 }
         );
       }
     }
+    this.bulletInst.count = bulletCount;
+    if (bulletCount > 0) this.bulletInst.instanceMatrix.needsUpdate = true;
+    for (const id of Array.from(this.seenBulletIds)) {
+      if (!activeBulletIds.has(id)) this.seenBulletIds.delete(id);
+    }
     for (const [id, g] of this.projectileMeshes.entries()) {
-      if (!projIds.has(id)) {
+      if (!missileIds.has(id)) {
         this.fxGroup.remove(g);
+        const tipMat = g.userData.tipMat as THREE.Material | undefined;
+        if (tipMat) tipMat.dispose();
         this.projectileMeshes.delete(id);
       }
     }
@@ -1941,72 +2332,167 @@ export class RaceScene {
       }
     }
 
-    // 7. Sync explosion / hit / lucky-save / drop bursts
+    // 7. Sync explosion / hit / lucky-save / drop bursts (muzzle & hit emit instanced particles with ZERO mesh allocation!)
     const burstIds = new Set<number>();
     for (const b of state.bursts) {
       burstIds.add(b.id);
+      const needsMesh = b.kind !== 'muzzle' && b.kind !== 'hit';
       let entry = this.burstMeshes.get(b.id);
       if (!entry) {
-        entry = this.createBurstVisual(b.color);
-        entry.mesh.position.set(b.x, b.y, b.z);
-        entry.ring.position.set(b.x, 0.25, b.z);
-        this.burstMeshes.set(b.id, entry);
-        this.fxGroup.add(entry.mesh, entry.ring);
+        if (needsMesh) {
+          entry = this.createBurstVisual(b.color);
+          entry.mesh.position.set(b.x, b.y, b.z);
+          entry.ring.position.set(b.x, 0.25, b.z);
+          this.burstMeshes.set(b.id, entry);
+          this.fxGroup.add(entry.mesh, entry.ring);
+        } else {
+          if (b.kind === 'hit' && !this.seenHitBurstIds.has(b.id)) {
+            this.seenHitBurstIds.add(b.id);
+            for (let k = 0; k < 5; k++) {
+              const ang = Math.random() * Math.PI * 2;
+              const spd = 6 + Math.random() * 12;
+              this.spawnParticle(
+                b.x,
+                b.y + 0.4,
+                b.z,
+                Math.cos(ang) * spd,
+                4 + Math.random() * 7,
+                Math.sin(ang) * spd,
+                0xffe680,
+                0.24 + Math.random() * 0.16,
+                0.72,
+                0.12,
+                { kind: 'spark', hdr: true, gravity: -26, bounce: true, endColorHex: 0xff5500, opacity: 0.95 }
+              );
+            }
+          }
+          continue;
+        }
 
         if (b.kind === 'explosion') {
-          this.shakeIntensity = Math.max(this.shakeIntensity, b.radius > 10 ? 2.8 : 1.4);
-          const count = b.radius > 10 ? 18 : 10;
-          for (let k = 0; k < count; k++) {
+          const isBig = b.radius > 10;
+          this.shakeIntensity = Math.max(this.shakeIntensity, isBig ? 3.2 : 1.6);
+
+          // Layer 2: Bold stylized chunky faceted fireballs -> transitioning white-yellow -> blazing orange -> dark smoke mushroom!
+          const fireCount = isBig ? 16 : 9;
+          for (let k = 0; k < fireCount; k++) {
             const ang = Math.random() * Math.PI * 2;
-            const spd = 6 + Math.random() * 18;
+            const spd = (isBig ? 3.5 : 2.2) + Math.random() * (isBig ? 9.5 : 5.5);
+            this.spawnParticle(
+              b.x + (Math.random() - 0.5) * (isBig ? 2.4 : 1.2),
+              b.y + 0.5 + Math.random() * 1.0,
+              b.z + (Math.random() - 0.5) * (isBig ? 2.4 : 1.2),
+              Math.cos(ang) * spd,
+              (isBig ? 7.5 : 4.8) + Math.random() * 8.5,
+              Math.sin(ang) * spd,
+              k % 3 === 0 ? 0xfff5b8 : k % 3 === 1 ? 0xff7b14 : 0xff3b08,
+              (isBig ? 1.05 : 0.72) + Math.random() * 0.45,
+              isBig ? 1.45 : 0.95,
+              isBig ? 4.1 : 2.5,
+              {
+                hdr: k % 3 !== 2,
+                drag: 2.4,
+                endColorHex: 0x222228,
+                opacity: 0.94,
+              }
+            );
+          }
+
+          // Layer 3a: Bouncing glowing HDR sparks with real gravity!
+          const sparkCount = isBig ? 16 : 9;
+          for (let k = 0; k < sparkCount; k++) {
+            const ang = Math.random() * Math.PI * 2;
+            const spd = 9 + Math.random() * 19;
             this.spawnParticle(
               b.x,
-              b.y,
+              b.y + 0.6,
               b.z,
               Math.cos(ang) * spd,
-              6 + Math.random() * 14,
+              8 + Math.random() * 14,
               Math.sin(ang) * spd,
-              k % 2 === 0 ? 0xff6b00 : 0xfacc15,
-              0.7 + Math.random() * 0.4,
+              k % 2 === 0 ? 0xfff08a : 0xff6b00,
+              0.55 + Math.random() * 0.45,
+              0.9,
+              0.2,
+              {
+                kind: 'spark',
+                hdr: true,
+                gravity: -30,
+                bounce: true,
+                endColorHex: 0xff2a00,
+                opacity: 0.98,
+              }
+            );
+          }
+
+          // Layer 3b: Tumbling charred scrap metal debris chunks bouncing on the asphalt!
+          const debrisCount = isBig ? 9 : 4;
+          for (let k = 0; k < debrisCount; k++) {
+            const ang = Math.random() * Math.PI * 2;
+            const spd = 6 + Math.random() * 14;
+            this.spawnParticle(
+              b.x,
+              b.y + 0.8,
+              b.z,
+              Math.cos(ang) * spd,
+              9 + Math.random() * 11,
+              Math.sin(ang) * spd,
+              k % 2 === 0 ? 0x27272f : 0x52525b,
+              0.9 + Math.random() * 0.45,
+              1.1,
               0.65,
-              0.1
+              {
+                kind: 'debris',
+                gravity: -32,
+                bounce: true,
+                opacity: 0.96,
+              }
             );
           }
         }
       }
       const p = b.age / b.maxAge;
-      const scale = Math.max(0.1, b.radius * (0.25 + p * 0.95));
-      entry.mesh.scale.setScalar(scale * (1 - p * 0.45));
-      (entry.mesh.material as THREE.MeshBasicMaterial).opacity = Math.max(0, (1 - p) * 0.85);
-      entry.ring.scale.setScalar(scale * 1.45);
-      (entry.ring.material as THREE.MeshBasicMaterial).opacity = Math.max(0, (1 - p) * 0.75);
+      const isExplosion = b.kind === 'explosion';
+      // Punchy short-lived white-hot flash core (never a giant flat red dome covering the track!)
+      const flashP = isExplosion ? Math.min(1, p / 0.34) : p;
+      const coreScale = isExplosion
+        ? Math.max(0.1, Math.min(4.8, b.radius * 0.42) * (0.3 + flashP * 0.85))
+        : Math.max(0.1, b.radius * (0.25 + p * 0.75));
+      entry.mesh.scale.setScalar(coreScale * (1 - flashP * 0.35));
+      (entry.mesh.material as THREE.MeshBasicMaterial).opacity = Math.max(0, (1 - flashP) * (isExplosion ? 0.92 : 0.72));
+
+      // Sleek razor-thin shockwave ring zipping outward cleanly
+      const ringScale = Math.max(0.1, Math.min(12.5, b.radius * 0.92) * (0.25 + p * 1.05));
+      entry.ring.scale.setScalar(ringScale);
+      (entry.ring.material as THREE.MeshBasicMaterial).opacity = Math.max(0, (1 - p) * (1 - p) * 0.55);
     }
     for (const [id, entry] of this.burstMeshes.entries()) {
       if (!burstIds.has(id)) {
         this.fxGroup.remove(entry.mesh, entry.ring);
+        (entry.mesh.material as THREE.Material).dispose();
+        (entry.ring.material as THREE.Material).dispose();
         this.burstMeshes.delete(id);
       }
     }
+    for (const id of Array.from(this.seenHitBurstIds)) {
+      if (!burstIds.has(id)) this.seenHitBurstIds.delete(id);
+    }
 
-    // 8. Sync tire skidmarks
-    const skidIds = new Set<number>();
-    for (const sk of state.skidMarks) {
-      skidIds.add(sk.id);
-      if (!this.skidMeshes.has(sk.id)) {
-        const m = new THREE.Mesh(this.skidGeo, this.skidMat);
-        m.rotation.x = -Math.PI / 2;
-        m.rotation.z = -sk.heading;
-        m.position.set(sk.x, 0.085, sk.z);
-        this.skidMeshes.set(sk.id, m);
-        this.fxGroup.add(m);
-      }
+    // 8. Sync tire skidmarks in 1 single GPU InstancedMesh draw call!
+    let skidCount = 0;
+    const totalSkids = state.skidMarks.length;
+    const skidStart = Math.max(0, totalSkids - MAX_SKID_INST);
+    for (let i = skidStart; i < totalSkids; i++) {
+      const sk = state.skidMarks[i];
+      this.fxDummy.position.set(sk.x, 0.085, sk.z);
+      this.fxDummy.rotation.set(0, sk.heading, 0);
+      this.fxDummy.scale.set(1, 1, 1);
+      this.fxDummy.updateMatrix();
+      this.skidInst.setMatrixAt(skidCount, this.fxDummy.matrix);
+      skidCount++;
     }
-    for (const [id, m] of this.skidMeshes.entries()) {
-      if (!skidIds.has(id)) {
-        this.fxGroup.remove(m);
-        this.skidMeshes.delete(id);
-      }
-    }
+    this.skidInst.count = skidCount;
+    if (skidCount > 0) this.skidInst.instanceMatrix.needsUpdate = true;
 
     // 9. Ambient chimney smoke, rotating 8K radar dishes & cheering alien grandstands!
     this.animateTrackAtmosphere(dt, state.elapsed);
@@ -2188,26 +2674,6 @@ export class RaceScene {
     blR.position.set(width * 0.32, 0.78, -length * 0.5 - 0.04);
     proceduralBody.add(blL, blR);
 
-    // Optional .glb car model override via public/models/manifest.json ("cars": { "standard": "./models/cars/..." })
-    const attachCarGlb = (url: string | undefined) => {
-      if (!url) return;
-      void modelLibrary.loadNormalizedModel(url, length, 'length').then((loaded) => {
-        if (!loaded || this.disposed || !group.parent) return;
-        // Propagate team primary tint lightly to neutral/untextured meshes if desired, or keep PBR intact
-        loaded.traverse((obj) => {
-          obj.userData.racerId = racer.id;
-        });
-        proceduralBody.visible = false;
-        group.add(loaded);
-      });
-    };
-    const syncManifest = modelLibrary.getManifestSync();
-    if (syncManifest) {
-      attachCarGlb(syncManifest.cars?.[archetype]);
-    } else {
-      void modelLibrary.loadManifest().then((m) => attachCarGlb(m.cars?.[archetype]));
-    }
-
     // Floating tactical HUD label sprite
     const labelCanvas = document.createElement('canvas');
     labelCanvas.width = 160;
@@ -2230,18 +2696,36 @@ export class RaceScene {
       brakeMat,
       frontWheelL,
       frontWheelR,
+      modular: null,
       labelSprite,
       labelCanvas,
       labelCtx,
       labelTex,
       lastLabelKey: '',
     };
+
+    // Attach our real modular Blender 3D car + socketed upgrades (falls back cleanly to procedural while loading!)
+    const isNightMode =
+      !this.useParisKit ||
+      this.currentSkyMood === 'neon_night' ||
+      this.currentSkyMood === 'purple_dusk' ||
+      this.currentSkyMood === 'cyber_twilight';
+    void carKitLoader.buildModularCar(racer, isNightMode).then((assembled) => {
+      if (!assembled || this.disposed || !group.parent) return;
+      proceduralBody.visible = false;
+      group.add(assembled.root);
+      visual.modular = assembled;
+      visual.brakeMat = assembled.brakeMat;
+      labelSprite.position.y = assembled.isTruck ? 3.85 : 3.25;
+    });
+
     this.updateCarLabel(visual, racer, false);
     return visual;
   }
 
   private updateCarLabel(visual: CarVisual, racer: RacerState, isCamarote: boolean): void {
-    const hpPct = Math.max(0, Math.round((racer.hp / racer.maxHp) * 100));
+    const rawHpPct = Math.max(0, Math.round((racer.hp / racer.maxHp) * 100));
+    const hpPct = rawHpPct <= 0 ? 0 : rawHpPct >= 100 ? 100 : Math.round(rawHpPct / 5) * 5;
     const key = `${racer.driver.teamCode}_${hpPct}_${racer.kills}_${isCamarote ? 1 : 0}`;
     if (key === visual.lastLabelKey) return;
     visual.lastLabelKey = key;
@@ -2298,7 +2782,10 @@ export class RaceScene {
       roughness: 0.95,
       metalness: 0.3,
     });
-    const emberMat = new THREE.MeshBasicMaterial({ color: 0xff4500 });
+    const emberMat = new THREE.MeshBasicMaterial({
+      color: new THREE.Color(0xff5a14).multiplyScalar(2.4),
+      toneMapped: false,
+    });
 
     const hull = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.9, 4.2), charMat);
     hull.position.y = 0.55;
@@ -2326,12 +2813,9 @@ export class RaceScene {
 
   private createMineVisual(): { group: THREE.Group; ledMat: THREE.MeshBasicMaterial } {
     const group = new THREE.Group();
-    const body = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.9, 1.1, 0.32, 10),
-      new THREE.MeshStandardMaterial({ color: 0x27272a, metalness: 0.7, roughness: 0.4 })
-    );
+    const body = new THREE.Mesh(this.mineBodyGeo, this.mineBodyMat);
     const ledMat = new THREE.MeshBasicMaterial({ color: 0xff2222 });
-    const led = new THREE.Mesh(new THREE.SphereGeometry(0.32, 8, 8), ledMat);
+    const led = new THREE.Mesh(this.mineLedGeo, ledMat);
     led.position.y = 0.22;
     group.add(body, led);
     return { group, ledMat };
@@ -2340,22 +2824,13 @@ export class RaceScene {
   private createProjectileVisual(kind: 'bullet' | 'missile', colorHex: string): THREE.Group {
     const group = new THREE.Group();
     if (kind === 'missile') {
-      const body = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.24, 0.28, 2.2, 8),
-        new THREE.MeshStandardMaterial({ color: 0xe5e7eb, metalness: 0.6, roughness: 0.3 })
-      );
-      body.rotation.x = Math.PI / 2;
-      const tip = new THREE.Mesh(
-        new THREE.ConeGeometry(0.26, 0.7, 8),
-        new THREE.MeshBasicMaterial({ color: colorHex })
-      );
-      tip.rotation.x = Math.PI / 2;
+      const body = new THREE.Mesh(this.missileBodyGeo, this.missileBodyMat);
+      const tipMat = new THREE.MeshBasicMaterial({ color: colorHex });
+      const tip = new THREE.Mesh(this.missileTipGeo, tipMat);
       tip.position.z = 1.4;
-      const flame = new THREE.Mesh(
-        new THREE.SphereGeometry(0.45, 8, 8),
-        new THREE.MeshBasicMaterial({ color: 0xffaa00 })
-      );
+      const flame = new THREE.Mesh(this.missileFlameGeo, this.missileFlameMat);
       flame.position.z = -1.2;
+      group.userData.tipMat = tipMat;
       group.add(body, tip, flame);
     } else {
       const bolt = new THREE.Mesh(this.bulletGeo, this.bulletMat);
@@ -2399,25 +2874,27 @@ export class RaceScene {
   }
 
   private createBurstVisual(colorHex: string): { mesh: THREE.Mesh; ring: THREE.Mesh } {
+    const coreCol = new THREE.Color(0xfff1b8).lerp(new THREE.Color(colorHex), 0.35).multiplyScalar(2.4);
+    const ringCol = new THREE.Color(colorHex).multiplyScalar(1.8);
     const mesh = new THREE.Mesh(
-      new THREE.SphereGeometry(1, 14, 12),
+      this.burstCoreGeo,
       new THREE.MeshBasicMaterial({
-        color: colorHex,
+        color: coreCol,
         transparent: true,
-        opacity: 0.85,
+        opacity: 0.92,
         depthWrite: false,
+        toneMapped: false,
       })
     );
-    const ringGeo = new THREE.RingGeometry(0.72, 1.0, 24);
-    ringGeo.rotateX(-Math.PI / 2);
     const ring = new THREE.Mesh(
-      ringGeo,
+      this.burstRingGeo,
       new THREE.MeshBasicMaterial({
-        color: colorHex,
+        color: ringCol,
         transparent: true,
-        opacity: 0.75,
+        opacity: 0.55,
         side: THREE.DoubleSide,
         depthWrite: false,
+        toneMapped: false,
       })
     );
     return { mesh, ring };
@@ -2433,40 +2910,130 @@ export class RaceScene {
     colorHex: number,
     maxAge: number,
     startScale: number,
-    endScale: number
+    endScale: number,
+    opts?: SpawnParticleOptions
   ): void {
-    if (this.particles.length > 180) return;
-    const mat = new THREE.MeshBasicMaterial({
-      color: colorHex,
-      transparent: true,
-      opacity: 0.72,
-      depthWrite: false,
+    if (this.particles.length >= 260) return;
+    const isHdr = Boolean(opts?.hdr);
+    const pool: ParticlePoolKind =
+      opts?.kind === 'spark'
+        ? 'spark'
+        : opts?.kind === 'debris'
+          ? 'debris'
+          : isHdr
+            ? 'fire'
+            : 'smoke';
+    const startColor = new THREE.Color(colorHex);
+    if (isHdr) startColor.multiplyScalar(2.0);
+    const endColor = opts?.endColorHex !== undefined ? new THREE.Color(opts.endColorHex) : null;
+
+    this.particles.push({
+      pool,
+      x,
+      y,
+      z,
+      rx: Math.random() * Math.PI,
+      ry: Math.random() * Math.PI,
+      rz: Math.random() * Math.PI,
+      vx,
+      vy,
+      vz,
+      spinX: (Math.random() - 0.5) * (pool === 'debris' ? 11 : 4.2),
+      spinY: (Math.random() - 0.5) * (pool === 'debris' ? 11 : 4.2),
+      spinZ: (Math.random() - 0.5) * (pool === 'debris' ? 11 : 4.2),
+      gravity: opts?.gravity ?? 0,
+      drag: opts?.drag ?? 0,
+      bounce: Boolean(opts?.bounce),
+      age: 0,
+      maxAge,
+      startScale,
+      endScale,
+      startColor,
+      endColor,
     });
-    const mesh = new THREE.Mesh(this.particleGeo, mat);
-    mesh.position.set(x, y, z);
-    mesh.scale.setScalar(startScale);
-    this.fxGroup.add(mesh);
-    this.particles.push({ mesh, vx, vy, vz, age: 0, maxAge, startScale, endScale, mat });
   }
 
   private updateParticles(dt: number): void {
     const alive: Particle[] = [];
-    for (const p of this.particles) {
+    let smokeN = 0;
+    let fireN = 0;
+    let sparkN = 0;
+    let debrisN = 0;
+
+    for (let i = 0; i < this.particles.length; i++) {
+      const p = this.particles[i];
       p.age += dt;
-      if (p.age >= p.maxAge) {
-        this.fxGroup.remove(p.mesh);
-        p.mat.dispose();
-        continue;
-      }
+      if (p.age >= p.maxAge) continue;
+
       const t = p.age / p.maxAge;
-      p.mesh.position.x += p.vx * dt;
-      p.mesh.position.y += p.vy * dt;
-      p.mesh.position.z += p.vz * dt;
-      p.mesh.scale.setScalar(p.startScale + (p.endScale - p.startScale) * t);
-      p.mat.opacity = Math.max(0, (1 - t) * 0.72);
+      if (p.gravity !== 0) p.vy += p.gravity * dt;
+      if (p.drag > 0) {
+        const damp = Math.max(0, 1 - p.drag * dt);
+        p.vx *= damp;
+        p.vz *= damp;
+      }
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.z += p.vz * dt;
+
+      if (p.bounce && p.y < 0.14) {
+        p.y = 0.14;
+        p.vy = Math.abs(p.vy) * 0.42;
+        p.vx *= 0.72;
+        p.vz *= 0.72;
+      }
+
+      p.rx += p.spinX * dt;
+      p.ry += p.spinY * dt;
+      p.rz += p.spinZ * dt;
+
+      // Smooth fade-out shrink on final 25% of lifetime so instanced puffs vanish softly without per-mesh material alpha!
+      const lifeShrink = t > 0.72 ? Math.max(0.05, 1 - (t - 0.72) / 0.28) : 1.0;
+      const sc = (p.startScale + (p.endScale - p.startScale) * t) * lifeShrink;
+
+      this.fxDummy.position.set(p.x, p.y, p.z);
+      this.fxDummy.rotation.set(p.rx, p.ry, p.rz);
+      this.fxDummy.scale.setScalar(sc);
+      this.fxDummy.updateMatrix();
+
+      if (p.endColor) {
+        this.fxColor.copy(p.startColor).lerp(p.endColor, Math.min(1, t * 1.15));
+      } else {
+        this.fxColor.copy(p.startColor);
+      }
+
+      if (p.pool === 'smoke' && smokeN < MAX_SMOKE_INST) {
+        this.smokeInst.setMatrixAt(smokeN, this.fxDummy.matrix);
+        this.smokeInst.setColorAt(smokeN, this.fxColor);
+        smokeN++;
+      } else if (p.pool === 'fire' && fireN < MAX_FIRE_INST) {
+        this.fireInst.setMatrixAt(fireN, this.fxDummy.matrix);
+        this.fireInst.setColorAt(fireN, this.fxColor);
+        fireN++;
+      } else if (p.pool === 'spark' && sparkN < MAX_SPARK_INST) {
+        this.sparkInst.setMatrixAt(sparkN, this.fxDummy.matrix);
+        this.sparkInst.setColorAt(sparkN, this.fxColor);
+        sparkN++;
+      } else if (p.pool === 'debris' && debrisN < MAX_DEBRIS_INST) {
+        this.debrisInst.setMatrixAt(debrisN, this.fxDummy.matrix);
+        this.debrisInst.setColorAt(debrisN, this.fxColor);
+        debrisN++;
+      }
       alive.push(p);
     }
+
     this.particles = alive;
+    const commitPool = (inst: THREE.InstancedMesh, n: number) => {
+      inst.count = n;
+      if (n > 0) {
+        inst.instanceMatrix.needsUpdate = true;
+        if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
+      }
+    };
+    commitPool(this.smokeInst, smokeN);
+    commitPool(this.fireInst, fireN);
+    commitPool(this.sparkInst, sparkN);
+    commitPool(this.debrisInst, debrisN);
   }
 
   // ---- Camera & Public Controls ----
@@ -2525,13 +3092,14 @@ export class RaceScene {
     );
     this.camera.lookAt(this.camTarget.x, 0, this.camTarget.z);
 
-    // Keep tight 2048x2048 shadow frustum snapped around camTarget (zero jitter + refreshes when panning!)
+    // Keep tight 1024x1024 shadow frustum snapped around camTarget (in live race, respect the 15-20Hz throttle!)
     if (this.useFocusedShadow) {
-      const snapX = Math.round(this.camTarget.x / 2) * 2;
-      const snapZ = Math.round(this.camTarget.z / 2) * 2;
+      const snapStep = this.inLiveRace ? 6 : 2;
+      const snapX = Math.round(this.camTarget.x / snapStep) * snapStep;
+      const snapZ = Math.round(this.camTarget.z / snapStep) * snapStep;
       this.sunLight.target.position.set(snapX, 0, snapZ);
       this.sunLight.position.set(snapX + this.sunOffset.x, this.sunOffset.y, snapZ + this.sunOffset.z);
-      if (snapX !== this.lastShadowSnapX || snapZ !== this.lastShadowSnapZ) {
+      if (!this.inLiveRace && (snapX !== this.lastShadowSnapX || snapZ !== this.lastShadowSnapZ)) {
         this.lastShadowSnapX = snapX;
         this.lastShadowSnapZ = snapZ;
         this.renderer.shadowMap.needsUpdate = true;
@@ -2560,7 +3128,7 @@ export class RaceScene {
       this.composer.setSize(width, height);
     }
     if (this.bloomPass) {
-      this.bloomPass.resolution.set(Math.max(1, Math.floor(width * 0.5)), Math.max(1, Math.floor(height * 0.5)));
+      this.bloomPass.resolution.set(Math.max(1, Math.floor(width * 0.35)), Math.max(1, Math.floor(height * 0.35)));
     }
   }
 
@@ -2648,12 +3216,19 @@ export class RaceScene {
 
     for (const g of this.projectileMeshes.values()) this.fxGroup.remove(g);
     this.projectileMeshes.clear();
+    this.seenBulletIds.clear();
+    this.seenHitBurstIds.clear();
     for (const d of this.dropMeshes.values()) this.fxGroup.remove(d.group);
     this.dropMeshes.clear();
     for (const b of this.burstMeshes.values()) this.fxGroup.remove(b.mesh, b.ring);
     this.burstMeshes.clear();
-    for (const m of this.skidMeshes.values()) this.fxGroup.remove(m);
-    this.skidMeshes.clear();
+    this.particles = [];
+    if (this.smokeInst) this.smokeInst.count = 0;
+    if (this.fireInst) this.fireInst.count = 0;
+    if (this.sparkInst) this.sparkInst.count = 0;
+    if (this.debrisInst) this.debrisInst.count = 0;
+    if (this.skidInst) this.skidInst.count = 0;
+    if (this.bulletInst) this.bulletInst.count = 0;
   }
 
   private clearGroup(group: THREE.Group): void {
@@ -2673,10 +3248,10 @@ export class RaceScene {
     for (const tex of this.cachedTextureSet) tex.dispose();
     this.tiledTextureCache.clear();
     this.cachedTextureSet.clear();
-    if (this.sunsetEnvRT) {
-      this.sunsetEnvRT.dispose();
-      this.sunsetEnvRT = null;
+    for (const rt of this.envCache.values()) {
+      rt.dispose();
     }
+    this.envCache.clear();
     if (this.composer) {
       this.composer.dispose();
       this.composer = null;

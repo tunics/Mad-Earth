@@ -21,6 +21,7 @@ import type {
   CustomTrackBlueprint,
   GroundBrushMaterial,
   LegoBlockKind,
+  SkyMoodId,
   TrackBillboard,
   TrackProp,
   TrackPropKind,
@@ -37,6 +38,8 @@ import {
   getParisGpNightBlueprint,
   loadCustomTrackBlueprints,
   saveCustomTrackBlueprint,
+  SKY_MOOD_ORDER,
+  SKY_MOOD_PRESETS,
   smoothControlPoints,
   TRACK_CATALOG,
   TRACK_THEME_PRESETS,
@@ -269,12 +272,48 @@ export const TrackEditorView: React.FC<TrackEditorViewProps> = ({
     window.setTimeout(() => setToastMsg((cur) => (cur === msg ? null : cur)), 2800);
   };
 
-  // Build real TrackDefinition & pinch risk diagnostics live
-  const builtTrack = useMemo(() => buildTrackFromBlueprint(blueprint), [blueprint]);
+  // Build real TrackDefinition & pinch risk diagnostics live (exclude skyMood so sky switches stay 0ms instant!)
+  const blueprintCore = useMemo(() => {
+    const { skyMood: _ignored, ...rest } = blueprint;
+    return rest;
+  }, [
+    blueprint.id,
+    blueprint.name,
+    blueprint.subtitle,
+    blueprint.profileTag,
+    blueprint.themePresetId,
+    blueprint.theme,
+    blueprint.controlPoints,
+    blueprint.trackWidth,
+    blueprint.shoulderWidth,
+    blueprint.oilSpecs,
+    blueprint.billboards,
+    blueprint.props,
+    blueprint.groundPaint,
+    blueprint.legoCells,
+    blueprint.treeClusters,
+    blueprint.useParisKit,
+    blueprint.parisAutoPopulate,
+  ]);
+  const builtTrack = useMemo(
+    () => buildTrackFromBlueprint({ ...blueprintCore, skyMood: blueprint.skyMood }),
+    [blueprintCore]
+  );
   const pinchAnalysis = useMemo(
     () => analyzeTrackPinchRisks(blueprint.controlPoints, blueprint.trackWidth, blueprint.shoulderWidth),
     [blueprint.controlPoints, blueprint.trackWidth, blueprint.shoulderWidth]
   );
+
+  // Live 3D Performance readout (updated gently every 600ms)
+  const [perfStats, setPerfStats] = useState<{
+    fps: number;
+    calls: number;
+    triangles: number;
+    geometries: number;
+    textures: number;
+    width: number;
+    height: number;
+  } | null>(null);
 
   // SVG 2D Canvas Ref
   const svgRef = useRef<SVGSVGElement | null>(null);
@@ -290,7 +329,7 @@ export const TrackEditorView: React.FC<TrackEditorViewProps> = ({
 
     const scene = new RaceScene(container);
     previewSceneRef.current = scene;
-    scene.loadTrack(builtTrack);
+    scene.loadTrack({ ...builtTrack, skyMood: blueprint.skyMood });
 
     let rafId = 0;
     let lastTime = performance.now();
@@ -302,6 +341,10 @@ export const TrackEditorView: React.FC<TrackEditorViewProps> = ({
     };
     rafId = requestAnimationFrame(animate);
 
+    const perfTimer = window.setInterval(() => {
+      setPerfStats(scene.getPerfStats());
+    }, 600);
+
     const ro = new ResizeObserver(() => {
       scene.resize();
     });
@@ -309,6 +352,7 @@ export const TrackEditorView: React.FC<TrackEditorViewProps> = ({
 
     return () => {
       cancelAnimationFrame(rafId);
+      window.clearInterval(perfTimer);
       ro.disconnect();
       scene.dispose();
       previewSceneRef.current = null;
@@ -316,13 +360,25 @@ export const TrackEditorView: React.FC<TrackEditorViewProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Debounced sync of blueprint changes into the Live 3D Scene
+  // Debounced sync of structural blueprint changes into the Live 3D Scene
+  const isFirstTrackSyncRef = useRef(true);
   useEffect(() => {
+    if (isFirstTrackSyncRef.current) {
+      isFirstTrackSyncRef.current = false;
+      return;
+    }
     const timer = window.setTimeout(() => {
-      previewSceneRef.current?.loadTrack(builtTrack);
+      previewSceneRef.current?.loadTrack({ ...builtTrack, skyMood: blueprint.skyMood });
     }, 85);
     return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [builtTrack]);
+
+  // Instant 0ms Sky Mood update without rebuilding track meshes!
+  useEffect(() => {
+    if (!blueprint.useParisKit) return;
+    previewSceneRef.current?.setSkyMood(blueprint.skyMood ?? 'golden_sunset');
+  }, [blueprint.skyMood, blueprint.useParisKit]);
 
   // Convert pointer event to world (x, z) inside [-255, 255]
   const clientToWorld = (clientX: number, clientY: number): Vec2 | null => {
@@ -859,6 +915,7 @@ export const TrackEditorView: React.FC<TrackEditorViewProps> = ({
           subtitle: parsed.subtitle || 'Importado via JSON',
           profileTag: parsed.profileTag || 'Customizado',
           themePresetId: parsed.themePresetId || 'paris',
+          skyMood: parsed.skyMood,
           controlPoints: parsed.controlPoints,
           trackWidth: parsed.trackWidth || 19.5,
           shoulderWidth: parsed.shoulderWidth || 4.2,
@@ -2166,18 +2223,65 @@ export const TrackEditorView: React.FC<TrackEditorViewProps> = ({
             </button>
           </div>
 
+          {/* Instant Sky / Atmosphere Mood Bar (AgX Diorama Lighting — 0ms Live Switch!) */}
+          {blueprint.useParisKit && (
+            <div className="px-2.5 py-1.5 bg-[#090b12] border-b border-zinc-800/80 flex items-center gap-1 overflow-x-auto z-10">
+              <span className="text-[9px] font-mono uppercase tracking-wider text-zinc-400 mr-1 shrink-0">
+                Céu:
+              </span>
+              {SKY_MOOD_ORDER.map((moodId: SkyMoodId) => {
+                const preset = SKY_MOOD_PRESETS[moodId];
+                const active = (blueprint.skyMood ?? 'golden_sunset') === moodId;
+                return (
+                  <button
+                    key={moodId}
+                    type="button"
+                    title={preset.label}
+                    onClick={() => setBlueprint((prev) => ({ ...prev, skyMood: moodId }))}
+                    className={`px-2 py-1 rounded border text-[10px] font-mono flex items-center gap-1.5 shrink-0 cursor-pointer transition-all ${
+                      active
+                        ? 'bg-zinc-800 border-fuchsia-400 text-white font-bold shadow-[0_0_10px_rgba(232,121,249,0.28)]'
+                        : 'bg-zinc-950/90 border-zinc-800 text-zinc-300 hover:bg-zinc-900 hover:border-zinc-700'
+                    }`}
+                  >
+                    <span
+                      className="w-2.5 h-2.5 rounded-full border border-white/25 shrink-0"
+                      style={{ background: preset.swatch }}
+                    />
+                    <span>{preset.emoji} {preset.shortLabel}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
           <div
             ref={previewMountRef}
             className="flex-1 relative cursor-grab active:cursor-grabbing overflow-hidden"
           />
 
-          <div className="pointer-events-none absolute bottom-3 left-3 right-3 flex items-center justify-between text-[10px] font-mono">
+          <div className="pointer-events-none absolute bottom-3 left-3 right-3 flex items-center justify-between gap-2 text-[10px] font-mono">
             <span className="px-2 py-1 rounded bg-black/75 border border-zinc-800 text-zinc-300">
-              🖱️ Arraste para mover câmera • Scroll para Zoom
+              🖱️ Arraste • Scroll Zoom
             </span>
-            <span className="px-2 py-1 rounded bg-black/75 border border-orange-500/40 text-orange-300">
-              Anti-Empipinamento 3D ATIVO
-            </span>
+            {perfStats ? (
+              <span
+                data-testid="perf-hud"
+                className={`px-2 py-1 rounded bg-black/80 border font-bold ${
+                  perfStats.fps >= 50
+                    ? 'border-emerald-500/50 text-emerald-300'
+                    : perfStats.fps >= 30
+                      ? 'border-amber-500/50 text-amber-300'
+                      : 'border-red-500/60 text-red-300'
+                }`}
+              >
+                {perfStats.fps} FPS • {perfStats.calls} calls • {(perfStats.triangles / 1000).toFixed(1)}k tris • {perfStats.textures} tex
+              </span>
+            ) : (
+              <span className="px-2 py-1 rounded bg-black/75 border border-orange-500/40 text-orange-300">
+                Anti-Empipinamento 3D ATIVO
+              </span>
+            )}
           </div>
         </section>
       </div>
