@@ -1,0 +1,71 @@
+{
+  "common": {
+    "play": "PLAY",
+    "pause": "PAUSE",
+    "back": "Voltar",
+    "close": "Fechar",
+    "confirm": "Confirmar",
+    "cancel": "Cancelar",
+    "loading": "Carregando...",
+    "language": "Idioma",
+    "switchLanguageTitle": "Trocar idioma (PT-BR / EN)"
+  },
+  "menu": {
+    "title": "MAD EARTH — Human Death Prix",
+    "career": "Modo Carreira",
+    "quickRace": "Corrida Rápida",
+    "trackEditor": "Editor de Pistas",
+    "garage": "Garagem",
+    "market": "Mercado de Humanos",
+    "sponsors": "Patrocinadores",
+    "standings": "Classificação",
+    "settings": "Configurações"
+  },
+  "race": {
+    "pauseTitle": "Pausar / Retomar (Espaço)",
+    "overviewCamera": "GERAL",
+    "overviewCameraTitle": "Câmera Isométrica Geral (Tecla C alterna)",
+    "replayLabel": "REPLAY",
+    "replayTitle": "TV Replay 8K: câmera lenta (0.35x) automática em eliminações",
+    "labelsTitle": "Exibir/ocultar tags dos carros no 3D",
+    "muteTitle": "Ativar / silenciar efeitos sonoros",
+    "trackAria": "Circuito",
+    "gridAria": "Tamanho do grid",
+    "gridOption": "Grid {{count}}",
+    "lapsShort": "{{count}}V",
+    "restartSeedTitle": "Reiniciar mesma seed",
+    "newSeedTitle": "Nova corrida aleatória",
+    "weaponsLocked": "ARMAS TRAVADAS (V1)",
+    "weaponsUnlocked": "ARMAS LIBERADAS",
+    "alive": "VIVOS",
+    "audience": "AUDIÊNCIA",
+    "lapProgress": "VOLTA {{current}}/{{total}}",
+    "radioTag": "RÁDIO",
+    "boothTag": "CABINE 8K"
+  },
+  "audio": {
+    "master": "Volume Geral",
+    "music": "Música",
+    "sfx": "Efeitos (SFX)",
+    "commentary": "Narração",
+    "radio": "Rádio dos Pilotos"
+  },
+  "traits": {
+    "Ambicioso": "Ambicioso",
+    "Humilde": "Humilde",
+    "Oportunista": "Oportunista",
+    "Sortudo": "Sortudo",
+    "Calculista": "Calculista",
+    "Psicopata": "Psicopata",
+    "Vingativo": "Vingativo",
+    "Veterano": "Veterano",
+    "Destemido": "Destemido",
+    "Medroso": "Medroso",
+    "Showman": "Showman"
+  },
+  "voice": {
+    "narratorName": "SYNTH-9000",
+    "commentatorName": "ZORG-MEL",
+    "subtitles": {}
+  }
+}

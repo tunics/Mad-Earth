@@ -1,0 +1,71 @@
+{
+  "common": {
+    "play": "PLAY",
+    "pause": "PAUSE",
+    "back": "Back",
+    "close": "Close",
+    "confirm": "Confirm",
+    "cancel": "Cancel",
+    "loading": "Loading...",
+    "language": "Language",
+    "switchLanguageTitle": "Switch language (PT-BR / EN)"
+  },
+  "menu": {
+    "title": "MAD EARTH — Human Death Prix",
+    "career": "Career Mode",
+    "quickRace": "Quick Race",
+    "trackEditor": "Track Editor",
+    "garage": "Garage",
+    "market": "Human Market",
+    "sponsors": "Sponsors",
+    "standings": "Standings",
+    "settings": "Settings"
+  },
+  "race": {
+    "pauseTitle": "Pause / Resume (Space)",
+    "overviewCamera": "OVERVIEW",
+    "overviewCameraTitle": "Isometric Overview Camera (Press C to toggle)",
+    "replayLabel": "REPLAY",
+    "replayTitle": "8K TV Replay: automatic slow-mo (0.35x) on eliminations",
+    "labelsTitle": "Show/hide 3D car tags",
+    "muteTitle": "Mute / unmute sound effects",
+    "trackAria": "Track",
+    "gridAria": "Grid size",
+    "gridOption": "Grid {{count}}",
+    "lapsShort": "{{count}}L",
+    "restartSeedTitle": "Restart same seed",
+    "newSeedTitle": "New random race",
+    "weaponsLocked": "WEAPONS LOCKED (L1)",
+    "weaponsUnlocked": "WEAPONS LIVE",
+    "alive": "ALIVE",
+    "audience": "AUDIENCE",
+    "lapProgress": "LAP {{current}}/{{total}}",
+    "radioTag": "RADIO",
+    "boothTag": "8K BOOTH"
+  },
+  "audio": {
+    "master": "Master Volume",
+    "music": "Music",
+    "sfx": "Sound FX",
+    "commentary": "Commentary",
+    "radio": "Driver Radio"
+  },
+  "traits": {
+    "Ambicioso": "Ambitious",
+    "Humilde": "Humble",
+    "Oportunista": "Opportunist",
+    "Sortudo": "Lucky",
+    "Calculista": "Calculating",
+    "Psicopata": "Psychopath",
+    "Vingativo": "Vengeful",
+    "Veterano": "Veteran",
+    "Destemido": "Fearless",
+    "Medroso": "Fearful",
+    "Showman": "Showman"
+  },
+  "voice": {
+    "narratorName": "SYNTH-9000",
+    "commentatorName": "ZORG-MEL",
+    "subtitles": {}
+  }
+}

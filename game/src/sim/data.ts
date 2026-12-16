@@ -1,12 +1,14 @@
 import type {
   CarArchetypeId,
   CarSpec,
+  DriverGender,
   DriverProfile,
   PermanentTraitId,
   SkillKey,
   TeamDefinition,
   TraitDefinition,
   TraitId,
+  VoiceBankId,
 } from './types';
 import { SeededRng } from './rng';
 
@@ -447,20 +449,109 @@ export const PERMANENT_TRAIT_LIST: PermanentTraitId[] = [
   'Veterano',
 ];
 
-export const FIRST_NAMES = [
-  'Maria', 'João', 'Alice', 'Danilo', 'Nina', 'Bruno', 'Caio', 'Lia', 'Rafa', 'Bia',
-  'Otávio', 'Iris', 'Davi', 'Maya', 'Theo', 'Gael', 'Luna', 'Noah', 'Cora', 'Vitor',
-  'Sofia', 'Igor', 'Taís', 'Nando', 'Jade', 'Enzo', 'Clara', 'Pietra', 'Hugo', 'Mila',
-  'Akira', 'Amara', 'Erik', 'Freya', 'Hana', 'Jin', 'Kira', 'Malik', 'Nora', 'Samir',
-  'Zeca', 'Yara', 'Tadeu', 'Renan', 'Olga', 'Breno', 'Ciro', 'Diego', 'Helena', 'Levi',
-  'Mário', 'Lúcia', 'Caetano', 'Vânia', 'Sérgio', 'Duda', 'Túlio', 'Lana', 'Kauan', 'Eva',
+export const FEMALE_FIRST_NAMES_LIST = [
+  // Original roster
+  'Maria', 'Alice', 'Nina', 'Lia', 'Bia', 'Iris', 'Maya', 'Luna', 'Cora', 'Sofia',
+  'Taís', 'Jade', 'Clara', 'Pietra', 'Mila', 'Amara', 'Freya', 'Hana', 'Kira', 'Nora',
+  'Yara', 'Olga', 'Helena', 'Lúcia', 'Vânia', 'Lana', 'Eva',
+  // International wave
+  'Aisha', 'Chloé', 'Zara', 'Mei', 'Nadia', 'Camille', 'Astrid', 'Talia', 'Naomi',
+  'Katia', 'Inês', 'Amina', 'Sienna', 'Yuki', 'Roxy', 'Vera', 'Tessa', 'Bianca',
+] as const;
+
+export const MALE_FIRST_NAMES_LIST = [
+  // Original roster
+  'João', 'Danilo', 'Bruno', 'Caio', 'Otávio', 'Davi', 'Theo', 'Gael', 'Noah', 'Vitor',
+  'Igor', 'Nando', 'Enzo', 'Hugo', 'Erik', 'Jin', 'Malik', 'Samir', 'Zeca', 'Tadeu',
+  'Renan', 'Breno', 'Ciro', 'Diego', 'Levi', 'Mário', 'Caetano', 'Sérgio', 'Túlio', 'Kauan',
+  // International wave
+  'Mateo', 'Liam', 'Kenji', 'Tariq', 'Soren', 'Dante', 'Viktor', 'Marco', 'Omar', 'Lucas',
+  'Bastian', 'Rohan', 'Kael', 'Ivan', 'Hector', 'Tomas', 'Alek', 'Gideon', 'Nico', 'Zane',
+] as const;
+
+export const UNISEX_FIRST_NAMES_LIST = [
+  'Rafa', 'Duda', 'Akira', 'Alex', 'Sam', 'Kai', 'Robin', 'Morgan',
+  'Jordan', 'Riley', 'Sasha', 'Taylor', 'Casey', 'Quinn', 'Skyler', 'Ren',
+] as const;
+
+export const FIRST_NAMES: string[] = [
+  ...FEMALE_FIRST_NAMES_LIST,
+  ...MALE_FIRST_NAMES_LIST,
+  ...UNISEX_FIRST_NAMES_LIST,
 ];
+
+export const FEMALE_FIRST_NAMES = new Set<string>(FEMALE_FIRST_NAMES_LIST);
+export const UNISEX_FIRST_NAMES = new Set<string>(UNISEX_FIRST_NAMES_LIST);
+
+const DETUNE_STEPS = [-80, 0, 80] as const;
+
+function hashVoiceSeed(input: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < input.length; i++) {
+    h ^= input.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+export function inferDriverGender(firstName: string, seedHint: string | number = ''): DriverGender {
+  if (UNISEX_FIRST_NAMES.has(firstName)) {
+    const h = hashVoiceSeed(`unisex|${firstName}|${seedHint}`);
+    return (h & 1) === 0 ? 'F' : 'M';
+  }
+  return FEMALE_FIRST_NAMES.has(firstName) ? 'F' : 'M';
+}
+
+export function assignDriverVoiceProfile(
+  firstName: string,
+  trait: PermanentTraitId,
+  seedHint: string | number
+): { gender: DriverGender; voiceBankId: VoiceBankId; voiceDetuneCents: number } {
+  const gender = inferDriverGender(firstName, seedHint);
+  const hash = hashVoiceSeed(`${firstName}|${trait}|${seedHint}`);
+
+  // Trait affinity: gritty/calm traits lean to bank 2 (m2/f2); fiery/chaotic traits lean to bank 1 (m1/f1)
+  let bankIndex: 1 | 2;
+  if (trait === 'Veterano' || trait === 'Calculista' || trait === 'Vingativo') {
+    bankIndex = 2;
+  } else if (trait === 'Psicopata' || trait === 'Ambicioso' || trait === 'Oportunista') {
+    bankIndex = 1;
+  } else {
+    bankIndex = (hash & 1) === 0 ? 1 : 2;
+  }
+
+  const voiceBankId: VoiceBankId =
+    gender === 'F' ? (bankIndex === 1 ? 'f1' : 'f2') : bankIndex === 1 ? 'm1' : 'm2';
+  const voiceDetuneCents = DETUNE_STEPS[(hash >>> 2) % DETUNE_STEPS.length];
+
+  return { gender, voiceBankId, voiceDetuneCents };
+}
+
+/**
+ * Retro-compatibility helper for older saves whose DriverProfile lacks voice metadata.
+ */
+export function ensureDriverVoiceProfile(
+  driver: DriverProfile
+): { gender: DriverGender; voiceBankId: VoiceBankId; voiceDetuneCents: number } {
+  if (driver.gender && driver.voiceBankId && typeof driver.voiceDetuneCents === 'number') {
+    return {
+      gender: driver.gender,
+      voiceBankId: driver.voiceBankId,
+      voiceDetuneCents: driver.voiceDetuneCents,
+    };
+  }
+  return assignDriverVoiceProfile(driver.firstName, driver.trait, driver.id || driver.name);
+}
 
 export const LAST_NAMES = [
   'Silva', 'Santos', 'Rocha', 'Mendes', 'Barros', 'Castro', 'Duarte', 'Valente', 'Navarro', 'Vargas',
   'Nakamura', 'Sato', 'Kim', 'Okafor', 'Volkov', 'Novak', 'Moreau', 'Rossi', 'Muller', 'Storm',
   'Costa', 'Ribeiro', 'Teixeira', 'Nunes', 'Campos', 'Borges', 'Farias', 'Moreira', 'Almeida', 'Lima',
   'Pereira', 'Oliveira', 'Cardoso', 'Azevedo', 'Ferreira', 'Gomes', 'Macedo', 'Siqueira', 'Viana', 'Pinto',
+  // International wave
+  'Tanaka', 'Kowalski', 'Lefèvre', 'Dubois', 'Lindqvist', 'Al-Mansoor', 'Patel', 'Chen', 'Kovacs', 'Bianchi',
+  'Morales', 'Castillo', 'Reyes', 'Olsen', 'Keller', 'Sokolov', 'Haddad', 'Diallo', 'Park', 'Cho',
+  'Ramos', 'Vega', 'Cruz', 'Jensen', 'Weber', 'Bauer', 'Mori', 'Serrano', 'Salazar', 'Petrov',
 ];
 
 export const EARNED_TITLES_CATALOG = {
@@ -625,11 +716,13 @@ export function generateDrivers(gridSize: number, rng: SeededRng): DriverProfile
     };
 
     const formatted = formatDriverNames(first, last, null);
+    const voiceProfile = assignDriverVoiceProfile(first, trait, `drv_${idx + 1}_${last}`);
 
     return {
       id: `drv_${idx + 1}`,
       firstName: first,
       lastName: last,
+      ...voiceProfile,
       name: formatted.name,
       shortName: formatted.shortName,
       earnedTitle: null,
@@ -692,11 +785,13 @@ export function generateReplacementDriver(
   };
 
   const formatted = formatDriverNames(first, last, null);
+  const voiceProfile = assignDriverVoiceProfile(first, trait, `${id}_${last}`);
 
   return {
     id,
     firstName: first,
     lastName: last,
+    ...voiceProfile,
     name: formatted.name,
     shortName: formatted.shortName,
     earnedTitle: null,

@@ -9,6 +9,7 @@ import type {
   TrainableSkillKey,
 } from './types';
 import {
+  assignDriverVoiceProfile,
   CAR_ARCHETYPES,
   clamp,
   EARNED_TITLES_CATALOG,
@@ -389,11 +390,13 @@ function createWorldHuman(
   const formatted = formatDriverNames(first, last, null);
   const id = `hum_${career.nextHumanCounter++}`;
   const pp = computeHumanPP(skills, mecanica);
+  const voiceProfile = assignDriverVoiceProfile(first, trait, `${id}_${last}`);
 
   const profile: DriverProfile = {
     id,
     firstName: first,
     lastName: last,
+    ...voiceProfile,
     name: formatted.name,
     shortName: formatted.shortName,
     earnedTitle: null,

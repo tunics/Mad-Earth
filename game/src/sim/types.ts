@@ -24,6 +24,8 @@ export type PermanentTraitId =
 export type TemporaryTraitId = 'Destemido' | 'Medroso' | 'Showman';
 export type TraitId = PermanentTraitId | TemporaryTraitId;
 export type TraitRarity = 'Comum' | 'Incomum' | 'Raro' | 'Épico';
+export type DriverGender = 'M' | 'F';
+export type VoiceBankId = 'm1' | 'm2' | 'f1' | 'f2';
 export type CarArchetypeId = 'standard' | 'interceptor' | 'tank' | 'showcar';
 export type CarModelId =
   | 'devil-berlinda'
@@ -89,6 +91,9 @@ export interface DriverProfile {
   id: string;
   firstName: string;
   lastName: string;
+  gender?: DriverGender;
+  voiceBankId?: VoiceBankId;
+  voiceDetuneCents?: number; // -80 | 0 | 80 subtle Web Audio pitch variance
   name: string; // "First Last" or 'First "EarnedTitle" Last'
   shortName: string; // "First Last" or 'First "Title"'
   earnedTitle: string | null; // Earned via championship/survival/kills milestones!
