@@ -20,16 +20,16 @@ export interface AudioVolumes {
   music: number;
 }
 
-const STORAGE_KEY = 'mad_earth_audio_prefs';
+const STORAGE_KEY = 'mad_earth_audio_prefs_v2';
 
 const DEFAULT_VOLUMES: AudioVolumes = {
   master: 0.9,
   voice: 1.0,
   replay: 1.0,
-  combat: 0.85,
-  engines: 0.78,
-  ambience: 0.65,
-  music: 0.34,
+  combat: 0.9,
+  engines: 0.85,
+  ambience: 0.7,
+  music: 0.15,
 };
 
 function clamp01(v: number): number {
@@ -42,12 +42,28 @@ class AudioMixer {
   private busGains = new Map<AudioBusId, GainNode>();
 
   private muted = false;
+  private musicMuted = false;
+  private sfxMuted = false;
   private voiceDuckActive = false;
   private replayDuckActive = false;
   private volumes: AudioVolumes = { ...DEFAULT_VOLUMES };
+  private unlockListenersBound = false;
 
   constructor() {
     this.loadPrefs();
+    this.bindGlobalUnlock();
+  }
+
+  private bindGlobalUnlock(): void {
+    if (typeof window === 'undefined' || this.unlockListenersBound) return;
+    this.unlockListenersBound = true;
+    const onGesture = () => {
+      this.unlock();
+      window.removeEventListener('pointerdown', onGesture);
+      window.removeEventListener('keydown', onGesture);
+    };
+    window.addEventListener('pointerdown', onGesture, { passive: true });
+    window.addEventListener('keydown', onGesture, { passive: true });
   }
 
   private loadPrefs(): void {
@@ -55,8 +71,12 @@ class AudioMixer {
     try {
       const raw = window.localStorage.getItem(STORAGE_KEY);
       if (!raw) return;
-      const parsed = JSON.parse(raw) as Partial<AudioVolumes & { muted?: boolean }>;
+      const parsed = JSON.parse(raw) as Partial<
+        AudioVolumes & { muted?: boolean; musicMuted?: boolean; sfxMuted?: boolean }
+      >;
       if (typeof parsed.muted === 'boolean') this.muted = parsed.muted;
+      if (typeof parsed.musicMuted === 'boolean') this.musicMuted = parsed.musicMuted;
+      if (typeof parsed.sfxMuted === 'boolean') this.sfxMuted = parsed.sfxMuted;
       for (const key of Object.keys(DEFAULT_VOLUMES) as (keyof AudioVolumes)[]) {
         if (typeof parsed[key] === 'number') {
           this.volumes[key] = clamp01(parsed[key]!);
@@ -72,7 +92,12 @@ class AudioMixer {
     try {
       window.localStorage.setItem(
         STORAGE_KEY,
-        JSON.stringify({ ...this.volumes, muted: this.muted })
+        JSON.stringify({
+          ...this.volumes,
+          muted: this.muted,
+          musicMuted: this.musicMuted,
+          sfxMuted: this.sfxMuted,
+        })
       );
     } catch {
       // ignore storage errors
@@ -133,6 +158,14 @@ class AudioMixer {
     return this.muted;
   }
 
+  public isMusicMuted(): boolean {
+    return this.muted || this.musicMuted;
+  }
+
+  public isSfxMuted(): boolean {
+    return this.muted || this.sfxMuted;
+  }
+
   public setMuted(muted: boolean): void {
     this.muted = muted;
     this.savePrefs();
@@ -141,6 +174,18 @@ class AudioMixer {
       this.masterGain.gain.cancelScheduledValues(now);
       this.masterGain.gain.setTargetAtTime(muted ? 0 : this.volumes.master, now, 0.03);
     }
+  }
+
+  public setMusicMuted(muted: boolean): void {
+    this.musicMuted = muted;
+    this.savePrefs();
+    this.applyBusTargets(0.04);
+  }
+
+  public setSfxMuted(muted: boolean): void {
+    this.sfxMuted = muted;
+    this.savePrefs();
+    this.applyBusTargets(0.04);
   }
 
   public getVolumes(): AudioVolumes {
@@ -183,6 +228,9 @@ class AudioMixer {
   }
 
   private computeEffectiveBusGain(id: AudioBusId): number {
+    if (id === 'music' && this.musicMuted) return 0;
+    if (id !== 'music' && this.sfxMuted) return 0;
+
     let gain = this.volumes[id];
     if (this.voiceDuckActive) {
       if (id === 'music') gain *= 0.38;

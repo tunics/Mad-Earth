@@ -9,6 +9,7 @@ import {
   Eye,
   Flame,
   Gauge,
+  Music,
   Pause,
   Play,
   Radio,
@@ -84,6 +85,7 @@ import { loadCareerFromLocalStorage, saveCareerToLocalStorage } from './sim/save
 import { getArchetypeLabel, RaceScene } from './renderer/RaceScene';
 import { audioMixer } from './audio/audioMixer';
 import { musicEngine } from './audio/musicEngine';
+import { sfxEngine } from './audio/sfxEngine';
 import { soundEngine } from './audio/soundEngine';
 import { useI18n } from './i18n';
 import { PostRaceModal } from './components/PostRaceModal';
@@ -163,7 +165,8 @@ export const App: React.FC = () => {
   const [paused, setPaused] = useState<boolean>(false);
   const { t, localeMeta, cycleLocale } = useI18n();
   const [simSpeed, setSimSpeed] = useState<number>(1);
-  const [muted, setMuted] = useState<boolean>(() => audioMixer.isMuted());
+  const [sfxMuted, setSfxMuted] = useState<boolean>(() => audioMixer.isSfxMuted());
+  const [musicMuted, setMusicMuted] = useState<boolean>(() => audioMixer.isMusicMuted());
   const [showLabels, setShowLabels] = useState<boolean>(true);
   const [tvReplayEnabled, setTvReplayEnabled] = useState<boolean>(true);
   const [replayBannerText, setReplayBannerText] = useState<string | null>(null);
@@ -329,6 +332,7 @@ export const App: React.FC = () => {
     setReplayBannerText(null);
     setLiveBetOpen(false);
     void musicEngine.playForTrack(ctrl.state.track.id);
+    sfxEngine.startRace();
 
     if (sceneRef.current) {
       sceneRef.current.clearDynamic();
@@ -366,6 +370,7 @@ export const App: React.FC = () => {
     let lastTime = performance.now();
     let accumulator = 0;
     let uiTimer = 0;
+    let sfxTimer = 0;
     const FIXED_DT = 1 / 60;
 
     const frame = (now: number) => {
@@ -405,11 +410,15 @@ export const App: React.FC = () => {
         if (steps >= 4) accumulator = 0;
       }
 
-      const latestEvent = ctrl.state.events[0];
-      if (latestEvent && latestEvent.id > lastSoundEventIdRef.current) {
-        lastSoundEventIdRef.current = latestEvent.id;
+      const newEvents = ctrl.state.events
+        .filter((ev) => ev.id > lastSoundEventIdRef.current)
+        .reverse();
+      for (const latestEvent of newEvents) {
+        if (latestEvent.id > lastSoundEventIdRef.current) {
+          lastSoundEventIdRef.current = latestEvent.id;
+        }
         if (latestEvent.kind === 'kill' || latestEvent.kind === 'famous_kill') {
-          soundEngine.playExplosion(true);
+          sfxEngine.playExplosion(true, true);
           if (tvReplayEnabledRef.current && !ctrl.state.finished) {
             if (!replayStateRef.current) {
               replayStateRef.current = {
@@ -430,9 +439,23 @@ export const App: React.FC = () => {
             audioMixer.setReplayDucking(true);
           }
         } else if (latestEvent.kind === 'mine') {
-          soundEngine.playExplosion(false);
+          const eventRacer = latestEvent.focusRacerId
+            ? ctrl.state.racers.find((r) => r.id === latestEvent.focusRacerId)
+            : null;
+          const isPrimary =
+            (activeRaceSetup.focusTeamId !== undefined &&
+              eventRacer?.driver.teamId === activeRaceSetup.focusTeamId) ||
+            (followModeRef.current && latestEvent.focusRacerId === selectedRacerIdRef.current);
+          sfxEngine.playExplosion(false, isPrimary || Boolean(replayStateRef.current));
         } else if (latestEvent.kind === 'missile') {
-          soundEngine.playMissileLaunch();
+          const eventRacer = latestEvent.focusRacerId
+            ? ctrl.state.racers.find((r) => r.id === latestEvent.focusRacerId)
+            : null;
+          const isPrimary =
+            (activeRaceSetup.focusTeamId !== undefined &&
+              eventRacer?.driver.teamId === activeRaceSetup.focusTeamId) ||
+            (followModeRef.current && latestEvent.focusRacerId === selectedRacerIdRef.current);
+          sfxEngine.playMissileLaunch(isPrimary, isPrimary ? 0 : 45);
         } else if (latestEvent.kind === 'drop' || latestEvent.kind === 'camarote') {
           soundEngine.playSponsorDrop();
         } else if (latestEvent.kind === 'lucky_save') {
@@ -443,7 +466,7 @@ export const App: React.FC = () => {
       if (ctrl.state.weaponsUnlocked && !prevWeaponsUnlockedRef.current) {
         prevWeaponsUnlockedRef.current = true;
         setLiveBetOpen(false);
-        soundEngine.playWeaponsUnlocked();
+        sfxEngine.playWeaponsUnlocked();
       }
 
       if (ctrl.state.finished && !prevFinishedRef.current) {
@@ -456,6 +479,19 @@ export const App: React.FC = () => {
 
       raceScene.syncState(ctrl.state, pausedRef.current ? 0 : rawDt * Math.min(2, effectiveSpeed));
 
+      sfxTimer += rawDt;
+      if (sfxTimer >= 0.05) {
+        sfxTimer = 0;
+        sfxEngine.updateFrame({
+          state: ctrl.state,
+          followMode: followModeRef.current,
+          followRacerId: selectedRacerIdRef.current,
+          playerTeamId: activeRaceSetup.focusTeamId ?? null,
+          paused: pausedRef.current,
+          inReplay: Boolean(replayStateRef.current),
+        });
+      }
+
       uiTimer += rawDt;
       if (uiTimer >= 0.08) {
         uiTimer = 0;
@@ -467,6 +503,7 @@ export const App: React.FC = () => {
     return () => {
       cancelAnimationFrame(rafId);
       musicEngine.stop();
+      sfxEngine.stopRace();
       audioMixer.setReplayDucking(false);
       raceScene.dispose();
       sceneRef.current = null;
@@ -686,10 +723,16 @@ export const App: React.FC = () => {
     setTick((t) => t + 1);
   };
 
-  const handleToggleMute = () => {
-    const next = !muted;
-    setMuted(next);
-    audioMixer.setMuted(next);
+  const handleToggleSfxMute = () => {
+    const next = !sfxMuted;
+    setSfxMuted(next);
+    audioMixer.setSfxMuted(next);
+  };
+
+  const handleToggleMusicMute = () => {
+    const next = !musicMuted;
+    setMusicMuted(next);
+    audioMixer.setMusicMuted(next);
   };
 
   const handleToggleLabels = () => {
@@ -707,8 +750,9 @@ export const App: React.FC = () => {
     if (!ctrl) return;
     const fired = ctrl.fireCamaroteWeapon(weapon);
     if (fired) {
-      if (weapon === 'gun') soundEngine.playGunBurst();
-      if (weapon === 'missile') soundEngine.playMissileLaunch();
+      if (weapon === 'gun') sfxEngine.playGunBurst(true, 0);
+      if (weapon === 'missile') sfxEngine.playMissileLaunch(true, 0);
+      if (weapon === 'mine') sfxEngine.playMineDrop(true);
       setTick((t) => t + 1);
     }
   };
@@ -877,11 +921,27 @@ export const App: React.FC = () => {
           </button>
 
           <button
-            onClick={handleToggleMute}
-            title={t('race.muteTitle')}
-            className="p-1.5 rounded bg-zinc-900 border border-zinc-700 text-zinc-300 hover:bg-zinc-800 cursor-pointer"
+            onClick={handleToggleMusicMute}
+            title={t('race.muteMusicTitle')}
+            className={`p-1.5 rounded border cursor-pointer ${
+              musicMuted
+                ? 'bg-zinc-950 border-red-500/50 text-red-400'
+                : 'bg-zinc-900 border-zinc-700 text-zinc-300 hover:bg-zinc-800'
+            }`}
           >
-            {muted ? <VolumeX className="w-3.5 h-3.5 text-red-400" /> : <Volume2 className="w-3.5 h-3.5" />}
+            <Music className="w-3.5 h-3.5" />
+          </button>
+
+          <button
+            onClick={handleToggleSfxMute}
+            title={t('race.muteTitle')}
+            className={`p-1.5 rounded border cursor-pointer ${
+              sfxMuted
+                ? 'bg-zinc-950 border-red-500/50 text-red-400'
+                : 'bg-zinc-900 border-zinc-700 text-zinc-300 hover:bg-zinc-800'
+            }`}
+          >
+            {sfxMuted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
           </button>
 
           <button

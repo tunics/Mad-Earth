@@ -448,7 +448,7 @@ class MusicEngine {
     this.stepIdx = 0;
 
     this.timerId = window.setInterval(() => {
-      if (!this.playing || audioMixer.isMuted()) return;
+      if (!this.playing || audioMixer.isMusicMuted()) return;
       const ctx = audioMixer.ensureContext();
       const musicBus = audioMixer.getBus('music');
       if (!ctx || !musicBus) return;
