@@ -82,7 +82,10 @@ import {
 import type { CareerState } from './sim/careerTypes';
 import { loadCareerFromLocalStorage, saveCareerToLocalStorage } from './sim/saveStorage';
 import { getArchetypeLabel, RaceScene } from './renderer/RaceScene';
+import { audioMixer } from './audio/audioMixer';
+import { musicEngine } from './audio/musicEngine';
 import { soundEngine } from './audio/soundEngine';
+import { useI18n } from './i18n';
 import { PostRaceModal } from './components/PostRaceModal';
 import { SeasonHub } from './components/SeasonHub';
 import { TitleAndIntroScreen } from './components/career/TitleAndIntroScreen';
@@ -158,8 +161,9 @@ export const App: React.FC = () => {
   const controllerRef = useRef<RaceController | null>(null);
 
   const [paused, setPaused] = useState<boolean>(false);
+  const { t, localeMeta, cycleLocale } = useI18n();
   const [simSpeed, setSimSpeed] = useState<number>(1);
-  const [muted, setMuted] = useState<boolean>(false);
+  const [muted, setMuted] = useState<boolean>(() => audioMixer.isMuted());
   const [showLabels, setShowLabels] = useState<boolean>(true);
   const [tvReplayEnabled, setTvReplayEnabled] = useState<boolean>(true);
   const [replayBannerText, setReplayBannerText] = useState<string | null>(null);
@@ -321,8 +325,10 @@ export const App: React.FC = () => {
     prevFinishedRef.current = false;
     prevWeaponsUnlockedRef.current = false;
     replayStateRef.current = null;
+    audioMixer.setReplayDucking(false);
     setReplayBannerText(null);
     setLiveBetOpen(false);
+    void musicEngine.playForTrack(ctrl.state.track.id);
 
     if (sceneRef.current) {
       sceneRef.current.clearDynamic();
@@ -378,6 +384,7 @@ export const App: React.FC = () => {
         } else {
           const restore = replayStateRef.current;
           replayStateRef.current = null;
+          audioMixer.setReplayDucking(false);
           setReplayBannerText(null);
           if (restore.restoreFollow && restore.restoreFollowId) {
             raceScene.setFollowRacer(restore.restoreFollowId);
@@ -420,6 +427,7 @@ export const App: React.FC = () => {
               raceScene.setFollowRacer(latestEvent.focusRacerId);
             }
             setReplayBannerText(latestEvent.text);
+            audioMixer.setReplayDucking(true);
           }
         } else if (latestEvent.kind === 'mine') {
           soundEngine.playExplosion(false);
@@ -441,6 +449,7 @@ export const App: React.FC = () => {
       if (ctrl.state.finished && !prevFinishedRef.current) {
         prevFinishedRef.current = true;
         replayStateRef.current = null;
+        audioMixer.setReplayDucking(false);
         setReplayBannerText(null);
         setShowSummaryModal(true);
       }
@@ -457,6 +466,8 @@ export const App: React.FC = () => {
     rafId = requestAnimationFrame(frame);
     return () => {
       cancelAnimationFrame(rafId);
+      musicEngine.stop();
+      audioMixer.setReplayDucking(false);
       raceScene.dispose();
       sceneRef.current = null;
       controllerRef.current = null;
@@ -678,7 +689,7 @@ export const App: React.FC = () => {
   const handleToggleMute = () => {
     const next = !muted;
     setMuted(next);
-    soundEngine.muted = next;
+    audioMixer.setMuted(next);
   };
 
   const handleToggleLabels = () => {
@@ -800,7 +811,7 @@ export const App: React.FC = () => {
         <div className="flex items-center gap-1.5 shrink-0">
           <button
             onClick={() => setPaused((p) => !p)}
-            title="Pausar / Retomar (Espaço)"
+            title={t('race.pauseTitle')}
             className={`px-2.5 py-1.5 rounded text-xs font-mono font-bold flex items-center gap-1 border cursor-pointer ${
               paused
                 ? 'bg-orange-600 border-orange-400 text-white'
@@ -808,7 +819,7 @@ export const App: React.FC = () => {
             }`}
           >
             {paused ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
-            {paused ? 'PLAY' : 'PAUSE'}
+            {paused ? t('common.play') : t('common.pause')}
           </button>
 
           <div className="flex rounded overflow-hidden border border-zinc-700">
@@ -829,7 +840,7 @@ export const App: React.FC = () => {
 
           <button
             onClick={handleOverviewCamera}
-            title="Câmera Isométrica Geral (Tecla C alterna)"
+            title={t('race.overviewCameraTitle')}
             className={`px-2.5 py-1.5 rounded text-xs font-mono border flex items-center gap-1 cursor-pointer ${
               !followMode
                 ? 'bg-cyan-500/20 border-cyan-400/60 text-cyan-300'
@@ -837,12 +848,12 @@ export const App: React.FC = () => {
             }`}
           >
             <Eye className="w-3.5 h-3.5" />
-            <span className="hidden xl:inline">GERAL</span>
+            <span className="hidden xl:inline">{t('race.overviewCamera')}</span>
           </button>
 
           <button
             onClick={() => setTvReplayEnabled((v) => !v)}
-            title="TV Replay 8K: câmera lenta (0.35x) automática em eliminações"
+            title={t('race.replayTitle')}
             className={`px-2 py-1.5 rounded text-[11px] font-mono font-bold border flex items-center gap-1 cursor-pointer ${
               tvReplayEnabled
                 ? 'bg-red-600/25 border-red-400/70 text-red-200'
@@ -850,12 +861,12 @@ export const App: React.FC = () => {
             }`}
           >
             <Clapperboard className="w-3.5 h-3.5" />
-            <span className="hidden xl:inline">REPLAY</span>
+            <span className="hidden xl:inline">{t('race.replayLabel')}</span>
           </button>
 
           <button
             onClick={handleToggleLabels}
-            title="Exibir/ocultar tags dos carros no 3D"
+            title={t('race.labelsTitle')}
             className={`p-1.5 rounded border cursor-pointer ${
               showLabels
                 ? 'bg-zinc-800 border-zinc-600 text-zinc-100'
@@ -867,10 +878,18 @@ export const App: React.FC = () => {
 
           <button
             onClick={handleToggleMute}
-            title="Ativar / silenciar efeitos sonoros"
+            title={t('race.muteTitle')}
             className="p-1.5 rounded bg-zinc-900 border border-zinc-700 text-zinc-300 hover:bg-zinc-800 cursor-pointer"
           >
             {muted ? <VolumeX className="w-3.5 h-3.5 text-red-400" /> : <Volume2 className="w-3.5 h-3.5" />}
+          </button>
+
+          <button
+            onClick={cycleLocale}
+            title={t('common.switchLanguageTitle')}
+            className="px-2 py-1.5 rounded bg-zinc-900 border border-zinc-700 text-[11px] font-mono font-bold text-zinc-200 hover:bg-zinc-800 cursor-pointer"
+          >
+            {localeMeta.shortLabel}
           </button>
         </div>
 
@@ -879,7 +898,7 @@ export const App: React.FC = () => {
           {activeRaceSetup.mode === 'quick' ? (
             <>
               <select
-                aria-label="Circuito"
+                aria-label={t('race.trackAria')}
                 value={activeRaceSetup.trackId}
                 onChange={(e) => updateQuickRace({ trackId: e.target.value })}
                 className="h-[30px] px-2 rounded bg-zinc-900 border border-zinc-700 text-zinc-200 cursor-pointer"
@@ -892,14 +911,14 @@ export const App: React.FC = () => {
               </select>
 
               <select
-                aria-label="Tamanho do grid"
+                aria-label={t('race.gridAria')}
                 value={activeRaceSetup.gridSize}
                 onChange={(e) => updateQuickRace({ gridSize: Number(e.target.value) })}
                 className="h-[30px] px-2 rounded bg-zinc-900 border border-zinc-700 text-zinc-200 cursor-pointer"
               >
                 {GRID_OPTIONS.map((n) => (
                   <option key={n} value={n}>
-                    Grid {n}
+                    {t('race.gridOption', { count: n })}
                   </option>
                 ))}
               </select>
@@ -912,12 +931,12 @@ export const App: React.FC = () => {
                 }}
                 className="hidden sm:flex items-center justify-center h-[30px] px-2 rounded bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-200 font-bold cursor-pointer"
               >
-                {activeRaceSetup.totalLaps}V
+                {t('race.lapsShort', { count: activeRaceSetup.totalLaps })}
               </button>
 
               <button
                 onClick={() => updateQuickRace({ seed: activeRaceSetup.seed })}
-                title="Reiniciar mesma seed"
+                title={t('race.restartSeedTitle')}
                 className="p-1.5 rounded bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-200 cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
