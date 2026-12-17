@@ -48,6 +48,7 @@ import {
   buildCareerRaceConfig,
   buyCarUpgrade,
   buyGarageCar,
+  chooseLegacyModel,
   buyHumanConsumable,
   buyMarketHuman,
   cancelSponsor,
@@ -82,9 +83,11 @@ import {
 } from './sim/careerEngine';
 import type { CareerState } from './sim/careerTypes';
 import { loadCareerFromLocalStorage, saveCareerToLocalStorage } from './sim/saveStorage';
+import { MODELS } from './sim/carCatalog';
 import { getArchetypeLabel, RaceScene } from './renderer/RaceScene';
 import { audioMixer } from './audio/audioMixer';
 import { musicEngine } from './audio/musicEngine';
+import { SfxMixer } from './components/SfxMixer';
 import { sfxEngine } from './audio/sfxEngine';
 import { soundEngine } from './audio/soundEngine';
 import { useI18n } from './i18n';
@@ -193,8 +196,6 @@ export const App: React.FC = () => {
   selectedRacerIdRef.current = selectedRacerId;
   const replayStateRef = useRef<{
     activeUntil: number;
-    restoreFollowId: string | null;
-    restoreFollow: boolean;
   } | null>(null);
   const lastSoundEventIdRef = useRef<number>(0);
   const prevFinishedRef = useRef<boolean>(false);
@@ -323,6 +324,8 @@ export const App: React.FC = () => {
       carOverrides: setup.carOverrides,
       alliedTeamPairs: setup.alliedTeamPairs,
     });
+    ctrl.state.trackCues = [];
+    ctrl.state.scraping = new Map();
     controllerRef.current = ctrl;
     lastSoundEventIdRef.current = ctrl.state.events[0]?.id ?? 0;
     prevFinishedRef.current = false;
@@ -360,6 +363,9 @@ export const App: React.FC = () => {
       setSelectedRacerId(clickedRacerId);
       setFollowMode(true);
       raceScene.setFollowRacer(clickedRacerId);
+    }, () => {
+      followModeRef.current = false;
+      setFollowMode(false);
     });
     sceneRef.current = raceScene;
     raceScene.setShowLabels(showLabels);
@@ -387,12 +393,11 @@ export const App: React.FC = () => {
         if (now < replayStateRef.current.activeUntil && !ctrl.state.finished) {
           effectiveSpeed = 0.35;
         } else {
-          const restore = replayStateRef.current;
           replayStateRef.current = null;
           audioMixer.setReplayDucking(false);
           setReplayBannerText(null);
-          if (restore.restoreFollow && restore.restoreFollowId) {
-            raceScene.setFollowRacer(restore.restoreFollowId);
+          if (followModeRef.current && selectedRacerIdRef.current) {
+            raceScene.setFollowRacer(selectedRacerIdRef.current);
           } else {
             raceScene.setFollowRacer(null);
           }
@@ -404,6 +409,7 @@ export const App: React.FC = () => {
         let steps = 0;
         while (accumulator >= FIXED_DT && steps < 4) {
           ctrl.step(FIXED_DT);
+          sfxEngine.stepMotors(ctrl.state, FIXED_DT);
           accumulator -= FIXED_DT;
           steps++;
         }
@@ -423,8 +429,6 @@ export const App: React.FC = () => {
             if (!replayStateRef.current) {
               replayStateRef.current = {
                 activeUntil: now + 1650,
-                restoreFollowId: selectedRacerIdRef.current,
-                restoreFollow: followModeRef.current,
               };
             } else {
               replayStateRef.current.activeUntil = now + 1650;
@@ -447,15 +451,6 @@ export const App: React.FC = () => {
               eventRacer?.driver.teamId === activeRaceSetup.focusTeamId) ||
             (followModeRef.current && latestEvent.focusRacerId === selectedRacerIdRef.current);
           sfxEngine.playExplosion(false, isPrimary || Boolean(replayStateRef.current));
-        } else if (latestEvent.kind === 'missile') {
-          const eventRacer = latestEvent.focusRacerId
-            ? ctrl.state.racers.find((r) => r.id === latestEvent.focusRacerId)
-            : null;
-          const isPrimary =
-            (activeRaceSetup.focusTeamId !== undefined &&
-              eventRacer?.driver.teamId === activeRaceSetup.focusTeamId) ||
-            (followModeRef.current && latestEvent.focusRacerId === selectedRacerIdRef.current);
-          sfxEngine.playMissileLaunch(isPrimary, isPrimary ? 0 : 45);
         } else if (latestEvent.kind === 'drop' || latestEvent.kind === 'camarote') {
           soundEngine.playSponsorDrop();
         } else if (latestEvent.kind === 'lucky_save') {
@@ -477,7 +472,23 @@ export const App: React.FC = () => {
         setShowSummaryModal(true);
       }
 
-      raceScene.syncState(ctrl.state, pausedRef.current ? 0 : rawDt * Math.min(2, effectiveSpeed));
+      // After a replay, keep the camera, HUD and engine on the same surviving car.
+      if (followModeRef.current && !replayStateRef.current && !ctrl.state.finished) {
+        const racers = ctrl.state.racers;
+        const target = racers.find(r => r.id === selectedRacerIdRef.current);
+        if (!target?.alive || target.finished) {
+          const active = racers.filter(r => r.alive && !r.finished);
+          const next = active.find(r => r.driver.teamId === activeRaceSetup.focusTeamId)
+            ?? active.sort((a, b) => b.totalDistance - a.totalDistance)[0];
+          if (next) {
+            selectedRacerIdRef.current = next.id;
+            setSelectedRacerId(next.id);
+            raceScene.setFollowRacer(next.id);
+          }
+        }
+      }
+      raceScene.syncState(ctrl.state, pausedRef.current ? 0 : rawDt * Math.min(2, effectiveSpeed), sfxEngine.exhaustPops);
+      sfxEngine.exhaustPops.clear();
 
       const sfxFrameCtx = {
         state: ctrl.state,
@@ -489,6 +500,7 @@ export const App: React.FC = () => {
         cameraFocus: raceScene.getCameraFocus(),
       };
       // 1:1 gunfire sync runs every animation frame (zero polling jitter)
+      sfxEngine.syncTrackFrame(sfxFrameCtx);
       sfxEngine.syncGunfireFrame(sfxFrameCtx);
 
       sfxTimer += rawDt;
@@ -496,6 +508,7 @@ export const App: React.FC = () => {
         sfxTimer = 0;
         sfxEngine.updateFrame(sfxFrameCtx);
       }
+      sfxEngine.syncMotor(sfxFrameCtx);
 
       uiTimer += rawDt;
       if (uiTimer >= 0.08) {
@@ -537,7 +550,6 @@ export const App: React.FC = () => {
         }
       } else if (e.key === '3') {
         if (ctrl.fireCamaroteWeapon('mine')) {
-          sfxEngine.playMineDrop(true);
           setTick((t) => t + 1);
         }
       } else if (e.key === '4') {
@@ -630,7 +642,8 @@ export const App: React.FC = () => {
           onSkipAuction={() => updateCareer((prev) => skipEntireAuction(prev))}
           onBuyHuman={(id) => updateCareer((prev) => buyMarketHuman(prev, id))}
           onSellHuman={(id) => updateCareer((prev) => sellTeamHuman(prev, id))}
-          onBuyCar={(arch) => updateCareer((prev) => buyGarageCar(prev, arch))}
+          onBuyCar={(id) => updateCareer((prev) => buyGarageCar(prev, id))}
+          onChooseModel={(carId, id) => updateCareer((prev) => chooseLegacyModel(prev, carId, id))}
           onSellCar={(carId) => updateCareer((prev) => sellGarageCar(prev, carId))}
           onUnlockSecondSlot={() => updateCareer((prev) => unlockSecondCarSlot(prev))}
           onBuyUpgrade={(carId, key) => updateCareer((prev) => buyCarUpgrade(prev, carId, key))}
@@ -687,6 +700,7 @@ export const App: React.FC = () => {
       ? state.racers.find((r) => r.id === selectedRacerId) ?? standings[0] ?? null
       : standings[0] ?? null;
 
+  const selectedMotor = selectedRacer?.alive && !selectedRacer.finished ? sfxEngine.getMotor(selectedRacer) : null;
   const camaroteRacer =
     state && state.camaroteRacerId
       ? state.racers.find((r) => r.id === state.camaroteRacerId) ?? null
@@ -755,7 +769,6 @@ export const App: React.FC = () => {
     const fired = ctrl.fireCamaroteWeapon(weapon);
     if (fired) {
       // Gun & missile audio are triggered 1:1 by syncGunfireFrame / projectile detection (no duplicate!)
-      if (weapon === 'mine') sfxEngine.playMineDrop(true);
       setTick((t) => t + 1);
     }
   };
@@ -947,6 +960,7 @@ export const App: React.FC = () => {
             {sfxMuted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
           </button>
 
+          {activeRaceSetup.mode !== 'career' && <SfxMixer muted={sfxMuted} />}
           <button
             onClick={cycleLocale}
             title={t('common.switchLanguageTitle')}
@@ -1298,7 +1312,7 @@ export const App: React.FC = () => {
                     <span className="text-purple-300">+{selectedRacer.driver.temporaryTrait}</span>
                   )}
                   <span>•</span>
-                  <span>{getArchetypeLabel(selectedRacer.driver.archetype)}</span>
+                  <span title={getArchetypeLabel(selectedRacer.driver.archetype)}>{MODELS[selectedRacer.build.modelId].name}</span>
                 </div>
               </div>
 
@@ -1307,6 +1321,11 @@ export const App: React.FC = () => {
                   {Math.round(selectedRacer.speedMps * 3.6)}
                   <span className="text-[10px] text-zinc-400 ml-0.5">km/h</span>
                 </div>
+                {selectedMotor && (
+                  <div className="text-[10px] text-amber-300 font-mono tabular-nums mt-1">
+                    {selectedMotor.gear < 0 ? 'R' : selectedMotor.gear} · {Math.round(selectedMotor.rpm / 10) * 10} RPM
+                  </div>
+                )}
                 <div
                   className={`text-[10px] font-mono font-bold mt-1 ${
                     selectedRacer.status === 'SHOW DRIFT'

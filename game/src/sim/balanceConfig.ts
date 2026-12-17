@@ -230,7 +230,7 @@ export const BALANCE_CONFIG = {
     },
     engine: {
       key: 'engine',
-      name: 'Turbo Sobrecarregado',
+      name: 'Preparação de motor',
       shortDesc: '+7 km/h vel. máx e +1,0 aceleração',
       tradeoffDesc: '-0,6 Defesa estrutural por nível',
       availableAtOpening: false,

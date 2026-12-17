@@ -4,6 +4,8 @@
  */
 import { audioMixer, type AudioBusId } from './audioMixer';
 
+import { effectMix } from './audioMixConfig';
+
 class SoundEngine {
   public get muted(): boolean {
     return audioMixer.isMuted();
@@ -18,7 +20,7 @@ class SoundEngine {
     const ctx = audioMixer.ensureContext();
     const bus = audioMixer.getBus(busId);
     if (!ctx || !bus) return null;
-    return { ctx, bus };
+    return { ctx, bus: effectMix.input('bonus', bus) };
   }
 
   playGunBurst(): void {

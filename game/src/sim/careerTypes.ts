@@ -1,4 +1,6 @@
+import type { EngineParts } from './carCatalog';
 import type {
+  CarModelId,
   CarArchetypeId,
   DriverProfile,
   PostRaceSummaryRow,
@@ -90,6 +92,9 @@ export interface WorldHumanRecord {
 }
 
 export interface GarageCar {
+  modelId: CarModelId;
+  legacyModelChoice?: boolean;
+  engineOverrides?: Partial<EngineParts>;
   id: string;
   teamId: string;
   archetype: CarArchetypeId;

@@ -1,3 +1,6 @@
+import type { CarBuild, EngineParts } from './carCatalog';
+import type { UpgradeKey } from './balanceConfig';
+
 export type SkillKey =
   | 'velocidade'
   | 'curvas'
@@ -34,9 +37,7 @@ export type CarModelId =
   | 'sp-sem-piedade'
   | 'mira-x9';
 
-export type CarVisualUpgrades = Partial<
-  Record<'bullets' | 'armor' | 'style' | 'engine' | 'chassis' | 'ordnance' | 'ergonomics', number>
->;
+export type CarVisualUpgrades = Partial<Record<UpgradeKey, number>>;
 
 export interface TraitDefinition {
   id: TraitId;
@@ -88,6 +89,7 @@ export interface TeamDefinition {
 }
 
 export interface DriverProfile {
+  engineOverrides?: Partial<EngineParts>;
   id: string;
   firstName: string;
   lastName: string;
@@ -313,6 +315,7 @@ export interface RacerState {
   id: string;
   driver: DriverProfile;
   car: CarSpec;
+  build: CarBuild;
   gridSlot: number;
   alive: boolean;
   finished: boolean;
@@ -577,7 +580,15 @@ export interface PostRaceSummaryRow {
   ejectionMessage?: string | null;
 }
 
+// Optional presentation events. Only the live client attaches a queue, drained each frame.
+export type TrackCue =
+  | { kind: 'contact' | 'wall' | 'wreck'; racer: RacerState; other?: RacerState; speed: number }
+  | { kind: 'launch' | 'deploy'; racer: RacerState }
+  | { kind: 'hit' | 'deflect' | 'evade' | 'blast'; x: number; z: number; id: number; target?: string };
+
 export interface RaceState {
+  trackCues?: TrackCue[];
+  scraping?: Map<string, number>;
   config: RaceConfig;
   track: TrackDefinition;
   elapsed: number;

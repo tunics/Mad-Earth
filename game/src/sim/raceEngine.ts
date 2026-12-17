@@ -9,7 +9,6 @@ import type {
   WreckState,
 } from './types';
 import {
-  CAR_ARCHETYPES,
   clamp,
   generateDrivers,
   getEffectiveSkill,
@@ -21,6 +20,7 @@ import {
   getTraitAggregates,
   normalizeAngle,
 } from './driverAI';
+import { modelSpec, resolveBuild } from './carCatalog';
 import { Physics2DEngine } from './physics2d';
 import { SeededRng } from './rng';
 import { forwardTrackDistance, getTrackById, sampleTrackAt } from './tracks';
@@ -71,19 +71,18 @@ export function createRaceController(config: RaceConfig): RaceController {
       : generateDrivers(config.gridSize, rng);
 
   const qualified = drivers
-    .map((d) => ({
-      d,
+    .map((d, index) => ({
+      d, build: resolveBuild(d, index + 1),
       score:
         getEffectiveSkill(d, 'velocidade') * 0.45 +
         getEffectiveSkill(d, 'curvas') * 0.35 +
         getEffectiveSkill(d, 'precisao') * 0.2 +
         rng.range(-14, 14),
     }))
-    .sort((a, b) => b.score - a.score)
-    .map((x) => x.d);
+    .sort((a, b) => b.score - a.score);
 
-  const racers: RacerState[] = qualified.map((driver, idx) => {
-    const baseCar = CAR_ARCHETYPES[driver.archetype];
+  const racers: RacerState[] = qualified.map(({ d: driver, build }, idx) => {
+    const baseCar = modelSpec(build.modelId);
     const ov = config.carOverrides?.[driver.id];
     const car = ov
       ? {
@@ -118,6 +117,7 @@ export function createRaceController(config: RaceConfig): RaceController {
       id: driver.id,
       driver,
       car,
+      build,
       gridSlot: idx + 1,
       alive: true,
       finished: false,
@@ -384,6 +384,7 @@ function stepRace(state: RaceState, physics: Physics2DEngine, rng: SeededRng, dt
       }
     },
     onWreckImpact(racer, wreck, impactSpeed) {
+      state.trackCues?.push({ kind: 'wreck', racer, speed: impactSpeed });
       spawnBurst(state, 'hit', racer.x, 1.2, racer.z, 3.0, '#ff8c00', 0.3);
       const dmg = impactSpeed > 18 ? rng.int(5, 9) : rng.int(3, 6);
       applyDamage(state, physics, racer, null, dmg, `destroço de ${wreck.driverName}`, false, rng);
@@ -784,6 +785,7 @@ function tryFireMissile(
 
   racer.missiles -= 1;
   racer.missilesUsed += 1;
+  state.trackCues?.push({ kind: 'launch', racer });
   racer.missileCooldown = 4.2;
 
   const atkEff = getEffectiveSkill(racer.driver, 'ataque');
@@ -829,6 +831,7 @@ function tryDropMine(state: RaceState, racer: RacerState): boolean {
   racer.mines -= 1;
   racer.minesUsed += 1;
   racer.mineCooldown = 7.8;
+  state.trackCues?.push({ kind: 'deploy', racer });
 
   const behindS =
     ((racer.distance - 3.8) % state.track.totalLength + state.track.totalLength) %
@@ -986,6 +989,7 @@ function updateProjectiles(
     let consumed = false;
     for (const w of state.wrecks) {
       if (Math.hypot(p.x - w.x, p.z - w.z) < w.radius + 0.7) {
+        state.trackCues?.push({ kind: p.kind === 'bullet' ? 'deflect' : 'blast', id: p.id, x: p.x, z: p.z });
         spawnBurst(
           state,
           p.kind === 'missile' ? 'explosion' : 'hit',
@@ -1014,6 +1018,7 @@ function updateProjectiles(
           const sobEff = getEffectiveSkill(target.driver, 'sobrevivencia');
           const evadeChance = clamp(0.1 + sobEff * 0.0022, 0.1, 0.3);
           if (rng.next() < evadeChance) {
+            state.trackCues?.push({ kind: 'evade', id: p.id, x: p.x, z: p.z, target: target.id });
             spawnBurst(state, 'explosion', p.x, 1.8, p.z, 5.5, '#ff8800', 0.45);
             target.evadedHazards += 1;
             target.audience += Math.round(45 * target.car.styleMultiplier);
@@ -1031,6 +1036,7 @@ function updateProjectiles(
 
           spawnBurst(state, 'explosion', target.x, 1.5, target.z, 9.2, '#ff3b30', 0.75);
           physics.applyExplosionImpulse(target.x, target.z, 15, 11);
+          state.trackCues?.push({ kind: 'blast', id: p.id, x: p.x, z: p.z, target: target.id });
           applyDamage(
             state,
             physics,
@@ -1066,6 +1072,7 @@ function updateProjectiles(
           consumed = true;
           break;
         } else {
+          state.trackCues?.push({ kind: 'hit', id: p.id, x: p.x, z: p.z, target: target.id });
           spawnBurst(state, 'hit', target.x, 1.35, target.z, 1.45, '#fde047', 0.12);
           applyDamage(
             state,
@@ -1463,6 +1470,8 @@ function finalizeRace(state: RaceState): void {
       teamName: r.driver.teamName,
       primaryColor: r.driver.primaryColor,
       archetype: r.driver.archetype,
+      carModelId: r.build.modelId,
+      carUpgrades: r.build.levels,
       trait: r.driver.trait,
       temporaryTrait: r.driver.temporaryTrait,
       alive: survived,

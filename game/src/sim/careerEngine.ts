@@ -1,4 +1,6 @@
+import { canFitEngine, defaultModel, isModel, modelLabel, MODELS } from './carCatalog';
 import type {
+  CarModelId,
   CarArchetypeId,
   DriverProfile,
   PostRaceSummaryRow,
@@ -704,14 +706,16 @@ export function getCarRepairCost(
   };
 }
 
-function createGarageCar(career: CareerState, teamId: string, archetype: CarArchetypeId): GarageCar {
+function createGarageCar(career: CareerState, teamId: string, archetype: CarArchetypeId, selected?: CarModelId): GarageCar {
   const spec = CAR_ARCHETYPES[archetype];
   const id = `car_${career.nextCarCounter++}`;
+  const modelId = selected ?? defaultModel(archetype, teamId, id);
   return {
     id,
     teamId,
     archetype,
-    label: `${spec.shortLabel} #${career.nextCarCounter - 1}`,
+    modelId,
+    label: modelLabel(modelId, id),
     currentHp: spec.maxHp,
     maxHp: spec.maxHp,
     explosionsThisSeason: 0,
@@ -1601,7 +1605,20 @@ export function sellTeamHuman(career: CareerState, humanId: string): CareerState
   return next;
 }
 
-export function buyGarageCar(career: CareerState, archetype: CarArchetypeId): CareerState {
+export function chooseLegacyModel(career: CareerState, carId: string, modelId: CarModelId): CareerState {
+  const next = cloneCareer(career);
+  const car = getPlayerTeam(next).cars.find(c => c.id === carId);
+  if (!car?.legacyModelChoice || car.archetype !== 'showcar' || !isModel(modelId)
+    || MODELS[modelId].archetype !== car.archetype || !canFitEngine(modelId, car.upgrades.engine, car.engineOverrides)) return career;
+  car.modelId = modelId;
+  car.label = modelLabel(modelId, car.id);
+  delete car.legacyModelChoice;
+  return next;
+}
+
+export function buyGarageCar(career: CareerState, modelId: CarModelId): CareerState {
+  if (!isModel(modelId)) return career;
+  const { archetype } = MODELS[modelId];
   const next = cloneCareer(career);
   const player = getPlayerTeam(next);
   if (player.cars.length >= player.carSlots) return next;
@@ -1609,7 +1626,7 @@ export function buyGarageCar(career: CareerState, archetype: CarArchetypeId): Ca
   if (player.cash < price) return next;
 
   player.cash -= price;
-  const car = createGarageCar(next, player.teamId, archetype);
+  const car = createGarageCar(next, player.teamId, archetype, modelId);
   player.cars.push(car);
   recordPlayerFinanceEntry(next, {
     season: next.seasonNumber,
@@ -1743,6 +1760,7 @@ export function buyCarUpgrade(career: CareerState, carId: string, key: UpgradeKe
   const spec = BALANCE_CONFIG.upgrades[key];
   const currentLvl = car.upgrades[key] ?? 0;
   if (currentLvl >= spec.maxLevel) return next;
+  if (key === 'engine' && !canFitEngine(car.modelId, currentLvl + 1, car.engineOverrides)) return next;
   if (next.phase === 'opening_setup' && !spec.availableAtOpening) return next;
 
   const mech = getTeamChiefMechanic(next, player.teamId);
@@ -2570,6 +2588,7 @@ function runAiBudgetPlanner(
           if (isOpeningSeason && !spec.availableAtOpening) continue;
           const curLvl = car.upgrades[uKey] ?? 0;
           if (curLvl >= spec.maxLevel) continue;
+          if (uKey === 'engine' && !canFitEngine(car.modelId, curLvl + 1, car.engineOverrides)) continue;
           const reqTier = spec.tierRequiredByLevel[curLvl] ?? 1;
           if (mech.tier < reqTier) continue;
           const cost = spec.costs[curLvl];
@@ -3446,6 +3465,8 @@ export function buildCareerRaceConfig(career: CareerState): RaceConfig | null {
         primaryColor: team.primaryColor,
         accentColor: team.accentColor,
         archetype: car.archetype,
+        carModelId: car.modelId,
+        engineOverrides: car.engineOverrides,
         carUpgrades: { ...car.upgrades },
         skills: raceSkills,
         perks: [...h.profile.perks],
@@ -3675,8 +3696,8 @@ export function applyCareerRaceResult(career: CareerState, raceState: RaceState)
     if (!human || !team) continue;
 
     const car = team.cars.find((c) => c.id === human.assignedCarId);
-    if (car && !human.carsDriven.includes(CAR_ARCHETYPES[car.archetype].shortLabel)) {
-      human.carsDriven.push(CAR_ARCHETYPES[car.archetype].shortLabel);
+    if (car && !human.carsDriven.includes(MODELS[car.modelId].name)) {
+      human.carsDriven.push(MODELS[car.modelId].name);
     }
 
     human.races += 1;

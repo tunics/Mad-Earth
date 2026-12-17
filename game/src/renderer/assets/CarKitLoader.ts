@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import type { CarModelId, CarVisualUpgrades, RacerState } from '../../sim/types';
+import type { CarModelId, RacerState } from '../../sim/types';
 
 export interface AssembledModularCar {
   root: THREE.Group;
@@ -24,79 +24,6 @@ const CAR_GLB_URLS: Record<CarModelId, string> = {
 };
 
 const UPGRADES_KIT_URL = './models/cars/car_upgrades_kit.glb';
-
-export function resolveCarModelId(racer: RacerState): CarModelId {
-  if (racer.driver.carModelId) return racer.driver.carModelId;
-  switch (racer.driver.archetype) {
-    case 'interceptor':
-      return 'shark-cheveras';
-    case 'tank':
-      return 'muricoca';
-    case 'showcar': {
-      // Showcase BOTH classic SP Sem Piedade (VW SP2) and futuristic Mira X9 (Miura X11)!
-      const code = racer.driver.teamCode.toUpperCase();
-      if (code === 'BLS' || code === 'ORN' || code === 'KFK') return 'mira-x9';
-      return (racer.gridSlot % 2 === 0) ? 'mira-x9' : 'sp-sem-piedade';
-    }
-    case 'standard':
-    default:
-      return 'devil-berlinda';
-  }
-}
-
-export function resolveVisualUpgrades(racer: RacerState): Required<CarVisualUpgrades> {
-  const u = racer.driver.carUpgrades;
-  if (u) {
-    return {
-      bullets: Math.max(0, Math.min(3, Math.round(u.bullets ?? 0))),
-      armor: Math.max(0, Math.min(3, Math.round(u.armor ?? 0))),
-      style: Math.max(0, Math.min(3, Math.round(u.style ?? 0))),
-      engine: Math.max(0, Math.min(3, Math.round(u.engine ?? 0))),
-      chassis: Math.max(0, Math.min(3, Math.round(u.chassis ?? 0))),
-      ordnance: Math.max(0, Math.min(3, Math.round(u.ordnance ?? 0))),
-      ergonomics: Math.max(0, Math.min(3, Math.round(u.ergonomics ?? 0))),
-    };
-  }
-  // Quick Race visual showcase: rich/elite teams field heavily upgraded builds, underdogs field gritty Lv 0-1 builds!
-  const code = racer.driver.teamCode.toUpperCase();
-  const elite = code === 'BLS' || code === 'BMD' || code === 'ORN';
-  const mid = code === 'KFK' || code === 'SOP' || code === 'NKD';
-  const isShow = racer.driver.archetype === 'showcar';
-  const isTank = racer.driver.archetype === 'tank';
-  const isInt = racer.driver.archetype === 'interceptor';
-
-  if (elite) {
-    return {
-      bullets: isTank ? 3 : 2,
-      armor: isTank ? 3 : 2,
-      style: isShow ? 3 : 2,
-      engine: isInt ? 3 : 2,
-      chassis: 3,
-      ordnance: isTank ? 3 : 2,
-      ergonomics: 2,
-    };
-  }
-  if (mid) {
-    return {
-      bullets: 2,
-      armor: isTank ? 2 : 1,
-      style: isShow ? 2 : 1,
-      engine: 2,
-      chassis: 2,
-      ordnance: 1,
-      ergonomics: 1,
-    };
-  }
-  return {
-    bullets: racer.gridSlot % 2 === 0 ? 1 : 0,
-    armor: isTank ? 1 : 0,
-    style: isShow ? 1 : 0,
-    engine: racer.gridSlot % 3 === 0 ? 1 : 0,
-    chassis: 1,
-    ordnance: 0,
-    ergonomics: 0,
-  };
-}
 
 class CarKitLoader {
   private loader = new GLTFLoader();
@@ -385,14 +312,13 @@ class CarKitLoader {
   }
 
   public async buildModularCar(racer: RacerState, isNightMode: boolean): Promise<AssembledModularCar | null> {
-    const modelId = resolveCarModelId(racer);
+    const { modelId, levels: upg } = racer.build;
     const [carTemplate, parts] = await Promise.all([
       this.loadCarTemplate(modelId),
       this.loadUpgradesKit(),
     ]);
     if (!carTemplate) return null;
 
-    const upg = resolveVisualUpgrades(racer);
     const isTruck = modelId === 'muricoca';
     const isWagon = modelId === 'devil-berlinda';
     const root = new THREE.Group();

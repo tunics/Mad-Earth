@@ -14,6 +14,11 @@
  * - Driver death fallback: seamlessly shifts focus to surviving teammate, leader, or overview bed
  */
 
+import { effectMix, type Effect } from './audioMixConfig';
+import { TrackFx, impactType } from './trackFx';
+import { soundEngine } from './soundEngine';
+import { BLOCKS } from '../sim/carCatalog';
+import { MotorTelemetry } from './motorTelemetry';
 import { audioMixer } from './audioMixer';
 import type { CarArchetypeId, RaceState, RacerState } from '../sim/types';
 
@@ -33,7 +38,6 @@ type SfxKey =
   | 'engine_tank'
   | 'engine_showcar'
   | 'engine_pack_bed'
-  | 'tire_screech'
   | 'gun_shot_pack'
   | 'gun_shot_01'
   | 'gun_shot_02'
@@ -53,7 +57,6 @@ const SFX_PATHS: Record<SfxKey, string> = {
   engine_tank: './audio/sfx/engines/engine_tank_loop',
   engine_showcar: './audio/sfx/engines/engine_showcar_loop',
   engine_pack_bed: './audio/sfx/engines/engine_pack_bed',
-  tire_screech: './audio/sfx/engines/tire_screech_loop',
   gun_shot_pack: './audio/sfx/weapons/gun_shot_pack',
   gun_shot_01: './audio/sfx/weapons/gun_shot_01',
   gun_shot_02: './audio/sfx/weapons/gun_shot_02',
@@ -89,12 +92,6 @@ interface PackBedNodes {
   oscB: OscillatorNode;
   noiseSrc: AudioBufferSourceNode;
   sampleSrc: AudioBufferSourceNode | null;
-}
-
-interface TireNodes {
-  gain: GainNode;
-  filter: BiquadFilterNode;
-  src: AudioBufferSourceNode;
 }
 
 interface DistantEchoChain {
@@ -163,8 +160,79 @@ class SfxEngine {
   private noiseBuffer: AudioBuffer | null = null;
 
   private engineSlots: EngineSlot[] = [];
+  private motorNode: AudioWorkletNode | null = null;
+  private motorFocus: string | null = null;
+  private previewRacer?: RacerState;
+  private previewTimer?: number;
+  private previewMotor?: AudioWorkletNode;
+  private motors = new WeakMap<RacerState, MotorTelemetry>();
+  readonly exhaustPops = new Set<string>();
+
+  private async installMotor(ctx: AudioContext, bus: AudioNode) {
+    if (!ctx.audioWorklet || typeof AudioWorkletNode === 'undefined') return;
+    try {
+      const url = new URL('./motor.worklet.js', import.meta.url);
+      await ctx.audioWorklet.addModule(url.href);
+      const node = new AudioWorkletNode(ctx, 'mad-earth-motor', {
+        numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [1],
+      });
+      node.onprocessorerror = () => {
+        node.disconnect();
+        node.port.close();
+        this.motorNode = null;
+        this.motorFocus = null;
+        console.warn('[SFX] Engine processor stopped. Using fallback.');
+      };
+      // The Lab already normalizes the signal. Bypass the oscillator low-pass and mix once.
+      const trim = ctx.createGain();
+      trim.gain.value = .64;
+      node.connect(trim).connect(bus);
+      this.motorNode = node;
+    } catch (error) {
+      console.warn('[SFX] Engine worklet unavailable. Using fallback.', error);
+    }
+  }
+
+  private releaseMotor() {
+    if (this.motorFocus !== null) this.motorNode?.port.postMessage(null);
+    this.motorFocus = null;
+  }
+
+  getMotor(r: RacerState) {
+    return this.motors.get(r);
+  }
+
+  stepMotors(state: RaceState, dt: number) {
+    if (!this.running || state.finished) return;
+    for (const r of state.racers) {
+      if (!r.alive || r.finished) continue;
+      let motor = this.motors.get(r);
+      if (!motor) {
+        motor = new MotorTelemetry(r);
+        this.motors.set(r, motor);
+      }
+      if (motor.step(r, dt)) this.exhaustPops.add(r.id);
+    }
+  }
+
+  // Send at render cadence, independently of the slower spatial mix.
+  syncMotor(frame: SfxFrameContext) {
+    const r = this.focusRacer;
+    if (!this.motorNode || !r || !this.running || !r.alive || r.finished || audioMixer.isSfxMuted()
+      || frame.paused || frame.state.finished || !frame.followMode || frame.inReplay) {
+      this.releaseMotor();
+      return;
+    }
+    const motor = this.motors.get(r);
+    if (!motor) return;
+    this.motorNode.port.postMessage(motor.packet(r.id, this.motorFocus === r.id));
+    this.motorFocus = r.id;
+  }
+
+  private focusRacer: RacerState | null = null;
   private packBed: PackBedNodes | null = null;
-  private tireNodes: TireNodes | null = null;
+  private fx?: TrackFx;
+  private lastBlastMs = -Infinity;
   private distantChain: DistantEchoChain | null = null;
 
   // Rate limits & trackers
@@ -172,14 +240,19 @@ class SfxEngine {
   private lastRivalMissileMs = 0;
   private lastCrowdLapByRacer = new Map<string, number>();
   private gunTrackers = new Map<string, RacerGunTracker>();
-  private seenMissileIds = new Set<number>();
 
   public startRace(): void {
+    this.releaseMotor();
+    this.focusRacer = null;
+    this.stopMotorPreview();
+    this.motors = new WeakMap();
+    this.exhaustPops.clear();
     this.running = true;
     this.activeGunVoices = 0;
     this.lastCrowdLapByRacer.clear();
     this.gunTrackers.clear();
-    this.seenMissileIds.clear();
+    this.lastBlastMs = this.lastRivalMissileMs = -Infinity;
+    this.fx?.reset();
     this.ensureGraph();
     if (!this.probedSamples) {
       this.probedSamples = true;
@@ -189,6 +262,10 @@ class SfxEngine {
 
   public stopRace(): void {
     this.running = false;
+    this.stopMotorPreview();
+    this.fx?.reset();
+    this.exhaustPops.clear();
+    this.motors = new WeakMap();
     this.silenceContinuous(0.12);
   }
 
@@ -253,7 +330,7 @@ class SfxEngine {
       oscB.connect(procGain);
       procGain.connect(filter);
       sampleGain.connect(filter);
-      filter.connect(panner).connect(gain).connect(enginesBus);
+      filter.connect(panner).connect(gain).connect(effectMix.input(i === 0 ? 'engine' : 'rivals', enginesBus));
 
       oscA.start();
       oscB.start();
@@ -298,7 +375,7 @@ class SfxEngine {
     bedOscB.connect(bedOscGain);
     bedOscGain.connect(bedFilter);
     bedNoise.connect(bedNoiseGain).connect(bedFilter);
-    bedFilter.connect(bedGain).connect(enginesBus);
+    bedFilter.connect(bedGain).connect(effectMix.input('pack', enginesBus));
 
     bedOscA.start();
     bedOscB.start();
@@ -313,21 +390,7 @@ class SfxEngine {
       sampleSrc: null,
     };
 
-    // 3. Tire screech / drift layer
-    const tireGain = ctx.createGain();
-    tireGain.gain.value = 0;
-    const tireFilter = ctx.createBiquadFilter();
-    tireFilter.type = 'bandpass';
-    tireFilter.frequency.value = 1850;
-    tireFilter.Q.value = 5.5;
-
-    const tireSrc = ctx.createBufferSource();
-    tireSrc.buffer = noiseBuf;
-    tireSrc.loop = true;
-    tireSrc.connect(tireFilter).connect(tireGain).connect(enginesBus);
-    tireSrc.start();
-
-    this.tireNodes = { gain: tireGain, filter: tireFilter, src: tireSrc };
+    this.fx = new TrackFx(ctx, noiseBuf, () => this.bufferCache.get('mine_drop'));
 
     // 4. Distant combat chain (band-limited 260Hz..1.1kHz + pronounced urban street echo)
     const input = ctx.createGain();
@@ -360,6 +423,7 @@ class SfxEngine {
 
     this.distantChain = { input, highpass, lowpass, delay, feedback, wet, dry };
     this.initializedGraph = true;
+    void this.installMotor(ctx, effectMix.input('engine', enginesBus));
     return true;
   }
 
@@ -460,6 +524,8 @@ class SfxEngine {
   }
 
   private silenceContinuous(timeConstant = 0.12): void {
+    this.focusRacer = null;
+    this.releaseMotor();
     const ctx = audioMixer.ensureContext();
     if (!ctx) return;
     const now = ctx.currentTime;
@@ -469,9 +535,7 @@ class SfxEngine {
     if (this.packBed) {
       this.packBed.gain.gain.setTargetAtTime(0, now, timeConstant);
     }
-    if (this.tireNodes) {
-      this.tireNodes.gain.gain.setTargetAtTime(0, now, timeConstant);
-    }
+    this.fx?.silence();
   }
 
   /**
@@ -494,7 +558,7 @@ class SfxEngine {
     }
 
     const now = ctx.currentTime;
-    const aliveRacers = state.racers.filter((r) => r.alive);
+    const aliveRacers = state.racers.filter((r) => r.alive && !r.finished);
     if (aliveRacers.length === 0) {
       this.silenceContinuous(0.15);
       return;
@@ -504,7 +568,7 @@ class SfxEngine {
     // 1) followed racer if alive -> 2) surviving player teammate -> 3) race leader
     let focusRacer: RacerState | null = null;
     if (followMode) {
-      const requested = followRacerId ? state.racers.find((r) => r.id === followRacerId) : null;
+      const requested = followRacerId ? aliveRacers.find((r) => r.id === followRacerId) : null;
       if (requested && requested.alive) {
         focusRacer = requested;
       } else if (playerTeamId) {
@@ -515,13 +579,19 @@ class SfxEngine {
       }
     }
 
+    this.previewRacer = focusRacer ?? aliveRacers[0];
     // 1. Update Engine Pool (Follow 1+3 vs Overview Pack Bed)
-    if (followMode && focusRacer && !inReplay) {
+    if (followMode && focusRacer && !inReplay && (frame.cameraFocus?.zoomDist ?? 0) < 175) {
       // Crossfade out overview bed
       this.packBed?.gain.gain.setTargetAtTime(0, now, 0.2);
 
       // Slot 0: Focused car (100% presence)
-      this.driveEngineSlot(this.engineSlots[0], focusRacer, 0.16, 0, true, now);
+      this.focusRacer = focusRacer;
+      if (this.motorNode && this.motors.has(focusRacer)) {
+        this.engineSlots[0].gain.gain.setTargetAtTime(0, now, .02);
+      } else {
+        this.driveEngineSlot(this.engineSlots[0], focusRacer, 0.16, 0, true, now);
+      }
 
       // Slots 1..3: up to 3 nearest alive rivals within 58m (<=30% of focused)
       const neighbors = aliveRacers
@@ -548,19 +618,7 @@ class SfxEngine {
         this.driveEngineSlot(slot, nb.racer, rivalGain, pan, false, now);
       }
 
-      // Tire screech on focused car drift/hard brake
-      if (this.tireNodes) {
-        const drifting =
-          focusRacer.status === 'DRIFT' ||
-          focusRacer.status === 'SHOW DRIFT' ||
-          focusRacer.status === 'RODOU!' ||
-          Math.abs(focusRacer.slipAngle) > 0.2;
-        const hardBrake = focusRacer.isBraking && focusRacer.speedMps > 26;
-        const screechTarget =
-          drifting ? clamp(Math.abs(focusRacer.slipAngle) * 0.11, 0.025, 0.075) : hardBrake ? 0.028 : 0;
-        this.tireNodes.gain.gain.setTargetAtTime(screechTarget, now, 0.07);
-        this.tireNodes.filter.frequency.setTargetAtTime(1600 + focusRacer.speedMps * 12, now, 0.08);
-      }
+      this.fx?.update(focusRacer, state);
 
       // Crowd pass-by when crossing start/finish line in follow-cam
       const nearStartFinish =
@@ -573,11 +631,13 @@ class SfxEngine {
         }
       }
     } else {
+      this.focusRacer = null;
+      this.releaseMotor();
       // Overview (Zoom Out) or Replay: silence individual slots, run 1 smooth pack ambience bed
       for (const slot of this.engineSlots) {
         slot.gain.gain.setTargetAtTime(0, now, 0.22);
       }
-      this.tireNodes?.gain.gain.setTargetAtTime(0, now, 0.12);
+      this.fx?.update(null, state);
 
       if (this.packBed) {
         const avgSpeed =
@@ -591,17 +651,102 @@ class SfxEngine {
       }
     }
 
-    // 2. Detect newly launched missiles directly from state.projectiles so none are ever missed
-    const camX = frame.cameraFocus?.x ?? focusRacer?.x ?? 0;
-    const camZ = frame.cameraFocus?.z ?? focusRacer?.z ?? 0;
-    for (const proj of state.projectiles) {
-      if (proj.kind !== 'missile' || this.seenMissileIds.has(proj.id)) continue;
-      this.seenMissileIds.add(proj.id);
-      const isPrimary =
-        (playerTeamId !== null && proj.ownerTeamId === playerTeamId) ||
-        (focusRacer !== null && proj.ownerId === focusRacer.id);
-      const dist = Math.hypot(proj.x - camX, proj.z - camZ);
-      this.playMissileLaunch(isPrimary, dist);
+  }
+
+  /** Consume the physics events once, including on frames with multiple fixed steps. */
+  public syncTrackFrame(frame: SfxFrameContext) {
+    const { state, cameraFocus, playerTeamId } = frame;
+    const cues = state.trackCues;
+    if (!cues) return;
+    if (!this.running || frame.paused || state.finished || audioMixer.isSfxMuted() || !this.fx) {
+      cues.length = 0;
+      return;
+    }
+    const focus = frame.followMode && !frame.inReplay && (cameraFocus?.zoomDist ?? 0) < 175
+      ? state.racers.find(r => r.id === frame.followRacerId && r.alive && !r.finished) : undefined;
+    const x = focus?.x ?? cameraFocus?.x ?? 0, z = focus?.z ?? cameraFocus?.z ?? 0;
+    for (const cue of cues) {
+      const pos = 'racer' in cue ? cue.racer : cue;
+      const dx = pos.x - x, dz = pos.z - z;
+      const d = Math.hypot(dx, dz);
+      const pan = clamp((focus ? dx*Math.cos(focus.heading) - dz*Math.sin(focus.heading) : dx) / 14, -.9, .9);
+      const level = 1 / (1 + d / (focus ? 18 : 42));
+      if ('racer' in cue) {
+        const r = cue.racer;
+        const primary = r === focus || r.driver.teamId === playerTeamId;
+        if ('speed' in cue) {
+          if (d > 100 || cue.speed < 1.25) continue;
+          const id = cue.kind === 'contact' ? impactType(cue.speed, r.car.massKg, cue.other!.car.massKg) : cue.kind;
+          this.fx.play(id, pan, level * clamp(.45 + cue.speed / 14, .5, 1.12));
+        } else if (cue.kind === 'launch') this.playMissileLaunch(primary, d);
+        else if (primary || d < 60) this.playMineDrop(primary);
+      } else if (cue.kind === 'blast') {
+        const now = performance.now();
+        const primary = !!focus && focus.id === cue.target;
+        if (primary || (d < 110 && now - this.lastBlastMs > 140)) {
+          this.playExplosion(false, primary);
+          this.lastBlastMs = now;
+        }
+      } else if (cue.kind === 'evade') {
+        if (focus && (cue.target === focus.id || d < 6)) this.fx.play('nearMissile', pan, .95);
+      } else if (d < 75) {
+        this.fx.play(cue.kind === 'hit' ? 'bulletHit' : 'ricochet', pan, level);
+      }
+    }
+    cues.length = 0;
+    if (focus) this.fx.nearby(focus, state);
+  }
+
+  private stopMotorPreview() {
+    if (this.previewTimer !== undefined) window.clearInterval(this.previewTimer);
+    this.previewTimer = undefined;
+    this.previewMotor?.port.postMessage(null);
+    this.previewRacer = undefined;
+  }
+
+  // Audition the actual block and parts without consuming the driver's pending shifts.
+  private auditionMotor() {
+    const ctx = audioMixer.ensureContext(), bus = audioMixer.getBus('engines');
+    if (!this.motorNode || !ctx || !bus || !this.previewRacer) return this.fx?.preview('engine');
+    if (!this.previewMotor) {
+      const node = new AudioWorkletNode(ctx, 'mad-earth-motor', {
+        numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [1],
+      });
+      const trim = ctx.createGain();
+      trim.gain.value = .64;
+      node.connect(trim).connect(effectMix.input('engine', bus));
+      this.previewMotor = node;
+    }
+    const packet = new MotorTelemetry(this.previewRacer).packet(this.previewRacer.id, false);
+    const start = ctx.currentTime;
+    if (this.previewTimer !== undefined) window.clearInterval(this.previewTimer);
+    this.previewTimer = window.setInterval(() => {
+      const t = ctx.currentTime - start;
+      if (t > 1.35) {
+        window.clearInterval(this.previewTimer);
+        this.previewTimer = undefined;
+        this.previewMotor?.port.postMessage(null);
+        return;
+      }
+      packet.controls.load = t < .88 ? .88 : .1;
+      packet.controls.rpm = packet.controls.limit * (.22 + .59 * Math.sin(t * 2.25));
+      this.previewMotor?.port.postMessage(packet);
+    }, 33);
+  }
+
+  public preview(id: Effect) {
+    if (audioMixer.isSfxMuted() || !this.ensureGraph()) return;
+    switch (id) {
+      case 'engine': return this.auditionMotor();
+      case 'siren': return this.playWeaponsUnlocked();
+      case 'missile': return this.playMissileLaunch(true);
+      case 'mine': return this.playMineDrop(true);
+      case 'gun': return this.playSingleGunShot(0, 0, true);
+      case 'explosion': return this.playExplosion();
+      case 'bigExplosion': return this.playExplosion(true);
+      case 'crowd': return this.playCrowdPassby();
+      case 'bonus': return soundEngine.playLuckySave();
+      default: return this.fx?.preview(id);
     }
   }
 
@@ -669,7 +814,9 @@ class SfxEngine {
     now: number
   ): void {
     const topMps = racer.car.topSpeedKmh / 3.6;
-    const rpm = computeSimulatedRpm(racer.speedMps, topMps);
+    const telemetry = this.motors.get(racer);
+    const rpm = telemetry ? telemetry.rpm / BLOCKS[racer.build.engine.block].limit
+      : computeSimulatedRpm(racer.speedMps, topMps);
     const hasSample = this.syncSlotSample(slot, racer.car.id);
 
     if (hasSample && slot.sampleSource) {
@@ -679,7 +826,7 @@ class SfxEngine {
     } else {
       const spec = ARCHETYPE_BASE_HZ[racer.car.id] ?? ARCHETYPE_BASE_HZ.standard;
       if (slot.oscA.type !== spec.type) slot.oscA.type = spec.type;
-      const freq = spec.base * (0.72 + rpm * 1.65);
+      const freq = (racer.build.engine.block === 'rotary' ? 99 : spec.base) * (0.72 + rpm * 1.65);
       slot.oscA.frequency.setTargetAtTime(freq, now, 0.055);
       slot.oscB.frequency.setTargetAtTime(freq * spec.subRatio, now, 0.055);
       const cutoff = isFocused ? 380 + rpm * 1350 : 280 + rpm * 650;
@@ -742,12 +889,12 @@ class SfxEngine {
 
     const dryGain = ctx.createGain();
     dryGain.gain.value = dryMix;
-    panner.connect(dryGain).connect(combatBus);
+    panner.connect(dryGain).connect(effectMix.input('gun', combatBus));
 
     if (this.distantChain) {
       const wetGain = ctx.createGain();
       wetGain.gain.value = echoMix;
-      panner.connect(wetGain).connect(this.distantChain.input);
+      panner.connect(wetGain).connect(effectMix.input('gun', this.distantChain.input));
     }
 
     // 1. Approved gun_shot_pack (3 full single-shot takes with natural street echo)
@@ -856,7 +1003,7 @@ class SfxEngine {
     if (!ctx || !combatBus) return;
     this.ensureGraph();
 
-    const dest = !isPrimary && this.distantChain ? this.distantChain.input : combatBus;
+    const dest = effectMix.input('missile', !isPrimary && this.distantChain ? this.distantChain.input : combatBus);
     const gainScale = isPrimary ? 1 : clamp(0.65 - distanceMeters / 320, 0.38, 0.62);
 
     const sample = this.bufferCache.get('missile_launch');
@@ -904,7 +1051,7 @@ class SfxEngine {
     if (!ctx || !combatBus) return;
     this.ensureGraph();
 
-    const dest = !isPrimary && this.distantChain ? this.distantChain.input : combatBus;
+    const dest = effectMix.input('mine', !isPrimary && this.distantChain ? this.distantChain.input : combatBus);
     const scale = isPrimary ? 1 : 0.35;
 
     const sample = this.bufferCache.get('mine_drop');
@@ -941,7 +1088,8 @@ class SfxEngine {
     if (!ctx || !bus) return;
     this.ensureGraph();
 
-    const dest = !big && !isPrimaryOrReplay && this.distantChain ? this.distantChain.input : bus;
+    const dest = effectMix.input(big ? 'bigExplosion' : 'explosion',
+      !big && !isPrimaryOrReplay && this.distantChain ? this.distantChain.input : bus);
 
     const sampleKeys: SfxKey[] = big ? ['explosion_big_01', 'explosion_big_02', 'explosion_big_03'] : ['explosion_small'];
     const available = sampleKeys.map((k) => this.bufferCache.get(k)).filter((b): b is AudioBuffer => !!b);
@@ -990,8 +1138,9 @@ class SfxEngine {
   public playCrowdPassby(): void {
     if (audioMixer.isSfxMuted()) return;
     const ctx = audioMixer.ensureContext();
-    const bus = audioMixer.getBus('ambience');
-    if (!ctx || !bus) return;
+    const ambience = audioMixer.getBus('ambience');
+    if (!ctx || !ambience) return;
+    const bus = effectMix.input('crowd', ambience);
 
     const sample = this.bufferCache.get('crowd_passby');
     if (sample) {
@@ -1030,8 +1179,18 @@ class SfxEngine {
   public playWeaponsUnlocked(): void {
     if (audioMixer.isSfxMuted()) return;
     const ctx = audioMixer.ensureContext();
-    const bus = audioMixer.getBus('replay');
-    if (!ctx || !bus) return;
+    const ambience = audioMixer.getBus('ambience');
+    if (!ctx || !ambience) return;
+    const output = effectMix.input('siren', ambience);
+    const bus = ctx.createBiquadFilter();
+    bus.type = 'lowpass';
+    bus.frequency.value = 1950;
+    bus.Q.value = .45;
+    bus.connect(output);
+    const echo = ctx.createDelay(.3), wet = ctx.createGain();
+    echo.delayTime.value = .125;
+    wet.gain.value = .12;
+    bus.connect(echo).connect(wet).connect(output);
 
     const sample = this.bufferCache.get('weapons_siren');
     if (sample) {

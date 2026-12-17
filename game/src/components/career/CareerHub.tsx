@@ -32,7 +32,8 @@ import {
   type RationLevelId,
   type UpgradeKey,
 } from '../../sim/balanceConfig';
-import { CAR_ARCHETYPES } from '../../sim/data';
+import { CarShop, GarageModel, type ChooseModel } from './CarShop';
+import { t as translate } from '../../i18n';
 import {
   SPONSOR_BRANDS,
   evaluateSponsorContractGoal,
@@ -59,7 +60,7 @@ import {
   sortCareerTeamsBySeason,
 } from '../../sim/careerEngine';
 import type { CareerState, HumanRole, WorldHumanRecord } from '../../sim/careerTypes';
-import type { CarArchetypeId, TrainableSkillKey } from '../../sim/types';
+import type { CarModelId, TrainableSkillKey } from '../../sim/types';
 import { exportCareerJson } from '../../sim/saveStorage';
 import { MUSIC_TRACKS, musicEngine, type MusicTrackId } from '../../audio/musicEngine';
 import { AlienPortrait } from '../AlienPortrait';
@@ -86,7 +87,8 @@ interface CareerHubProps {
   onSkipAuction: () => void;
   onBuyHuman: (humanId: string) => void;
   onSellHuman: (humanId: string) => void;
-  onBuyCar: (archetype: CarArchetypeId) => void;
+  onBuyCar: (modelId: CarModelId) => void;
+  onChooseModel: ChooseModel;
   onSellCar: (carId: string) => void;
   onUnlockSecondSlot: () => void;
   onBuyUpgrade: (carId: string, key: UpgradeKey) => void;
@@ -432,6 +434,7 @@ export const CareerHub: React.FC<CareerHubProps> = (props) => {
             onBuyHuman={props.onBuyHuman}
             onSellHuman={props.onSellHuman}
             onBuyCar={props.onBuyCar}
+            onChooseModel={props.onChooseModel}
             onSellCar={props.onSellCar}
             onUnlockSecondSlot={props.onUnlockSecondSlot}
             onBuyUpgrade={props.onBuyUpgrade}
@@ -995,6 +998,7 @@ export const CareerHub: React.FC<CareerHubProps> = (props) => {
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
                           <div className="text-sm font-black text-white">{car.label}</div>
+                          <GarageModel car={car} choose={props.onChooseModel} />
                           <div className="text-[11px] text-zinc-400">
                             HP Atual:{' '}
                             <strong className={car.needsRebuild ? 'text-red-400' : hpPct < 60 ? 'text-amber-400' : 'text-emerald-400'}>
@@ -1082,7 +1086,7 @@ export const CareerHub: React.FC<CareerHubProps> = (props) => {
                             <div key={uKey} className="p-2.5 rounded bg-zinc-950 border border-zinc-800 flex flex-col justify-between gap-2">
                               <div>
                                 <div className="flex justify-between">
-                                  <span className="font-bold text-white">{spec.name}</span>
+                                  <span className="font-bold text-white">{uKey === 'engine' ? translate('garage.engine') : spec.name}</span>
                                   <span className="text-orange-400">Nv {lvl}/{spec.maxLevel}</span>
                                 </div>
                                 <div className="text-[10px] text-emerald-400 mt-0.5">{spec.shortDesc}</div>
@@ -1118,31 +1122,7 @@ export const CareerHub: React.FC<CareerHubProps> = (props) => {
                     <div className="text-xs font-black uppercase text-emerald-300">
                       🛒 VAGA LIVRE NA GARAGEM ({player.cars.length}/{player.carSlots}) — COMPRAR CARRO AGORA
                     </div>
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                      {(['standard', 'interceptor', 'showcar', 'tank'] as CarArchetypeId[]).map((arch) => {
-                        const spec = CAR_ARCHETYPES[arch];
-                        const price = BALANCE_CONFIG.cars.basePrices[arch];
-                        return (
-                          <button
-                            key={arch}
-                            onClick={() => {
-                              musicEngine.playCashRegister();
-                              props.onBuyCar(arch);
-                            }}
-                            disabled={player.cash < price}
-                            className="p-2.5 rounded-lg bg-zinc-950 hover:bg-zinc-900 disabled:opacity-40 border border-zinc-700 hover:border-emerald-400 text-left cursor-pointer"
-                          >
-                            <div className="font-black text-white text-[11px]">{spec.shortLabel}</div>
-                            <div className="text-[10px] text-emerald-400 font-bold">
-                              ₵{price.toLocaleString('pt-BR')}
-                            </div>
-                            <div className="text-[9px] text-zinc-400 mt-0.5">
-                              {spec.topSpeedKmh}km/h • {spec.maxHp}HP
-                            </div>
-                          </button>
-                        );
-                      })}
-                    </div>
+                    <CarShop compact cash={player.cash} full={false} buy={props.onBuyCar} />
                   </div>
                 )}
               </div>

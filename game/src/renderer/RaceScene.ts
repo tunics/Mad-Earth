@@ -194,6 +194,7 @@ export class RaceScene {
   private lastPointerY = 0;
   private raycaster = new THREE.Raycaster();
   private onSelectRacer?: (racerId: string) => void;
+  private onDetachCamera?: () => void;
 
   private smokeAccumulator = 0;
   private previewElapsed = 0;
@@ -211,7 +212,8 @@ export class RaceScene {
   private loadVersion = 0;
   private disposed = false;
 
-  constructor(container: HTMLElement, onSelectRacer?: (racerId: string) => void) {
+  constructor(container: HTMLElement, onSelectRacer?: (racerId: string) => void, onDetachCamera?: () => void) {
+    this.onDetachCamera = onDetachCamera;
     this.container = container;
     this.onSelectRacer = onSelectRacer;
 
@@ -1981,7 +1983,7 @@ export class RaceScene {
     }
   }
 
-  public syncState(state: RaceState, dt: number): void {
+  public syncState(state: RaceState, dt: number, exhaustPops?: ReadonlySet<string>): void {
     this.inLiveRace = true;
     // Throttle Paris shadow map to ~15-20 Hz (every 4th frame while running, 0 updates while paused!)
     if (this.useParisKit) {
@@ -2058,8 +2060,7 @@ export class RaceScene {
         } else if (
           !modCar.isTruck &&
           modCar.exhaustEmitters.length > 0 &&
-          (Math.abs(racer.slipAngle) > 0.15 || (racer.throttleInput > 0.85 && racer.speedMps > 26)) &&
-          Math.random() < dt * 12
+          exhaustPops?.has(racer.id)
         ) {
           // Car exhaust backfire HDR flame bursts from sidepipes / tailpipes!
           const sinH = Math.sin(racer.heading);
@@ -2085,6 +2086,16 @@ export class RaceScene {
 
       // Brake lights flare (HDR bloom on real 3D taillights!)
       visual.brakeMat.emissiveIntensity = racer.isBraking ? 4.8 : (modCar ? 1.45 : 0.75);
+
+      if (state.scraping?.has(racer.id) && dt > 0 && Math.random() < dt * 34) {
+        const side = Math.sign(racer.lateralOffset);
+        this.spawnParticle(
+          racer.x + side * Math.cos(racer.heading), .48, racer.z - side * Math.sin(racer.heading),
+          -racer.vx * .24, 1.8 + Math.random() * 3, -racer.vz * .24,
+          0xffdd77, .23, .32, .06,
+          { kind: 'spark', hdr: true, gravity: -20, endColorHex: 0xff5500, opacity: .95 }
+        );
+      }
 
       // Floating tactical tag
       visual.labelSprite.visible = this.showLabels;
@@ -3168,7 +3179,8 @@ export class RaceScene {
     this.lastPointerY = e.clientY;
 
     if (this.dragMoved) {
-      // Pan along isometric ground axes
+      // Pan along isometric ground axes. Release both the camera and the engine voice.
+      if (this.followRacerId) this.onDetachCamera?.();
       this.followRacerId = null;
       const panScale = this.zoomDist * 0.0022;
       const right = new THREE.Vector3();

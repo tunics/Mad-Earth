@@ -1,3 +1,4 @@
+import { canFitEngine, defaultModel, isModel, MODELS, modelLabel } from './carCatalog';
 import type { CareerState } from './careerTypes';
 
 const STORAGE_KEY = 'mad_earth_career_save_v1';
@@ -157,6 +158,16 @@ function migrateCareerSave(parsed: CareerState): CareerState {
     }
   }
   for (const t of parsed.teams) {
+    for (const car of t.cars) {
+      if (!isModel(car.modelId) || MODELS[car.modelId].archetype !== car.archetype) {
+        car.modelId = defaultModel(car.archetype, t.teamId, car.id);
+        car.legacyModelChoice = t.teamId === parsed.playerTeamId && car.archetype === 'showcar';
+      }
+      car.label = modelLabel(car.modelId, car.id);
+      if (!canFitEngine(car.modelId, car.upgrades.engine, car.engineOverrides)) {
+        throw new Error('Invalid engine configuration');
+      }
+    }
     if (!t.facilities) {
       t.facilities = { training: 0, marketing: 0, aesthetics: 0, giftshop: 0 };
     }

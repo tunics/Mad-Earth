@@ -44,6 +44,14 @@ class AudioMixer {
   private muted = false;
   private musicMuted = false;
   private sfxMuted = false;
+  private auditioning = false;
+
+  setAuditioning(active: boolean) {
+    if (this.auditioning === active) return;
+    this.auditioning = active;
+    this.applyBusTargets(.025);
+  }
+
   private voiceDuckActive = false;
   private replayDuckActive = false;
   private volumes: AudioVolumes = { ...DEFAULT_VOLUMES };
@@ -228,7 +236,7 @@ class AudioMixer {
   }
 
   private computeEffectiveBusGain(id: AudioBusId): number {
-    if (id === 'music' && this.musicMuted) return 0;
+    if (id === 'music' && (this.musicMuted || this.auditioning)) return 0;
     if (id !== 'music' && this.sfxMuted) return 0;
 
     let gain = this.volumes[id];

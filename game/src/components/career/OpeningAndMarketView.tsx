@@ -22,7 +22,8 @@ import {
   type RationLevelId,
   type UpgradeKey,
 } from '../../sim/balanceConfig';
-import { CAR_ARCHETYPES } from '../../sim/data';
+import { CarShop, GarageModel, type ChooseModel } from './CarShop';
+import { t as translate } from '../../i18n';
 import { NPC_ALIENS } from '../../sim/aliensData';
 import { SPONSOR_BRANDS, evaluateSponsorContractGoal } from '../../sim/sponsors';
 import {
@@ -41,7 +42,7 @@ import {
   getTeamHumanSlotLimit,
 } from '../../sim/careerEngine';
 import type { CareerState, HumanRole, WorldHumanRecord } from '../../sim/careerTypes';
-import type { CarArchetypeId } from '../../sim/types';
+import type { CarModelId } from '../../sim/types';
 import { musicEngine } from '../../audio/musicEngine';
 import { AlienPortrait } from '../AlienPortrait';
 import { HumanPortrait } from '../HumanPortrait';
@@ -60,7 +61,8 @@ interface OpeningAndMarketViewProps {
   onSkipAuction: () => void;
   onBuyHuman: (humanId: string) => void;
   onSellHuman: (humanId: string) => void;
-  onBuyCar: (archetype: CarArchetypeId) => void;
+  onBuyCar: (modelId: CarModelId) => void;
+  onChooseModel: ChooseModel;
   onSellCar: (carId: string) => void;
   onUnlockSecondSlot: () => void;
   onBuyUpgrade: (carId: string, key: UpgradeKey) => void;
@@ -83,7 +85,7 @@ interface OpeningAndMarketViewProps {
 
 type SetupTab = 'market' | 'cars' | 'sponsors' | 'hq';
 
-const ARCH_LIST: CarArchetypeId[] = ['standard', 'interceptor', 'showcar', 'tank'];
+
 
 export const OpeningAndMarketView: React.FC<OpeningAndMarketViewProps> = ({
   career,
@@ -97,6 +99,7 @@ export const OpeningAndMarketView: React.FC<OpeningAndMarketViewProps> = ({
   onBuyHuman,
   onSellHuman,
   onBuyCar,
+  onChooseModel,
   onSellCar,
   onUnlockSecondSlot,
   onBuyUpgrade,
@@ -800,39 +803,7 @@ export const OpeningAndMarketView: React.FC<OpeningAndMarketViewProps> = ({
               )}
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 font-mono text-xs">
-              {ARCH_LIST.map((archId) => {
-                const spec = CAR_ARCHETYPES[archId];
-                const price = BALANCE_CONFIG.cars.basePrices[archId];
-                const canBuy = player.cars.length < player.carSlots && player.cash >= price;
-                return (
-                  <div key={archId} className="p-3.5 rounded-xl bg-zinc-950 border border-zinc-800 flex flex-col justify-between gap-3">
-                    <div>
-                      <div className="text-sm font-black text-white">{spec.name}</div>
-                      <div className="text-emerald-400 font-black text-lg mt-0.5">
-                        ₵{price.toLocaleString('pt-BR')}
-                      </div>
-                      <div className="mt-2 space-y-1 text-[11px] text-zinc-400">
-                        <div>⚡ Vel. Máx: <strong className="text-white">{spec.topSpeedKmh} km/h</strong></div>
-                        <div>🛡 Blindagem: <strong className="text-white">{spec.maxHp} HP / Def {spec.defense}</strong></div>
-                        <div>🔫 Armas: <strong className="text-white">{spec.bullets}b • {spec.mines}M • {spec.missiles}🚀</strong></div>
-                        <div>✨ Estilo: <strong className="text-cyan-300">{spec.styleMultiplier}× aud.</strong></div>
-                      </div>
-                    </div>
-                    <button
-                      onClick={() => {
-                        musicEngine.playCashRegister();
-                        onBuyCar(archId);
-                      }}
-                      disabled={!canBuy}
-                      className="w-full py-2 rounded-lg bg-orange-600 hover:bg-orange-500 disabled:bg-zinc-800 disabled:text-zinc-500 text-white font-black uppercase cursor-pointer"
-                    >
-                      {player.cars.length >= player.carSlots ? 'Garagem Cheia' : 'Comprar Carro'}
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
+            <CarShop cash={player.cash} full={player.cars.length >= player.carSlots} buy={onBuyCar} />
           </div>
 
           {/* Player's Owned Cars + Upgrades */}
@@ -850,6 +821,7 @@ export const OpeningAndMarketView: React.FC<OpeningAndMarketViewProps> = ({
                         <div className="text-sm font-black text-white flex items-center gap-2">
                           <Wrench className="w-4 h-4 text-orange-400" /> {car.label}
                         </div>
+                        <GarageModel car={car} choose={onChooseModel} />
                         <div className="text-[11px] text-zinc-400">
                           HP: <strong className={car.needsRebuild ? 'text-red-400' : 'text-emerald-400'}>{car.currentHp}/{car.maxHp}</strong> • Teto Carcaça: <strong>{Math.round(car.hpCapRatio * 100)}%</strong> • Mecânico Tier <strong>{mech.tier}</strong>
                         </div>
@@ -902,7 +874,7 @@ export const OpeningAndMarketView: React.FC<OpeningAndMarketViewProps> = ({
                           >
                             <div>
                               <div className="text-white font-bold">
-                                {spec.name} <span className="text-orange-400">Nv {lvl}/{spec.maxLevel}</span>
+                                {uKey === 'engine' ? translate('garage.engine') : spec.name} <span className="text-orange-400">Nv {lvl}/{spec.maxLevel}</span>
                               </div>
                               <div className="text-[10px] text-emerald-400">{spec.shortDesc}</div>
                               <div className="text-[10px] text-amber-400/90">Trade-off: {spec.tradeoffDesc}</div>

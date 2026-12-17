@@ -211,10 +211,10 @@ O segredo para 12–24 carros não virarem ruído branco é **pooling rigoroso +
 
 ### 4.2 Regras por Modo de Câmera e Evento
 
-1. **Motores (`EngineBus` — baseado no protótipo validado em `eea0ae8f`):**
-   - **Câmera de Acompanhamento (`follow`):**
-     - **Slot 0 (Carro focado):** 100% volume, `playbackRate` contínuo pelo RPM/velocidade (`0.65` em marcha lenta → `1.75` em velocidade máxima) + leve camada de frenagem/derrapagem quando `isBraking` ou `Math.abs(slipAngle) > 0.18`.
-     - **Slots 1..3 (3 rivais mais próximos dentro de 45m):** máximo **30% volume** com atenuação por distância + `StereoPanner` esquerda/direita + `LowPass 2200Hz`.
+1. **Motores (A3b, [detalhes de implementação e validação](A3b-Motores-Procedurais.md))**
+   - **Câmera de acompanhamento (`follow`)**
+     - **Carro focado** com síntese procedural do Engine Lab em AudioWorklet, seis marchas sonoras, RPM, carga, pressão e preparação por modelo. O som de pneu continua separado. O sintetizador anterior atende navegadores sem suporte e usa loops opcionais se disponíveis.
+     - **Até três vizinhos dentro de 58 m** com fontes leves, atenuação, estéreo e filtro de agudos.
    - **Câmera Aberta (`overview` / Zoom Out):**
      - Crossfade (`0.5s`) desligando os slots individuais e ligando **1 único leito ambiente de pelotão** (`engine_pack_bed.ogg`: ronco misturado de vários carros acelerando e reduzindo), cujo pitch/volume acompanha suavemente a velocidade média dos carros vivos. **Zero maçaroca!**
 2. **Armas e Combate (`CombatBus`):**
@@ -233,9 +233,9 @@ O segredo para 12–24 carros não virarem ruído branco é **pooling rigoroso +
 | Arquivo (`public/audio/sfx/...`) | Formato | Uso | Como obter grátis |
 |---|---|---|---|
 | `engines/engine_standard_loop.ogg` | Mono, loop perfeito 2–4s | Devil Berlinda / Padrão | ElevenLabs SFX ou Freesound (CC0) |
-| `engines/engine_interceptor_loop.ogg` | Mono, loop 2–4s (agudo/turbo) | Shark Cheveras / Mira X9 | ElevenLabs SFX / Freesound |
-| `engines/engine_tank_loop.ogg` | Mono, loop 2–4s (diesel V8 grave) | Muricoca | ElevenLabs SFX / Freesound |
-| `engines/engine_showcar_loop.ogg` | Mono, loop 2–4s (esportivo) | SP Sem Piedade | ElevenLabs SFX / Freesound |
+| `engines/engine_interceptor_loop.ogg` | Mono, loop 2–4s (agudo/turbo) | Shark Cheveras | ElevenLabs SFX / Freesound |
+| `engines/engine_tank_loop.ogg` | Mono, loop 2–4s (diesel I6 grave) | Muricoca | ElevenLabs SFX / Freesound |
+| `engines/engine_showcar_loop.ogg` | Mono, loop 2–4s (esportivo) | SP Sem Piedade / Mira X9 | ElevenLabs SFX / Freesound |
 | `engines/engine_pack_bed.ogg` | Estéreo, loop 8–12s | Leito de motores no Zoom Out | Freesound ("race cars distant passby") |
 | `engines/tire_screech_loop.ogg` | Mono, loop 2s | Drift / frenagem forte | Freesound / Procedural |
 | `weapons/gun_burst_01..03.ogg` | Mono, 0.3–0.5s (3 variações) | Metralhadora (evita efeito metralhadora robótica) | ElevenLabs SFX / Freesound |
@@ -387,5 +387,7 @@ Quando for implementar no código (`game/src/`), executar em **5 passos pequenos
 | **A1** | **Base i18n + Gênero/Voz nos Pilotos** | `src/i18n/index.ts`, `locales/pt-BR.json`, `locales/en.json`, `sim/types.ts`, `sim/data.ts` | Seletor PT-BR/EN funcionando no HUD da corrida; todo piloto nasce com `gender`, `voiceBankId` e `voiceDetuneCents`. |
 | **A2** | **AudioMixer + MusicEngine (3 faixas/pista)** | `src/audio/audioMixer.ts`, `src/audio/musicEngine.ts` | Buses com ducking automático funcionando; Paris troca música suavemente entre Volta 1, Armas Liberadas e Volta Final (com fallback procedural). |
 | **A3** | **SFX Espacial Anti-Cacofonia** | `src/audio/sfxEngine.ts`, integração em `RaceScene.ts` / `App.tsx` | Pool de motores `1 + 3` em `follow`, leito único em `overview`, armas rivais abafadas com eco, explosões/replays sempre 100%, torcida na largada e fallback limpo na morte. |
+| **A3b** | **Motores procedurais e garagem** | [Montagens e testes](A3b-Motores-Procedurais.md) | Cinco modelos, quatro níveis, migração de saves e voz procedural no foco. Calibrar a mixagem durante A4 e A5. |
+| **A3c** | **Efeitos de pista e mixagem** | [Mixer e validação](A3c-Mixagem.md) | Ganhos individuais no Sandbox, sirene de ambiente, eventos de combate, aderência, colisões e passagens. |
 | **A4** | **VoiceDirector (Narrador + Comentarista)** | `src/audio/voiceDirector.ts`, `src/audio/voiceManifest.ts`, `scripts/generate-race-voices.mjs` | Cabine narra largada, falência, zebra, armas, kills em replay, última volta e final; legenda sincronizada na tela + filtro sintético no Narrador. |
 | **A5** | **Rádio dos Pilotos + Farpas P1↔P2** | `src/audio/voiceDirector.ts` (extensão) + mini-badge de rádio no HUD da corrida | Falas reativas por traço/gênero com filtro de rádio + squelch, diálogos P1↔P2 entre companheiros e corte de estática se morrer falando. |

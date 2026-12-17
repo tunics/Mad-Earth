@@ -247,6 +247,11 @@ export class Physics2DEngine {
     // 3. Permanent wreck rigid collisions
     this.resolveWreckCollisions(state, callbacks);
 
+    if (state.scraping) {
+      for (const [id, until] of state.scraping) {
+        if (until <= state.elapsed) state.scraping.delete(id);
+      }
+    }
     // 4. Smooth spline wall containment & progress tracking
     for (const r of state.racers) {
       if (!r.alive) continue;
@@ -260,6 +265,10 @@ export class Physics2DEngine {
 
         const vOut = r.vx * proj.sample.rx * sign + r.vz * proj.sample.rz * sign;
         if (vOut > 0) {
+          if (r.speedMps > 8 && vOut < r.speedMps * .55) {
+            state.scraping?.set(r.id, state.elapsed + .18);
+          }
+          if (vOut > 1.5) state.trackCues?.push({ kind: 'wall', racer: r, speed: vOut });
           r.vx -= proj.sample.rx * sign * vOut * 1.25;
           r.vz -= proj.sample.rz * sign * vOut * 1.25;
           r.vx *= 0.88;
@@ -315,6 +324,7 @@ export class Physics2DEngine {
         const rvz = b.vz - a.vz;
         const velAlongNormal = rvx * nx + rvz * nz;
         if (velAlongNormal < 0) {
+          state.trackCues?.push({ kind: 'contact', racer: a, other: b, speed: -velAlongNormal });
           const restitution = 0.32;
           const jImp = (-(1 + restitution) * velAlongNormal) / invSum;
           a.vx -= nx * jImp * invMassA;
