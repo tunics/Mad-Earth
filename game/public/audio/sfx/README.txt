@@ -11,13 +11,14 @@ engines/
   tire_screech_loop.mp3          (Pneu cantando no drift/freio)
 
 weapons/
-  gun_burst_01.mp3               (até gun_burst_03.mp3 - variações de rajada)
+  gun_shot_pack.mp3              (ATIVO: pack com 3 tiros únicos completos + eco natural encadeados por bala)
+  gun_shot_01.mp3                (opcional: até gun_shot_03.mp3 se quiser substituir por tiros individuais)
   missile_launch.mp3             (disparo de míssil)
   mine_drop.mp3                  (soltar mina)
 
 explosions/
   explosion_small.mp3            (mina / impacto de míssil)
-  explosion_car_big_01.mp3       (até explosion_car_big_02.mp3 - carro explodindo)
+  explosion_car_big_01.mp3       (até explosion_car_big_03.mp3 - carro explodindo)
 
 ambience/
   crowd_passby.mp3               (torcida na linha de largada - só câmera follow)

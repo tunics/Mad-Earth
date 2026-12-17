@@ -690,7 +690,7 @@ function tryFireGun(
   manual: boolean
 ): boolean {
   if (racer.bullets <= 0 || racer.gunCooldown > 0 || racer.gunBurstRemaining > 0) return false;
-  const burstSize = manual ? rng.int(14, 18) : rng.int(10, 16);
+  const burstSize = manual ? rng.int(9, 12) : rng.int(7, 11);
   racer.gunBurstRemaining = Math.min(racer.bullets, burstSize);
   racer.gunShotTimer = 0;
   racer.gunCooldown = manual ? 0.65 : rng.range(1.0, 1.7);
@@ -706,8 +706,8 @@ function stepGunBurst(state: RaceState, racer: RacerState, rng: SeededRng, dt: n
   racer.gunShotTimer -= dt;
   if (racer.gunShotTimer > 0) return;
 
-  // Rapid-fire ~18 rounds/sec alternating twin hood/roof barrels!
-  racer.gunShotTimer = 0.055;
+  // 1:1 audio-visual cadence (~11.8 rounds/sec, exact 85ms average spacing without 16.67ms frame drift)
+  racer.gunShotTimer = Math.max(0.05, racer.gunShotTimer + 0.085);
   racer.gunBurstRemaining -= 1;
   racer.bullets -= 1;
   racer.bulletsUsed += 1;
@@ -738,9 +738,9 @@ function stepGunBurst(state: RaceState, racer: RacerState, rng: SeededRng, dt: n
   const muzzleX = racer.x + fwdX * 2.5 + rightX * (racer.gunBarrelSide * 0.58);
   const muzzleZ = racer.z + fwdZ * 2.5 + rightZ * (racer.gunBarrelSide * 0.58);
 
-  // Calibrated per-round minigun chip damage (0.20-0.36 raw) for intense tracers & ~10 deaths/season (~50-55% mortality)
+  // Calibrated per-round minigun damage (1.55x compensated for 85ms 1:1 cadence -> identical DPS & ~50-55% mortality)
   const shockMul = racer.neuralShockTimer > 0 ? 1.22 : 1.0;
-  const rawDamage = rng.range(0.20, 0.36) * (0.82 + atkEff / 220) * shockMul;
+  const rawDamage = rng.range(0.31, 0.56) * (0.82 + atkEff / 220) * shockMul;
 
   state.projectiles.push({
     id: state.nextEntityId++,
@@ -761,10 +761,8 @@ function stepGunBurst(state: RaceState, racer: RacerState, rng: SeededRng, dt: n
     color: '#fde047',
   });
 
-  if (racer.gunBurstRemaining % 2 === 0) {
-    spawnBurst(state, 'muzzle', muzzleX, 1.4, muzzleZ, 1.35, '#fbbf24', 0.08);
-  }
-  racer.audience += 0.65 * racer.car.styleMultiplier;
+  spawnBurst(state, 'muzzle', muzzleX, 1.4, muzzleZ, 1.35, '#fbbf24', 0.075);
+  racer.audience += 1.0 * racer.car.styleMultiplier;
 }
 
 function tryFireMissile(

@@ -24,6 +24,7 @@ export interface SfxFrameContext {
   playerTeamId: string | null;
   paused: boolean;
   inReplay: boolean;
+  cameraFocus?: { x: number; z: number; zoomDist: number } | null;
 }
 
 type SfxKey =
@@ -33,14 +34,16 @@ type SfxKey =
   | 'engine_showcar'
   | 'engine_pack_bed'
   | 'tire_screech'
-  | 'gun_01'
-  | 'gun_02'
-  | 'gun_03'
+  | 'gun_shot_pack'
+  | 'gun_shot_01'
+  | 'gun_shot_02'
+  | 'gun_shot_03'
   | 'missile_launch'
   | 'mine_drop'
   | 'explosion_small'
   | 'explosion_big_01'
   | 'explosion_big_02'
+  | 'explosion_big_03'
   | 'crowd_passby'
   | 'weapons_siren';
 
@@ -51,14 +54,16 @@ const SFX_PATHS: Record<SfxKey, string> = {
   engine_showcar: './audio/sfx/engines/engine_showcar_loop',
   engine_pack_bed: './audio/sfx/engines/engine_pack_bed',
   tire_screech: './audio/sfx/engines/tire_screech_loop',
-  gun_01: './audio/sfx/weapons/gun_burst_01',
-  gun_02: './audio/sfx/weapons/gun_burst_02',
-  gun_03: './audio/sfx/weapons/gun_burst_03',
+  gun_shot_pack: './audio/sfx/weapons/gun_shot_pack',
+  gun_shot_01: './audio/sfx/weapons/gun_shot_01',
+  gun_shot_02: './audio/sfx/weapons/gun_shot_02',
+  gun_shot_03: './audio/sfx/weapons/gun_shot_03',
   missile_launch: './audio/sfx/weapons/missile_launch',
   mine_drop: './audio/sfx/weapons/mine_drop',
   explosion_small: './audio/sfx/explosions/explosion_small',
   explosion_big_01: './audio/sfx/explosions/explosion_car_big_01',
   explosion_big_02: './audio/sfx/explosions/explosion_car_big_02',
+  explosion_big_03: './audio/sfx/explosions/explosion_car_big_03',
   crowd_passby: './audio/sfx/ambience/crowd_passby',
   weapons_siren: './audio/sfx/ambience/weapons_unlocked_siren',
 };
@@ -94,6 +99,7 @@ interface TireNodes {
 
 interface DistantEchoChain {
   input: GainNode;
+  highpass: BiquadFilterNode;
   lowpass: BiquadFilterNode;
   delay: DelayNode;
   feedback: GainNode;
@@ -136,12 +142,24 @@ function computeSimulatedRpm(speedMps: number, topSpeedMps: number): number {
   return clamp(0.55 + ((ratio - 0.8) / 0.32) * 0.45, 0.5, 1.0);
 }
 
+interface RacerGunTracker {
+  lastBullets: number;
+  lastShotMs: number;
+}
+
+interface GunTakeSlice {
+  start: number;
+  dur: number;
+}
+
 class SfxEngine {
   private running = false;
   private initializedGraph = false;
   private probedSamples = false;
 
   private bufferCache = new Map<SfxKey, AudioBuffer | null>();
+  private gunPackTakes: GunTakeSlice[] = [];
+  private gunTakeCursor = 0;
   private noiseBuffer: AudioBuffer | null = null;
 
   private engineSlots: EngineSlot[] = [];
@@ -150,17 +168,17 @@ class SfxEngine {
   private distantChain: DistantEchoChain | null = null;
 
   // Rate limits & trackers
-  private lastRivalGunMs = 0;
-  private lastPlayerGunMs = 0;
+  private activeGunVoices = 0;
   private lastRivalMissileMs = 0;
   private lastCrowdLapByRacer = new Map<string, number>();
-  private lastBulletsUsed = new Map<string, number>();
+  private gunTrackers = new Map<string, RacerGunTracker>();
   private seenMissileIds = new Set<number>();
 
   public startRace(): void {
     this.running = true;
+    this.activeGunVoices = 0;
     this.lastCrowdLapByRacer.clear();
-    this.lastBulletsUsed.clear();
+    this.gunTrackers.clear();
     this.seenMissileIds.clear();
     this.ensureGraph();
     if (!this.probedSamples) {
@@ -311,30 +329,36 @@ class SfxEngine {
 
     this.tireNodes = { gain: tireGain, filter: tireFilter, src: tireSrc };
 
-    // 4. Distant combat chain (lowpass 1.65kHz + short urban echo)
+    // 4. Distant combat chain (band-limited 260Hz..1.1kHz + pronounced urban street echo)
     const input = ctx.createGain();
+    const highpass = ctx.createBiquadFilter();
+    highpass.type = 'highpass';
+    highpass.frequency.value = 260;
+    highpass.Q.value = 0.7;
+
     const lowpass = ctx.createBiquadFilter();
     lowpass.type = 'lowpass';
-    lowpass.frequency.value = 1650;
-    lowpass.Q.value = 0.7;
+    lowpass.frequency.value = 1100;
+    lowpass.Q.value = 0.75;
 
     const dry = ctx.createGain();
-    dry.gain.value = 0.9;
+    dry.gain.value = 0.72;
 
-    const delay = ctx.createDelay(0.5);
-    delay.delayTime.value = 0.09;
+    const delay = ctx.createDelay(0.6);
+    delay.delayTime.value = 0.145;
     const feedback = ctx.createGain();
-    feedback.gain.value = 0.24;
+    feedback.gain.value = 0.35;
     const wet = ctx.createGain();
-    wet.gain.value = 0.34;
+    wet.gain.value = 0.52;
 
-    input.connect(lowpass);
+    input.connect(highpass);
+    highpass.connect(lowpass);
     lowpass.connect(dry).connect(combatBus);
     lowpass.connect(delay);
     delay.connect(feedback).connect(delay);
     delay.connect(wet).connect(combatBus);
 
-    this.distantChain = { input, lowpass, delay, feedback, wet, dry };
+    this.distantChain = { input, highpass, lowpass, delay, feedback, wet, dry };
     this.initializedGraph = true;
     return true;
   }
@@ -358,6 +382,9 @@ class SfxEngine {
             const arr = await res.arrayBuffer();
             const decoded = await ctx.decodeAudioData(arr);
             this.bufferCache.set(key, decoded);
+            if (key === 'gun_shot_pack') {
+              this.gunPackTakes = this.detectGunPackTakes(decoded);
+            }
             if (key === 'engine_pack_bed') {
               this.attachPackBedSample(decoded);
             }
@@ -564,42 +591,72 @@ class SfxEngine {
       }
     }
 
-    // 2. Detect gunfire bursts from racer telemetry (bulletsUsed delta) — allows shootout feel!
-    const nowMs = performance.now();
-    for (const r of aliveRacers) {
-      const prev = this.lastBulletsUsed.get(r.id) ?? r.bulletsUsed;
-      if (r.bulletsUsed > prev) {
-        this.lastBulletsUsed.set(r.id, r.bulletsUsed);
-        const isPrimary =
-          (playerTeamId !== null && r.driver.teamId === playerTeamId) ||
-          (focusRacer !== null && r.id === focusRacer.id);
-
-        if (isPrimary) {
-          if (nowMs - this.lastPlayerGunMs > 150) {
-            this.lastPlayerGunMs = nowMs;
-            this.playGunBurst(true, 0);
-          }
-        } else if (nowMs - this.lastRivalGunMs > 140) {
-          const dist = focusRacer ? Math.hypot(r.x - focusRacer.x, r.z - focusRacer.z) : 40;
-          if (!focusRacer || dist < 150) {
-            this.lastRivalGunMs = nowMs;
-            this.playGunBurst(false, dist);
-          }
-        }
-      } else if (!this.lastBulletsUsed.has(r.id)) {
-        this.lastBulletsUsed.set(r.id, r.bulletsUsed);
-      }
-    }
-
-    // 3. Detect newly launched missiles directly from state.projectiles so none are ever missed
+    // 2. Detect newly launched missiles directly from state.projectiles so none are ever missed
+    const camX = frame.cameraFocus?.x ?? focusRacer?.x ?? 0;
+    const camZ = frame.cameraFocus?.z ?? focusRacer?.z ?? 0;
     for (const proj of state.projectiles) {
       if (proj.kind !== 'missile' || this.seenMissileIds.has(proj.id)) continue;
       this.seenMissileIds.add(proj.id);
       const isPrimary =
         (playerTeamId !== null && proj.ownerTeamId === playerTeamId) ||
         (focusRacer !== null && proj.ownerId === focusRacer.id);
-      const dist = focusRacer ? Math.hypot(proj.x - focusRacer.x, proj.z - focusRacer.z) : 40;
+      const dist = Math.hypot(proj.x - camX, proj.z - camZ);
       this.playMissileLaunch(isPrimary, dist);
+    }
+  }
+
+  /**
+   * Lightweight per-frame (60Hz) 1:1 bullet-to-gunshot trigger so each round fires
+   * on the exact visual frame with zero polling jitter (85ms metronome cadence).
+   */
+  public syncGunfireFrame(frame: SfxFrameContext): void {
+    if (!this.running || audioMixer.isSfxMuted() || frame.paused || frame.state.finished) return;
+    if (!this.ensureGraph()) return;
+
+    const { state, followMode, followRacerId, playerTeamId } = frame;
+    const focusRacer =
+      followMode && followRacerId
+        ? state.racers.find((r) => r.id === followRacerId && r.alive) ?? null
+        : null;
+    const camX = frame.cameraFocus?.x ?? focusRacer?.x ?? 0;
+    const camZ = frame.cameraFocus?.z ?? focusRacer?.z ?? 0;
+    const nowMs = performance.now();
+
+    // Only sort/trigger racers that actually fired a new round this frame
+    const firedThisFrame: Array<{ racer: RacerState; dx: number; dist: number; isPlayerCar: boolean }> = [];
+    for (const r of state.racers) {
+      let trk = this.gunTrackers.get(r.id);
+      if (!trk) {
+        trk = { lastBullets: r.bulletsUsed, lastShotMs: 0 };
+        this.gunTrackers.set(r.id, trk);
+        continue;
+      }
+      if (r.alive && r.bulletsUsed > trk.lastBullets) {
+        trk.lastBullets = r.bulletsUsed;
+        const dx = r.x - camX;
+        const dz = r.z - camZ;
+        const dist = Math.hypot(dx, dz);
+        const isPlayerCar = playerTeamId !== null && r.driver.teamId === playerTeamId;
+        firedThisFrame.push({ racer: r, dx, dist, isPlayerCar });
+      }
+    }
+
+    if (firedThisFrame.length === 0) return;
+    firedThisFrame.sort((a, b) => a.dist - b.dist);
+
+    for (const { racer: r, dx, dist, isPlayerCar } of firedThisFrame) {
+      const trk = this.gunTrackers.get(r.id)!;
+      const pan = clamp(dx / 60, -0.85, 0.85);
+      const isFocused = focusRacer !== null && r.id === focusRacer.id;
+      const isPriority = isPlayerCar || isFocused;
+      const effectiveDist = isPriority ? Math.min(dist, 20) : dist;
+      // Each shot rings for ~2.3s (natural street echo), so 1 burst = ~12 concurrent tails!
+      // Cap at 48 total voices (priority player/focused car is NEVER dropped by rival gunfire).
+      const voiceOk = isPriority ? this.activeGunVoices < 64 : this.activeGunVoices < 48;
+      if (effectiveDist < 205 && nowMs - trk.lastShotMs >= 52 && voiceOk) {
+        trk.lastShotMs = nowMs;
+        this.playSingleGunShot(effectiveDist, pan, isPriority);
+      }
     }
   }
 
@@ -635,60 +692,156 @@ class SfxEngine {
 
   // ---- One-Shot Spatial Combat & Ambience SFX ----
 
-  public playGunBurst(isPrimary: boolean, distanceMeters = 0): void {
+  private findTransientNear(buf: AudioBuffer, approxSec: number, searchWindow = 1.0): number {
+    const ch = buf.getChannelData(0);
+    const sr = buf.sampleRate;
+    const startIdx = Math.max(0, Math.floor((approxSec - searchWindow * 0.5) * sr));
+    const endIdx = Math.min(ch.length - 1, Math.floor((approxSec + searchWindow) * sr));
+    for (let i = startIdx; i < endIdx; i += 8) {
+      if (Math.abs(ch[i]) > 0.08) {
+        return Math.max(0, (i - 48) / sr);
+      }
+    }
+    return approxSec;
+  }
+
+  private detectGunPackTakes(buf: AudioBuffer): GunTakeSlice[] {
+    if (buf.duration > 20) {
+      const t1 = this.findTransientNear(buf, 16.75, 1.0);
+      const t2 = this.findTransientNear(buf, 20.95, 1.0);
+      const t3 = this.findTransientNear(buf, 24.85, 1.0);
+      return [
+        { start: t1, dur: Math.min(2.6, Math.max(1.5, t2 - t1 - 0.12)) },
+        { start: t2, dur: Math.min(2.6, Math.max(1.5, t3 - t2 - 0.12)) },
+        { start: t3, dur: Math.min(2.8, Math.max(1.5, buf.duration - t3)) },
+      ];
+    }
+    const t0 = this.findTransientNear(buf, 0.05, 0.5);
+    return [{ start: t0, dur: Math.max(0.2, buf.duration - t0) }];
+  }
+
+  /**
+   * Plays one complete single gunshot (including its full natural street echo tail, zero hard cuts!)
+   * with continuous camera-distance attenuation, stereo pan, and progressive dry->echo routing.
+   */
+  public playSingleGunShot(distanceMeters = 0, pan = 0, isPlayerBoost = false): void {
     if (audioMixer.isSfxMuted()) return;
     const ctx = audioMixer.ensureContext();
     const combatBus = audioMixer.getBus('combat');
     if (!ctx || !combatBus) return;
     this.ensureGraph();
 
-    const dest = !isPrimary && this.distantChain ? this.distantChain.input : combatBus;
-    const distAtten = isPrimary ? 1 : clamp(0.62 - distanceMeters / 340, 0.34, 0.6);
+    const prox = 1 - clamp(distanceMeters / 205, 0, 1);
+    const volScale = clamp(Math.pow(prox, 1.15) * (isPlayerBoost ? 0.72 : 0.56), 0.12, 0.78);
+    const echoMix = clamp((distanceMeters - 15) / 110, 0.08, 0.9);
+    const dryMix = 1 - echoMix * 0.65;
 
-    // Real sample if dropped
-    const sampleKeys: SfxKey[] = ['gun_01', 'gun_02', 'gun_03'];
-    const available = sampleKeys.map((k) => this.bufferCache.get(k)).filter((b): b is AudioBuffer => !!b);
-    if (available.length > 0) {
+    const now = ctx.currentTime;
+    const panner = ctx.createStereoPanner();
+    panner.pan.value = clamp(pan, -0.85, 0.85);
+
+    const dryGain = ctx.createGain();
+    dryGain.gain.value = dryMix;
+    panner.connect(dryGain).connect(combatBus);
+
+    if (this.distantChain) {
+      const wetGain = ctx.createGain();
+      wetGain.gain.value = echoMix;
+      panner.connect(wetGain).connect(this.distantChain.input);
+    }
+
+    // 1. Approved gun_shot_pack (3 full single-shot takes with natural street echo)
+    const packBuf = this.bufferCache.get('gun_shot_pack');
+    if (packBuf && this.gunPackTakes.length > 0) {
+      const take = this.gunPackTakes[this.gunTakeCursor % this.gunPackTakes.length];
+      this.gunTakeCursor++;
+
+      this.activeGunVoices++;
       const src = ctx.createBufferSource();
-      src.buffer = available[Math.floor(Math.random() * available.length)];
-      src.playbackRate.value = 0.94 + Math.random() * 0.12;
-      const g = ctx.createGain();
-      g.gain.value = (isPrimary ? 0.52 : 0.42) * distAtten;
-      src.connect(g).connect(dest);
-      src.start();
+      src.buffer = packBuf;
+      src.playbackRate.value = 0.99 + Math.random() * 0.02;
+
+      const hp = ctx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.value = 95;
+
+      const env = ctx.createGain();
+      env.gain.setValueAtTime(0.001, now);
+      env.gain.linearRampToValueAtTime(volScale, now + 0.004);
+      env.gain.setValueAtTime(volScale, now + Math.max(0.1, take.dur - 0.15));
+      env.gain.linearRampToValueAtTime(0.001, now + take.dur);
+
+      src.connect(hp).connect(env).connect(panner);
+      src.onended = () => {
+        this.activeGunVoices = Math.max(0, this.activeGunVoices - 1);
+      };
+      src.start(now, take.start, take.dur);
       return;
     }
 
-    // Procedural fallback: punchy machine-gun burst with percussive gunpowder crack
-    const now = ctx.currentTime;
-    const shots = isPrimary ? 4 : 3;
-    const noiseBuf = this.createNoiseBuffer(ctx);
-    for (let i = 0; i < shots; i++) {
-      const t0 = now + i * 0.055;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(195 - (i % 2) * 24 + Math.random() * 18, t0);
-      osc.frequency.exponentialRampToValueAtTime(52, t0 + 0.044);
-      gain.gain.setValueAtTime(0.13 * distAtten, t0);
-      gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.048);
-      osc.connect(gain).connect(dest);
-      osc.start(t0);
-      osc.stop(t0 + 0.052);
+    // 2. Optional standalone gun_shot_01..03 files
+    const shotKeys: SfxKey[] = ['gun_shot_01', 'gun_shot_02', 'gun_shot_03'];
+    const dedicatedShots = shotKeys
+      .map((k) => this.bufferCache.get(k))
+      .filter((b): b is AudioBuffer => !!b);
 
-      // Percussive crack layer
-      const crack = ctx.createBufferSource();
-      crack.buffer = noiseBuf;
-      const bp = ctx.createBiquadFilter();
-      bp.type = 'bandpass';
-      bp.frequency.setValueAtTime(isPrimary ? 1800 : 1200, t0);
-      bp.Q.value = 0.9;
-      const cg = ctx.createGain();
-      cg.gain.setValueAtTime(0.14 * distAtten, t0);
-      cg.gain.exponentialRampToValueAtTime(0.001, t0 + 0.036);
-      crack.connect(bp).connect(cg).connect(dest);
-      crack.start(t0, Math.random() * 1.2, 0.04);
+    if (dedicatedShots.length > 0) {
+      this.activeGunVoices++;
+      const chosen = dedicatedShots[this.gunTakeCursor % dedicatedShots.length];
+      this.gunTakeCursor++;
+      const src = ctx.createBufferSource();
+      src.buffer = chosen;
+      src.playbackRate.value = 0.99 + Math.random() * 0.02;
+      const hp = ctx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.value = 95;
+      const env = ctx.createGain();
+      env.gain.value = volScale;
+      src.connect(hp).connect(env).connect(panner);
+      src.onended = () => {
+        this.activeGunVoices = Math.max(0, this.activeGunVoices - 1);
+      };
+      src.start(now);
+      return;
     }
+
+    // 3. Procedural single-shot fallback
+    this.activeGunVoices++;
+    const osc = ctx.createOscillator();
+    const og = ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(195 + Math.random() * 24, now);
+    osc.frequency.exponentialRampToValueAtTime(52, now + 0.048);
+    og.gain.setValueAtTime(0.14 * volScale, now);
+    og.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+    osc.connect(og).connect(panner);
+    osc.start(now);
+    osc.stop(now + 0.06);
+
+    const crack = ctx.createBufferSource();
+    crack.buffer = this.createNoiseBuffer(ctx);
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(1650 - distanceMeters * 4, now);
+    bp.Q.value = 0.9;
+    const cg = ctx.createGain();
+    cg.gain.setValueAtTime(0.16 * volScale, now);
+    cg.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+    crack.connect(bp).connect(cg).connect(panner);
+    crack.onended = () => {
+      this.activeGunVoices = Math.max(0, this.activeGunVoices - 1);
+    };
+    crack.start(now, Math.random() * 1.2, 0.05);
+  }
+
+  /**
+   * Backward-compatible manual burst trigger (used by Camarote manual fire button).
+   */
+  public playGunBurst(isPrimary: boolean, distanceMeters = 0): void {
+    const d = isPrimary ? 0 : distanceMeters;
+    this.playSingleGunShot(d, 0, isPrimary);
+    window.setTimeout(() => this.playSingleGunShot(d, 0, isPrimary), 85);
+    window.setTimeout(() => this.playSingleGunShot(d, 0, isPrimary), 170);
   }
 
   public playMissileLaunch(isPrimary: boolean, distanceMeters = 0): void {
@@ -790,7 +943,7 @@ class SfxEngine {
 
     const dest = !big && !isPrimaryOrReplay && this.distantChain ? this.distantChain.input : bus;
 
-    const sampleKeys: SfxKey[] = big ? ['explosion_big_01', 'explosion_big_02'] : ['explosion_small'];
+    const sampleKeys: SfxKey[] = big ? ['explosion_big_01', 'explosion_big_02', 'explosion_big_03'] : ['explosion_small'];
     const available = sampleKeys.map((k) => this.bufferCache.get(k)).filter((b): b is AudioBuffer => !!b);
     if (available.length > 0) {
       const src = ctx.createBufferSource();

@@ -479,17 +479,22 @@ export const App: React.FC = () => {
 
       raceScene.syncState(ctrl.state, pausedRef.current ? 0 : rawDt * Math.min(2, effectiveSpeed));
 
+      const sfxFrameCtx = {
+        state: ctrl.state,
+        followMode: followModeRef.current,
+        followRacerId: selectedRacerIdRef.current,
+        playerTeamId: activeRaceSetup.focusTeamId ?? null,
+        paused: pausedRef.current,
+        inReplay: Boolean(replayStateRef.current),
+        cameraFocus: raceScene.getCameraFocus(),
+      };
+      // 1:1 gunfire sync runs every animation frame (zero polling jitter)
+      sfxEngine.syncGunfireFrame(sfxFrameCtx);
+
       sfxTimer += rawDt;
       if (sfxTimer >= 0.05) {
         sfxTimer = 0;
-        sfxEngine.updateFrame({
-          state: ctrl.state,
-          followMode: followModeRef.current,
-          followRacerId: selectedRacerIdRef.current,
-          playerTeamId: activeRaceSetup.focusTeamId ?? null,
-          paused: pausedRef.current,
-          inReplay: Boolean(replayStateRef.current),
-        });
+        sfxEngine.updateFrame(sfxFrameCtx);
       }
 
       uiTimer += rawDt;
@@ -524,16 +529,15 @@ export const App: React.FC = () => {
         setPaused((p) => !p);
       } else if (e.key === '1') {
         if (ctrl.fireCamaroteWeapon('gun')) {
-          soundEngine.playGunBurst();
           setTick((t) => t + 1);
         }
       } else if (e.key === '2') {
         if (ctrl.fireCamaroteWeapon('missile')) {
-          soundEngine.playMissileLaunch();
           setTick((t) => t + 1);
         }
       } else if (e.key === '3') {
         if (ctrl.fireCamaroteWeapon('mine')) {
+          sfxEngine.playMineDrop(true);
           setTick((t) => t + 1);
         }
       } else if (e.key === '4') {
@@ -750,8 +754,7 @@ export const App: React.FC = () => {
     if (!ctrl) return;
     const fired = ctrl.fireCamaroteWeapon(weapon);
     if (fired) {
-      if (weapon === 'gun') sfxEngine.playGunBurst(true, 0);
-      if (weapon === 'missile') sfxEngine.playMissileLaunch(true, 0);
+      // Gun & missile audio are triggered 1:1 by syncGunfireFrame / projectile detection (no duplicate!)
       if (weapon === 'mine') sfxEngine.playMineDrop(true);
       setTick((t) => t + 1);
     }

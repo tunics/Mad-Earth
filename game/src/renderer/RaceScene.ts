@@ -3054,6 +3054,10 @@ export class RaceScene {
     this.desiredZoom = Math.min(this.desiredZoom, 125);
   }
 
+  public getCameraFocus(): { x: number; z: number; zoomDist: number } {
+    return { x: this.camTarget.x, z: this.camTarget.z, zoomDist: this.zoomDist };
+  }
+
   public setShowLabels(show: boolean): void {
     this.showLabels = show;
   }
