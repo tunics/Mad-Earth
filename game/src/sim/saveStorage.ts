@@ -1,3 +1,5 @@
+import { titleForm, titleKey } from './titleForms';
+import { formatDriverNames } from './data';
 import { canFitEngine, defaultModel, isModel, MODELS, modelLabel } from './carCatalog';
 import type { CareerState } from './careerTypes';
 
@@ -175,7 +177,13 @@ function migrateCareerSave(parsed: CareerState): CareerState {
       t.receivedStarterMechanic = t.allTimeRaces > 0 || t.cars.length > 0;
     }
   }
+  parsed.usedTitles=(parsed.usedTitles??[]).map(titleKey);
   for (const h of Object.values(parsed.worldHumans)) {
+    if(h.profile.earnedTitle){
+      const p=h.profile;
+      p.earnedTitle=titleForm(h.profile.earnedTitle,p);
+      Object.assign(p,formatDriverNames(p.firstName,p.lastName,p.earnedTitle));
+    }
     if (typeof h.roleLockedUntilNextRace !== 'boolean') {
       h.roleLockedUntilNextRace = false;
     }

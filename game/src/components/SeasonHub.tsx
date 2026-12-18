@@ -1,3 +1,5 @@
+import {titleForm} from '../sim/titleForms';
+import { VoiceLab } from './VoiceLab';
 import React, { useState } from 'react';
 import {
   Award,
@@ -223,6 +225,7 @@ export const SeasonHub: React.FC<SeasonHubProps> = ({
               ← Menu Principal
             </button>
           )}
+          <VoiceLab/>
           <button
             onClick={onOpenQuickRace}
             className="px-3 py-1.5 rounded bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-300 cursor-pointer"
@@ -346,7 +349,7 @@ export const SeasonHub: React.FC<SeasonHubProps> = ({
                 onClick={() => onPickTitle(season.pendingTitleChoices[0].driverId, title)}
                 className="px-2.5 py-1 rounded bg-yellow-500/20 hover:bg-yellow-400 hover:text-black border border-yellow-400/70 text-yellow-200 font-mono font-bold text-xs cursor-pointer transition-colors"
               >
-                &quot;{title}&quot;
+                &quot;{titleForm(title,season.drivers.find(d=>d.profile.id===season.pendingTitleChoices[0].driverId)?.profile)}&quot;
               </button>
             ))}
           </div>

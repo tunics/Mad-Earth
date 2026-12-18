@@ -96,7 +96,7 @@ export const SeasonTransitionView: React.FC<SeasonTransitionViewProps> = ({
 
       {/* End-of-Season Champion / 10x Legend / 3-Season Underdog Survivor Title Chooser! */}
       {playerPendingTitles.length > 0 && (
-        <TitlePickerCard
+        <TitlePickerCard profile={career.worldHumans[playerPendingTitles[0].driverId]?.profile}
           pending={playerPendingTitles[0]}
           usedTitles={career.usedTitles}
           onPickTitle={onPickTitle}

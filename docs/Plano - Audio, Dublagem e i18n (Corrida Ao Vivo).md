@@ -54,8 +54,8 @@ game/
           paris_03.ogg
       voice/
         pt-BR/
-          narrator/            # Falas do Narrador Sintético (N)
-          commentator/         # Falas do Comentarista Alien (C)
+          narrator/            # Falas do Narrador Alienígena (N)
+          commentator/         # Falas do Comentarista Sintético (C)
           teams/               # 14 clipes curtos com nomes das equipes (opcional)
           titles/              # Clipes curtos dos títulos merecidos (opcional)
           radio/               # Falas dos pilotos por banco de voz (m1, m2, f1, f2)
@@ -80,8 +80,8 @@ game/
 
 | Papel | Arquétipo / Persona | Voz Base (Gemini TTS) | Direção de Atuação | Filtro Web Audio ao Vivo |
 |---|---|---|---|---|
-| **Narrador Principal (N)** | Sintético (robô apresentador de reality show) | **Puck** ou **Fenrir** (testar ambos; `temp: 0.45`) | Energético, expansivo, sarcástico, afiado, ritmo de locutor esportivo arcade (*Rock n' Roll Racing* + reality show ácido). | Leve toque robótico **sem perder clareza**: `Highpass 180Hz` + micro-ring/comb ou delay curtíssimo (`8ms`, wet `12%`) + compressor firme. |
-| **Comentarista (C)** | Alienígena cansado | **Algenib** (**já aprovado** no teste anterior; `temp: 0.35`) | Voz muito grave, rouca, seca, apática, sem ânimo, estilo narrador de filme de terror — porém com comentários empáticos/tristes em contraste cômico com a carnificina. Sem risadas. | Quase limpo (`Low-shelf +2dB @ 120Hz` + sutil reverb de cabine seca `8%`), preservando a rouquidão natural. |
+| **Narrador Principal (N)** | Alienígena | **Fenrir** | Locutor esportivo expansivo, sarcástico e malicioso. | Compressão de cabine, sem efeito robótico. |
+| **Comentarista (C)** | Sintético | **Algenib** | Meio-sussurro grave e rouco, cadência moderada, empatia e ironia seca. | Reforço de graves e efeito digital regulável (8 ms, 6%). |
 
 ### 2.2 Análise: Nomes de Pilotos vs. Sobrenomes vs. Títulos (Vale gravar?)
 
@@ -90,7 +90,7 @@ Vamos aos números reais do `game/src/sim/data.ts`:
 - **E colar áudio (splicing) tipo `[Nome] + "acabou de explodir"`?**
   - Em português, splicing cru no meio de frase sofre com **prosódia** (tom cai/sobe errado) e **gênero** (`o` João / `a` Maria).
   - **PORÉM**, temos duas vantagens enormes no *MAD EARTH*:
-    1. O Narrador é um **Sintético** — uma leve pausa de anúncio de transmissão (`"Atenção... [NOME/TÍTULO]... fora de combate!"`) soa como estilo de cabine esportiva/robótica, não como bug!
+    1. O Narrador é um **alienígena** — uma leve pausa de anúncio de transmissão (`"Atenção... [NOME/TÍTULO]... fora de combate!"`) soa como estilo de cabine esportiva, não como bug!
     2. No lore (`Os humanos.md`), **novatos sem título são descartáveis** — só quem conquista um **Título Merecido** vira celebridade!
 
 **Recomendação em 3 Camadas (melhor custo-benefício):**
@@ -315,8 +315,8 @@ Tom: humor ácido, sarcástico, estilo Rock n' Roll Racing + reality show distó
 Preciso que gere falas curtas (máximo 12 a 18 palavras cada, 2 a 4 segundos faladas) em PT-BR e EN no formato JSON abaixo.
 
 PERSONAGENS:
-- "N" (Narrador Sintético): energético, expansivo, sarcástico, locutor de arena.
-- "C" (Comentarista Alien): apático, cansado, voz grave/rouca, sensível e trágico em contraste cômico com a violência.
+- "N" (Narrador Alienígena): energético, expansivo, sarcástico, locutor de arena.
+- "C" (Comentarista Sintético): apático, cansado, voz grave/rouca, sensível e trágico em contraste cômico com a violência.
 
 FORMATO DE SAÍDA (JSON válido):
 [
@@ -364,8 +364,8 @@ Formato JSON:
 1. **Use `temperature: 0.35` a `0.45`** — trava a consistência do timbre e evita mudanças aleatórias de voz ou risadas indesejadas.
 2. **Frases curtas (1 por arquivo)** — arquivos de 2–5s nunca sofrem "deriva" de voz e podem ser tocados sob demanda na hora exata do evento.
 3. **Vozes recomendadas no Gemini TTS:**
-   - **Comentarista Alien (C):** `Algenib` (`temp: 0.35`, direção: *"voz masculina muito grave, rouca, cansada, apática e calma, sem risadas"*).
-   - **Narrador Sintético (N):** `Puck` ou `Fenrir` (`temp: 0.45`, direção: *"locutor esportivo energético, expansivo, sarcástico, ritmo rápido de corrida arcade"*).
+   - **Comentarista Sintético (C):** `Algenib` (`temp: 0.35`, direção: *"meio-sussurro grave e rouco, ritmo moderado, sem risadas"*).
+   - **Narrador Alienígena (N):** `Fenrir` (`temp: 0.45`, direção: *"locutor esportivo energético, expansivo, sarcástico, ritmo rápido de corrida arcade"*).
    - **Pilotos Rádio:** `m1 = Orus` (jovem agitado), `m2 = Charon` (casca-grossa), `f1 = Kore` (ágil/afiada), `f2 = Aoede` (firme/fria).
 4. **Conversão para Web (WAV → OGG super leve):** depois de gerar os `.wav` no script, converter em lote com `ffmpeg` (reduz ~15x o tamanho mantendo qualidade):
    ```powershell
@@ -389,5 +389,5 @@ Quando for implementar no código (`game/src/`), executar em **5 passos pequenos
 | **A3** | **SFX Espacial Anti-Cacofonia** | `src/audio/sfxEngine.ts`, integração em `RaceScene.ts` / `App.tsx` | Pool de motores `1 + 3` em `follow`, leito único em `overview`, armas rivais abafadas com eco, explosões/replays sempre 100%, torcida na largada e fallback limpo na morte. |
 | **A3b** | **Motores procedurais e garagem** | [Montagens e testes](A3b-Motores-Procedurais.md) | Cinco modelos, quatro níveis, migração de saves e voz procedural no foco. Calibrar a mixagem durante A4 e A5. |
 | **A3c** | **Efeitos de pista e mixagem** | [Mixer e validação](A3c-Mixagem.md) | Ganhos individuais no Sandbox, sirene de ambiente, eventos de combate, aderência, colisões e passagens. |
-| **A4** | **VoiceDirector (Narrador + Comentarista)** | `src/audio/voiceDirector.ts`, `src/audio/voiceManifest.ts`, `scripts/generate-race-voices.mjs` | Cabine narra largada, falência, zebra, armas, kills em replay, última volta e final; legenda sincronizada na tela + filtro sintético no Narrador. |
+| **A4** | **VoiceDirector (Narrador + Comentarista)** | `src/audio/voiceDirector.ts`, `src/audio/voiceManifest.ts`, `scripts/generate-race-voices.mjs` | Cabine narra largada, falência, zebra, armas, kills em replay, última volta e final; legenda sincronizada na tela + filtro sintético no Comentarista. |
 | **A5** | **Rádio dos Pilotos + Farpas P1↔P2** | `src/audio/voiceDirector.ts` (extensão) + mini-badge de rádio no HUD da corrida | Falas reativas por traço/gênero com filtro de rádio + squelch, diálogos P1↔P2 entre companheiros e corte de estática se morrer falando. |

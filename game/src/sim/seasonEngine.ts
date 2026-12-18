@@ -1,3 +1,4 @@
+import { titleKey, titleForm } from './titleForms';
 import type {
   DriverProfile,
   PostRaceSummaryRow,
@@ -330,16 +331,18 @@ export function assignEarnedTitle(
 ): SeasonState {
   const next = cloneSeasonShallow(season);
   const rec = next.drivers.find((d) => d.profile.id === driverId);
+  title=titleKey(title);
   if (!rec || next.usedTitles.includes(title)) return next;
 
-  const formatted = formatDriverNames(rec.profile.firstName, rec.profile.lastName, title);
+  const display=titleForm(title,rec.profile);
+  const formatted = formatDriverNames(rec.profile.firstName, rec.profile.lastName, display);
   rec.profile = {
     ...rec.profile,
-    earnedTitle: title,
+    earnedTitle: display,
     name: formatted.name,
     shortName: formatted.shortName,
   };
-  rec.history = [...rec.history, `👑 Conquistou o título único "${title}"!`];
+  rec.history = [...rec.history, `👑 Conquistou o título único "${display}"!`];
   next.usedTitles = [...next.usedTitles, title];
   next.pendingTitleChoices = next.pendingTitleChoices
     .filter((p) => p.driverId !== driverId)

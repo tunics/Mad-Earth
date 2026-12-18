@@ -1,3 +1,4 @@
+import { titleKey, titleForm } from './titleForms';
 import { canFitEngine, defaultModel, isModel, modelLabel, MODELS } from './carCatalog';
 import type {
   CarModelId,
@@ -3562,25 +3563,26 @@ export function assignCareerEarnedTitle(career: CareerState, humanId: string, ra
     return next;
   }
 
-  const cleaned = rawTitle.trim().replace(/^["']+|["']+$/g, '').slice(0, 26);
+  const cleaned = titleKey(rawTitle.trim().replace(/^["']+|["']+$/g, '').slice(0, 26));
   if (!cleaned) return next;
   const lowerUsed = new Set(next.usedTitles.map((t) => t.toLowerCase()));
   if (lowerUsed.has(cleaned.toLowerCase())) return next;
 
-  if (human.profile.earnedTitle && human.profile.earnedTitle !== cleaned) {
+  if (human.profile.earnedTitle && titleKey(human.profile.earnedTitle) !== cleaned) {
     if (!human.earnedTitleHistory) human.earnedTitleHistory = [];
     human.earnedTitleHistory.push(human.profile.earnedTitle);
   }
 
-  const formatted = formatDriverNames(human.profile.firstName, human.profile.lastName, cleaned);
-  human.profile.earnedTitle = cleaned;
+  const display=titleForm(cleaned,human.profile);
+  const formatted = formatDriverNames(human.profile.firstName, human.profile.lastName, display);
+  human.profile.earnedTitle = display;
   human.earnedTitleCategory = category;
   human.profile.name = formatted.name;
   human.profile.shortName = formatted.shortName;
   const floor = getHumanFameFloor(human);
   human.profile.skills.fama = Math.max(human.profile.skills.fama, floor);
   human.history.push(
-    `👑 T${next.seasonNumber}: Conquistou o Título Único "${cleaned}" [${TITLE_CATEGORY_LABELS[category]} • Piso de Fama ${floor}]!`
+    `👑 T${next.seasonNumber}: Conquistou o Título Único "${display}" [${TITLE_CATEGORY_LABELS[category]} • Piso de Fama ${floor}]!`
   );
   next.usedTitles.push(cleaned);
 

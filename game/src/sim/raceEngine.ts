@@ -291,7 +291,7 @@ function pushEvent(
   kind: RaceEventKind,
   text: string,
   accentColor: string,
-  focus?: { x: number; z: number; racerId?: string }
+  focus?: { x: number; z: number; racerId?: string; combat?: 'evade' | 'selfMine' }
 ): void {
   state.events.unshift({
     id: state.nextEntityId++,
@@ -300,6 +300,7 @@ function pushEvent(
     kind,
     text,
     accentColor,
+    combat: focus?.combat,
     focusX: focus?.x,
     focusZ: focus?.z,
     focusRacerId: focus?.racerId,
@@ -926,7 +927,7 @@ function updateMines(
               ? `💣 ${racer.driver.shortName} passou em cima da PRÓPRIA mina!`
               : `💣 ${racer.driver.shortName} detonou mina${owner ? ` de ${owner.driver.shortName}` : ''}!`,
             '#fb923c',
-            { x: mine.x, z: mine.z, racerId: racer.id }
+            { x: mine.x, z: mine.z, racerId: racer.id, combat: selfMine ? 'selfMine' : undefined }
           );
         }
 
@@ -1028,13 +1029,15 @@ function updateProjectiles(
               'missile',
               `⚡ ${target.driver.shortName} desviou de um míssil por milímetros!`,
               '#38bdf8',
-              { x: target.x, z: target.z, racerId: target.id }
+              { x: target.x, z: target.z, racerId: target.id, combat:'evade' }
             );
             consumed = true;
             break;
           }
 
           spawnBurst(state, 'explosion', target.x, 1.5, target.z, 9.2, '#ff3b30', 0.75);
+          if ((p.x-target.x)*Math.sin(target.heading)+(p.z-target.z)*Math.cos(target.heading)<-0.5)
+            target.rearMissileAt=state.elapsed;
           physics.applyExplosionImpulse(target.x, target.z, 15, 11);
           state.trackCues?.push({ kind: 'blast', id: p.id, x: p.x, z: p.z, target: target.id });
           applyDamage(

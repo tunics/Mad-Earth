@@ -1,16 +1,19 @@
+import { titleForm,titleKey } from '../../sim/titleForms';
+import type {DriverProfile} from '../../sim/types';
 import React, { useState } from 'react';
 import { Crown, Sparkles } from 'lucide-react';
 import type { PendingTitleChoice } from '../../sim/seasonEngine';
 import { musicEngine } from '../../audio/musicEngine';
 
 interface TitlePickerCardProps {
+  profile?:DriverProfile;
   pending: PendingTitleChoice;
   usedTitles: string[];
   onPickTitle: (humanId: string, title: string) => void;
 }
 
 export const TitlePickerCard: React.FC<TitlePickerCardProps> = ({
-  pending,
+  profile, pending,
   usedTitles,
   onPickTitle,
 }) => {
@@ -18,7 +21,7 @@ export const TitlePickerCard: React.FC<TitlePickerCardProps> = ({
   const cleanedCustom = customInput.trim().replace(/^["']+|["']+$/g, '').slice(0, 26);
   const alreadyTaken =
     cleanedCustom.length > 0 &&
-    usedTitles.some((t) => t.toLowerCase() === cleanedCustom.toLowerCase());
+    usedTitles.some((t) => t.toLowerCase() === titleKey(cleanedCustom).toLowerCase());
   const canUseCustom = cleanedCustom.length >= 2 && !alreadyTaken;
   const isLegend = pending.category === 'legend';
 
@@ -57,7 +60,7 @@ export const TitlePickerCard: React.FC<TitlePickerCardProps> = ({
             }}
             className="px-3 py-1.5 rounded-lg bg-yellow-400/20 hover:bg-yellow-400 hover:text-black border border-yellow-400 text-yellow-200 font-black text-xs cursor-pointer transition-colors"
           >
-            &quot;{title}&quot;
+            &quot;{titleForm(title,profile)}&quot;
           </button>
         ))}
 
@@ -69,7 +72,7 @@ export const TitlePickerCard: React.FC<TitlePickerCardProps> = ({
             }}
             className="px-3 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-cyan-500/60 text-cyan-200 font-bold text-xs cursor-pointer"
           >
-            Manter &quot;{pending.existingTitle}&quot; (receber Coroa &amp; Piso de Fama!)
+            Manter &quot;{titleForm(pending.existingTitle,profile)}&quot; (receber Coroa &amp; Piso de Fama!)
           </button>
         )}
       </div>

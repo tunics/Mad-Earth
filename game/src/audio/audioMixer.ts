@@ -53,6 +53,14 @@ class AudioMixer {
   }
 
   private voiceDuckActive = false;
+  private speechMusic = .38;
+  private speechEngines = .65;
+
+  setSpeechMix(musicCut: number, engineCut: number) {
+    this.speechMusic = 1 - clamp01(musicCut);
+    this.speechEngines = 1 - clamp01(engineCut);
+    this.applyBusTargets(.04);
+  }
   private replayDuckActive = false;
   private volumes: AudioVolumes = { ...DEFAULT_VOLUMES };
   private unlockListenersBound = false;
@@ -237,12 +245,13 @@ class AudioMixer {
 
   private computeEffectiveBusGain(id: AudioBusId): number {
     if (id === 'music' && (this.musicMuted || this.auditioning)) return 0;
-    if (id !== 'music' && this.sfxMuted) return 0;
+    if (id === 'voice' && this.auditioning) return 0;
+    if (id !== 'music' && id !== 'voice' && this.sfxMuted) return 0;
 
     let gain = this.volumes[id];
     if (this.voiceDuckActive) {
-      if (id === 'music') gain *= 0.38;
-      else if (id === 'engines') gain *= 0.65;
+      if (id === 'music') gain *= this.speechMusic;
+      else if (id === 'engines') gain *= this.speechEngines;
       else if (id === 'ambience') gain *= 0.55;
     }
     if (this.replayDuckActive) {

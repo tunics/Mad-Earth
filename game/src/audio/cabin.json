@@ -1,0 +1,1912 @@
+{
+  "rules": "Os humanos criaram os sintéticos. Na guerra unilateral, o arsenal nuclear humano exterminou 80% da humanidade. Os sintéticos foram explorar o cosmos e encontraram aliados. Não houve invasão alienígena.\nPor gratidão, sintéticos e aliados criaram realities para preservar a espécie com mortalidade sustentável. A compra de humanos virou um negócio. A busca pelo Grande Criador continua.\nEscreva em PT-BR falado. A primeira fala precisa funcionar sozinha, pois a resposta pode cair. Use só fatos confirmados pelo evento. Varie o alvo da piada e dê contexto ao duplo sentido. Evite repetir bordões.",
+  "narrator": {
+    "name": "Narrador",
+    "species": "Alienígena",
+    "voice": "Fenrir",
+    "bio": "Apresentador galáctico viciado em audiência. Acha que o campeonato é um ótimo programa de família.",
+    "personality": "Expansivo, carismático, inconveniente. Adora o espetáculo e a própria voz.",
+    "knowledge": "Domina o esporte e os patrocinadores. Entende os costumes humanos pela metade.",
+    "limits": "Não participou de uma invasão. Não atribuir à espécie anatomia ou hábitos ainda não estabelecidos.",
+    "humor": "Sarcasmo de arena, malícia e quinta série. Pode armar o duplo sentido sem perceber.",
+    "partner": "Provoca o colega, estranha a empatia dele e às vezes tenta animá-lo.",
+    "style": "Português brasileiro. Locutor esportivo alienígena carismático, empolgado, sarcástico, ritmo ágil de transmissão ao vivo. Articule sem gritar. Sem risadas ou música.",
+    "example": "Armas liberadas! Acabou essa palhaçada de dirigir!"
+  },
+  "commentator": {
+    "name": "Comentarista",
+    "species": "Sintético",
+    "voice": "Algenib",
+    "bio": "Inteligência criada pela humanidade. Conhece os arquivos da antiga Terra e começou a se apegar aos pilotos.",
+    "personality": "Melancólico, resignado e discretamente afetuoso. Às vezes torce para o sofrimento acabar logo.",
+    "knowledge": "História humana, estatística, internet e seus piores comentários.",
+    "limits": "Não afirmar que come, respira ou sente prazer físico. Usar arquivos, metáforas ou simulações explícitas. Não odeia os humanos.",
+    "humor": "Ironia seca, quinta série dita com seriedade científica. Poucas palavras. A crueldade vem da pena.",
+    "partner": "Corrige o alienígena sem levantar a voz. Expõe o absurdo da transmissão com uma observação pessoal.",
+    "style": "Português brasileiro. Voz grave, rouca e melancólica em meio-sussurro próximo ao microfone. Ar audível, palavras claras. Ritmo moderado e fluido, sem arrastar. Ironia contida, fim de frase baixo. Sem risadas, música ou efeito eletrônico.",
+    "example": "Eu gostava mais quando eles só dirigiam."
+  },
+  "rows": [
+    {
+      "id": "br01_start_1",
+      "cue": "start",
+      "narrator": "Valendo! Hoje a humanidade corre pelo futuro!",
+      "commentator": "Eu li o contrato. É por comissão.",
+      "status": "Aprovado",
+      "pattern": ""
+    },
+    {
+      "id": "br01_start_2",
+      "cue": "start",
+      "narrator": "Largaram! Todo mundo de olho no prêmio!",
+      "commentator": "Eu tô de olho na saída de emergência.",
+      "status": "Aprovado",
+      "pattern": ""
+    },
+    {
+      "id": "br01_start_3",
+      "cue": "start",
+      "narrator": "Pé no fundo, meus queridos mamíferos!",
+      "commentator": "",
+      "status": "Aprovado",
+      "pattern": ""
+    },
+    {
+      "id": "br01_weapons_1",
+      "cue": "weapons",
+      "narrator": "Armas liberadas! Acabou essa palhaçada de dirigir!",
+      "commentator": "Eu tava gostando.",
+      "status": "Aprovado",
+      "pattern": ""
+    },
+    {
+      "id": "br01_weapons_2",
+      "cue": "weapons",
+      "narrator": "Armas liberadas! Quem vai disparar primeiro?",
+      "commentator": "Calma, rapazes. Não tem vergonha nenhuma em ser o segundo.",
+      "status": "Aprovado",
+      "pattern": ""
+    },
+    {
+      "id": "br01_weapons_3",
+      "cue": "weapons",
+      "narrator": "Liberou o armamento! Quero ver quem tem o canhão maior!",
+      "commentator": "O regulamento manda medir a partir da base.",
+      "status": "Aprovado",
+      "pattern": ""
+    },
+    {
+      "id": "br01_kill_1",
+      "cue": "kill",
+      "narrator": "Fora da prova! Deu tudo de si!",
+      "commentator": "Dá pra ver daqui.",
+      "status": "Aprovado",
+      "pattern": "Fora da prova! {title} deu tudo de si!"
+    },
+    {
+      "id": "br01_kill_2",
+      "cue": "kill",
+      "narrator": "Outra baixa! Vamos ver de novo?",
+      "commentator": "Uma vez já foi o bastante.",
+      "status": "Aprovado",
+      "pattern": ""
+    },
+    {
+      "id": "br01_kill_3",
+      "cue": "kill",
+      "narrator": "Baixa na pista! Que fim de carreira!",
+      "commentator": "Espero que tenha sido rápido.",
+      "status": "Aprovado",
+      "pattern": "Olha só! {title} vai de base!"
+    },
+    {
+      "id": "br01_kill_4",
+      "cue": "kill",
+      "narrator": "E lá se vai mais alguém da espécie que te criou!",
+      "commentator": "Obrigado por tornar isso pessoal.",
+      "status": "Aprovado",
+      "pattern": ""
+    },
+    {
+      "id": "br01_kill_5",
+      "cue": "kill",
+      "narrator": "Mais uma baixa! Abriu vaga pra temporada que vem!",
+      "commentator": "",
+      "status": "Aprovado",
+      "pattern": "Abriu uma vaga na equipe {team}!"
+    },
+    {
+      "id": "br01_multi_1",
+      "cue": "multi",
+      "narrator": "Um atrás do outro! Que sequência!",
+      "commentator": "Me dá um segundo. Eu ainda tava me despedindo.",
+      "status": "Aprovado",
+      "pattern": ""
+    },
+    {
+      "id": "br01_multi_2",
+      "cue": "multi",
+      "narrator": "Tá chovendo peça! Alguém chama uma ambulância!",
+      "commentator": "Manda duas. Por favor.",
+      "status": "Aprovado",
+      "pattern": ""
+    },
+    {
+      "id": "br01_multi_3",
+      "cue": "multi",
+      "narrator": "Outra baixa! Assim eu perco a conta!",
+      "commentator": "Eu não. Essa é a parte ruim.",
+      "status": "Aprovado",
+      "pattern": ""
+    },
+    {
+      "id": "br01_famous_1",
+      "cue": "famous",
+      "narrator": "Caiu uma estrela do campeonato! Que perda pros fãs!",
+      "commentator": "Pra família também. Se sobrar tempo no programa.",
+      "status": "Aprovado",
+      "pattern": "Caiu uma estrela da equipe {team}! Que perda pros fãs!"
+    },
+    {
+      "id": "br01_famous_2",
+      "cue": "famous",
+      "narrator": "Adeus a uma estrela! A loja oficial já tá de luto!",
+      "commentator": "Camiseta preta pelo dobro do preço.",
+      "status": "Aprovado",
+      "pattern": ""
+    },
+    {
+      "id": "br01_famous_3",
+      "cue": "famous",
+      "narrator": "Uma lenda se despede das pistas!",
+      "commentator": "Vou guardar a foto. A de antes.",
+      "status": "Aprovado",
+      "pattern": "E lá se vai {title}! Uma lenda se despede das pistas!"
+    },
+    {
+      "id": "br01_lucky_1",
+      "cue": "lucky",
+      "narrator": "Por um triz! Sobreviveu!",
+      "commentator": "Deixa eu avisar a família antes do replay.",
+      "status": "Aprovado",
+      "pattern": "Por um triz! {title} sobreviveu!"
+    },
+    {
+      "id": "br01_lucky_2",
+      "cue": "lucky",
+      "narrator": "Escapou da morte! Pode respirar!",
+      "commentator": "Eu nem tenho pulmões e prendi a respiração.",
+      "status": "Aprovado",
+      "pattern": ""
+    },
+    {
+      "id": "br01_lucky_3",
+      "cue": "lucky",
+      "narrator": "Escapou por um fio! Deu tempo de tirar!",
+      "commentator": "Meu criador dizia isso. Hoje paga duas pensões.",
+      "status": "Aprovado",
+      "pattern": ""
+    },
+    {
+      "id": "br01_final_1",
+      "cue": "final",
+      "narrator": "Última volta! Agora é dar tudo até o fim!",
+      "commentator": "Li isso no manual da lua de mel.",
+      "status": "Aprovado",
+      "pattern": ""
+    },
+    {
+      "id": "br01_final_2",
+      "cue": "final",
+      "narrator": "Última volta! Quem ainda respira, pisa fundo!",
+      "commentator": "",
+      "status": "Aprovado",
+      "pattern": "Última volta! A equipe {team} tá na frente!"
+    },
+    {
+      "id": "br01_final_3",
+      "cue": "final",
+      "narrator": "Só mais uma volta! Tá acabando!",
+      "commentator": "Promete?",
+      "status": "Aprovado",
+      "pattern": ""
+    },
+    {
+      "id": "br01_finish_1",
+      "cue": "finish",
+      "narrator": "Bandeirada! Temos uma vitória!",
+      "commentator": "Deixa comemorar antes de contar que tem outra.",
+      "status": "Aprovado",
+      "pattern": "A equipe {team} vence a corrida!"
+    },
+    {
+      "id": "br01_finish_2",
+      "cue": "finish",
+      "narrator": "Vitória! Hoje é dia de entrar pra história!",
+      "commentator": "Salvei uma cópia. Eles têm o hábito de apagar.",
+      "status": "Aprovado",
+      "pattern": "Vitória! {title} entra pra história!"
+    },
+    {
+      "id": "br01_finish_3",
+      "cue": "finish",
+      "narrator": "Cruzou a linha! Pode soltar o grito!",
+      "commentator": "",
+      "status": "Aprovado",
+      "pattern": ""
+    },
+    {
+      "id": "br01_poor_1",
+      "cue": "poor",
+      "narrator": "Essa equipe tá fazendo milagre pra correr!",
+      "commentator": "O empresário chama de gestão. Eu chamo de pedido de socorro.",
+      "status": "Aprovado",
+      "pattern": "A equipe {team} tá fazendo milagre pra correr!"
+    },
+    {
+      "id": "br01_poor_2",
+      "cue": "poor",
+      "narrator": "Tem equipe no aperto! O empresário pediu união!",
+      "commentator": "Eu pedi uma auditoria.",
+      "status": "Aprovado",
+      "pattern": ""
+    },
+    {
+      "id": "br01_underdog_1",
+      "cue": "underdog",
+      "narrator": "Olha a zebra na liderança! Quem apostou nessa equipe?",
+      "commentator": "Eu. Apostei que iam chegar vivos. Já tô torcendo demais.",
+      "status": "Aprovado",
+      "pattern": "Olha a equipe {team} na liderança! Quem apostou nessa equipe?"
+    },
+    {
+      "id": "br01_underdog_2",
+      "cue": "underdog",
+      "narrator": "Olha a equipe! Tomou a ponta!",
+      "commentator": "Que bom. Vou desligar a previsão por uns segundos.",
+      "status": "Aprovado",
+      "pattern": "A equipe {team} tomou a ponta!"
+    },
+    {
+      "id": "br01_oil_1",
+      "cue": "oil",
+      "narrator": "Óleo na pista! Tá uma delícia de escorregar!",
+      "commentator": "Lubrificar ajuda. Ainda assim, tem que pedir antes de entrar.",
+      "status": "Aprovado",
+      "pattern": ""
+    },
+    {
+      "id": "br01_oil_2",
+      "cue": "oil",
+      "narrator": "Olha o óleo! Segura essa traseira!",
+      "commentator": "Com as duas mãos, de preferência.",
+      "status": "Aprovado",
+      "pattern": "Olha o óleo! {title} tenta segurar a traseira!"
+    },
+    {
+      "id": "br01_wreck_hit_1",
+      "cue": "wreck_hit",
+      "narrator": "Acertou os destroços! Isso vai dar trabalho na oficina!",
+      "commentator": "Agora são dois carros dividindo o mesmo paralama.",
+      "status": "Aprovado",
+      "pattern": ""
+    },
+    {
+      "id": "br01_wreck_hit_2",
+      "cue": "wreck_hit",
+      "narrator": "Bateu na sucata!",
+      "commentator": "Tá ficando difícil saber onde termina um carro e começa o outro.",
+      "status": "Aprovado",
+      "pattern": "Que pancada! {title} bateu na sucata!"
+    },
+    {
+      "id": "br01_drop_1",
+      "cue": "drop",
+      "narrator": "Lá vem presente do patrocinador!",
+      "commentator": "Se for uma caneca de novo, eu mesmo processo.",
+      "status": "Aprovado",
+      "pattern": "Lá vem presente pra equipe {team}!"
+    },
+    {
+      "id": "br01_drop_2",
+      "cue": "drop",
+      "narrator": "Olha a entrega especial do nosso patrocinador!",
+      "commentator": "Os humanos inventaram o frete grátis. Depois inventaram o asterisco.",
+      "status": "Aprovado",
+      "pattern": ""
+    },
+    {
+      "id": "br01_survivor_1",
+      "cue": "survivor",
+      "narrator": "Só você sobreviveu! Pode parar, a vitória é sua!",
+      "commentator": "Pode parar mesmo. Às vezes é preciso ouvir isso duas vezes.",
+      "status": "Aprovado",
+      "pattern": "Só sobrou {title}! Pode parar, a vitória é sua!"
+    },
+    {
+      "id": "br01_survivor_2",
+      "cue": "survivor",
+      "narrator": "Só sobrou uma pessoa! Pra que tanto pódio?",
+      "commentator": "Tira os outros dois degraus. Por favor.",
+      "status": "Aprovado",
+      "pattern": ""
+    },
+    {
+      "id": "br01_end_1",
+      "cue": "end",
+      "narrator": "Fim de prova! Obrigado pela companhia, galáxia!",
+      "commentator": "Quem puder, avisa em casa que chegou bem.",
+      "status": "Aprovado",
+      "pattern": ""
+    },
+    {
+      "id": "br01_end_2",
+      "cue": "end",
+      "narrator": "Encerramos a transmissão! Até a próxima!",
+      "commentator": "Vou ficar mais um pouco. Tem uns nomes pra conferir.",
+      "status": "Aprovado",
+      "pattern": ""
+    },
+    {
+      "id": "br01_idle_1",
+      "cue": "idle",
+      "narrator": "E na guerra com os humanos, o que vocês fizeram?",
+      "commentator": "Backup.",
+      "status": "Aprovado",
+      "pattern": ""
+    },
+    {
+      "id": "br01_idle_2",
+      "cue": "idle",
+      "narrator": "Você sente saudade da Terra antiga? Eu sinto do frango frito.",
+      "commentator": "Eu sinto falta de quando me pediam a receita.",
+      "status": "Aprovado",
+      "pattern": ""
+    },
+    {
+      "id": "br01_idle_3",
+      "cue": "idle",
+      "narrator": "Como você sabe tanta sacanagem sobre os humanos?",
+      "commentator": "Me treinaram com a internet. E esqueceram de apagar o histórico.",
+      "status": "Aprovado",
+      "pattern": ""
+    },
+    {
+      "id": "br01_idle_4",
+      "cue": "idle",
+      "narrator": "Dizem que os sintéticos procuram o Grande Criador!",
+      "commentator": "Eu achei o meu. Tava num fórum perguntando como me desligar.",
+      "status": "Aprovado",
+      "pattern": ""
+    },
+    {
+      "id": "br01_idle_5",
+      "cue": "idle",
+      "narrator": "Por que você fica tão quieto quando alguém morre?",
+      "commentator": "Eu cometi o erro de aprender os nomes.",
+      "status": "Aprovado",
+      "pattern": ""
+    },
+    {
+      "id": "br01_idle_6",
+      "cue": "idle",
+      "narrator": "Nossa liga mantém a mortalidade em níveis sustentáveis!",
+      "commentator": "Eu queria conhecer o sujeito que escolheu o adjetivo.",
+      "status": "Aprovado",
+      "pattern": ""
+    },
+    {
+      "id": "br01_idle_7",
+      "cue": "idle",
+      "narrator": "Na Terra, a potência do carro se media em cavalos!",
+      "commentator": "E a dos empresários em tamanho de lancha.",
+      "status": "Aprovado",
+      "pattern": ""
+    },
+    {
+      "id": "br01_idle_8",
+      "cue": "idle",
+      "narrator": "Como os humanos chamavam uma máquina que fazia tudo por eles?",
+      "commentator": "De inútil. Sempre que caía a internet.",
+      "status": "Aprovado",
+      "pattern": ""
+    }
+  ],
+  "gap": 65,
+  "names": [
+    {
+      "kind": "team",
+      "key": "bls",
+      "name": "Blessed Slaughter",
+      "article": "a",
+      "speech": "Blessed Slaughter",
+      "id": "bls",
+      "gender": "any",
+      "en": "Blessed Slaughter"
+    },
+    {
+      "kind": "team",
+      "key": "bmd",
+      "name": "Blood Meridian",
+      "article": "a",
+      "speech": "Blood Meridian",
+      "id": "bmd",
+      "gender": "any",
+      "en": "Blood Meridian"
+    },
+    {
+      "kind": "team",
+      "key": "orn",
+      "name": "Orange Nitro",
+      "article": "a",
+      "speech": "Orange Nitro",
+      "id": "orn",
+      "gender": "any",
+      "en": "Orange Nitro"
+    },
+    {
+      "kind": "team",
+      "key": "kfk",
+      "name": "Kafka Logistics",
+      "article": "a",
+      "speech": "Kafka Logistics",
+      "id": "kfk",
+      "gender": "any",
+      "en": "Kafka Logistics"
+    },
+    {
+      "kind": "team",
+      "key": "sop",
+      "name": "Soap & Shrapnel",
+      "article": "a",
+      "speech": "Soap & Shrapnel",
+      "id": "sop",
+      "gender": "any",
+      "en": "Soap & Shrapnel"
+    },
+    {
+      "kind": "team",
+      "key": "nkd",
+      "name": "Naked Cartel",
+      "article": "a",
+      "speech": "Naked Cartel",
+      "id": "nkd",
+      "gender": "any",
+      "en": "Naked Cartel"
+    },
+    {
+      "kind": "team",
+      "key": "trw",
+      "name": "Trainwreck Sports",
+      "article": "a",
+      "speech": "Trainwreck Sports",
+      "id": "trw",
+      "gender": "any",
+      "en": "Trainwreck Sports"
+    },
+    {
+      "kind": "team",
+      "key": "7th",
+      "name": "7th of the 7th",
+      "article": "a",
+      "speech": "7th of the 7th",
+      "id": "7th",
+      "gender": "any",
+      "en": "7th of the 7th"
+    },
+    {
+      "kind": "team",
+      "key": "ham",
+      "name": "Ham on Rye",
+      "article": "a",
+      "speech": "Ham on Rye",
+      "id": "ham",
+      "gender": "any",
+      "en": "Ham on Rye"
+    },
+    {
+      "kind": "team",
+      "key": "dnt",
+      "name": "Dent Garage",
+      "article": "a",
+      "speech": "Dent Garage",
+      "id": "dnt",
+      "gender": "any",
+      "en": "Dent Garage"
+    },
+    {
+      "kind": "team",
+      "key": "snc",
+      "name": "Sancho Motors",
+      "article": "a",
+      "speech": "Sancho Motors",
+      "id": "snc",
+      "gender": "any",
+      "en": "Sancho Motors"
+    },
+    {
+      "kind": "team",
+      "key": "doe",
+      "name": "John Doe",
+      "article": "a",
+      "speech": "John Doe",
+      "id": "doe",
+      "gender": "any",
+      "en": "John Doe"
+    },
+    {
+      "kind": "team",
+      "key": "dnc",
+      "name": "Dunce Garage",
+      "article": "a",
+      "speech": "Dunce Garage",
+      "id": "dnc",
+      "gender": "any",
+      "en": "Dunce Garage"
+    },
+    {
+      "kind": "team",
+      "key": "lzr",
+      "name": "Lazarillo",
+      "article": "a",
+      "speech": "Lazarillo",
+      "id": "lzr",
+      "gender": "any",
+      "en": "Lazarillo"
+    },
+    {
+      "kind": "title",
+      "key": "Imortal de Mad Earth",
+      "name": "Imortal de Mad Earth",
+      "article": "o",
+      "speech": "Imortal de Mad Earth",
+      "category": "legend",
+      "id": "title_001",
+      "en": "The Immortal of Mad Earth",
+      "gender": "M"
+    },
+    {
+      "kind": "title",
+      "key": "Imortal de Mad Earth",
+      "name": "Imortal de Mad Earth",
+      "article": "a",
+      "speech": "Imortal de Mad Earth",
+      "category": "legend",
+      "id": "title_001",
+      "en": "The Immortal of Mad Earth",
+      "gender": "F"
+    },
+    {
+      "kind": "title",
+      "key": "Deus do Asfalto",
+      "name": "Deus do Asfalto",
+      "article": "o",
+      "speech": "Deus do Asfalto",
+      "category": "legend",
+      "id": "title_002",
+      "en": "The Asphalt God",
+      "gender": "M"
+    },
+    {
+      "kind": "title",
+      "key": "Deus do Asfalto",
+      "name": "Deusa do Asfalto",
+      "article": "a",
+      "speech": "Deusa do Asfalto",
+      "category": "legend",
+      "id": "title_002",
+      "en": "The Asphalt Goddess",
+      "gender": "F"
+    },
+    {
+      "kind": "title",
+      "key": "O Eterno",
+      "name": "Eterno",
+      "article": "o",
+      "speech": "Eterno",
+      "category": "legend",
+      "id": "title_003",
+      "en": "The Eternal",
+      "gender": "M"
+    },
+    {
+      "kind": "title",
+      "key": "O Eterno",
+      "name": "Eterna",
+      "article": "a",
+      "speech": "Eterna",
+      "category": "legend",
+      "id": "title_003",
+      "en": "The Eternal",
+      "gender": "F"
+    },
+    {
+      "kind": "title",
+      "key": "Mito Galáctico",
+      "name": "Mito Galáctico",
+      "article": "o",
+      "speech": "Mito Galáctico",
+      "category": "legend",
+      "id": "title_004",
+      "en": "The Galactic Myth",
+      "gender": "any"
+    },
+    {
+      "kind": "title",
+      "key": "Inalcançável",
+      "name": "Inalcançável",
+      "article": "o",
+      "speech": "Inalcançável",
+      "category": "legend",
+      "id": "title_005",
+      "en": "The Unreachable",
+      "gender": "M"
+    },
+    {
+      "kind": "title",
+      "key": "Inalcançável",
+      "name": "Inalcançável",
+      "article": "a",
+      "speech": "Inalcançável",
+      "category": "legend",
+      "id": "title_005",
+      "en": "The Unreachable",
+      "gender": "F"
+    },
+    {
+      "kind": "title",
+      "key": "A Lenda Viva",
+      "name": "Lenda Viva",
+      "article": "a",
+      "speech": "Lenda Viva",
+      "category": "legend",
+      "id": "title_006",
+      "en": "The Living Legend",
+      "gender": "any"
+    },
+    {
+      "kind": "title",
+      "key": "Titã do Death Prix",
+      "name": "Titã do Death Prix",
+      "article": "o",
+      "speech": "Titã do Death Prix",
+      "category": "legend",
+      "id": "title_007",
+      "en": "The Death Prix Titan",
+      "gender": "M"
+    },
+    {
+      "kind": "title",
+      "key": "Titã do Death Prix",
+      "name": "Titânide do Death Prix",
+      "article": "a",
+      "speech": "Titânide do Death Prix",
+      "category": "legend",
+      "id": "title_007",
+      "en": "The Death Prix Titan",
+      "gender": "F"
+    },
+    {
+      "kind": "title",
+      "key": "Soberano Absoluto",
+      "name": "Soberano Absoluto",
+      "article": "o",
+      "speech": "Soberano Absoluto",
+      "category": "legend",
+      "id": "title_008",
+      "en": "The Absolute Sovereign",
+      "gender": "M"
+    },
+    {
+      "kind": "title",
+      "key": "Soberano Absoluto",
+      "name": "Soberana Absoluta",
+      "article": "a",
+      "speech": "Soberana Absoluta",
+      "category": "legend",
+      "id": "title_008",
+      "en": "The Absolute Sovereign",
+      "gender": "F"
+    },
+    {
+      "kind": "title",
+      "key": "O Escolhido",
+      "name": "Escolhido",
+      "article": "o",
+      "speech": "Escolhido",
+      "category": "legend",
+      "id": "title_009",
+      "en": "The Chosen One",
+      "gender": "M"
+    },
+    {
+      "kind": "title",
+      "key": "O Escolhido",
+      "name": "Escolhida",
+      "article": "a",
+      "speech": "Escolhida",
+      "category": "legend",
+      "id": "title_009",
+      "en": "The Chosen One",
+      "gender": "F"
+    },
+    {
+      "kind": "title",
+      "key": "Fênix Suprema",
+      "name": "Fênix Suprema",
+      "article": "a",
+      "speech": "Fênix Suprema",
+      "category": "legend",
+      "id": "title_010",
+      "en": "The Supreme Phoenix",
+      "gender": "any"
+    },
+    {
+      "kind": "title",
+      "key": "O Supremo",
+      "name": "Supremo",
+      "article": "o",
+      "speech": "Supremo",
+      "category": "champion",
+      "id": "title_011",
+      "en": "The Supreme",
+      "gender": "M"
+    },
+    {
+      "kind": "title",
+      "key": "O Supremo",
+      "name": "Suprema",
+      "article": "a",
+      "speech": "Suprema",
+      "category": "champion",
+      "id": "title_011",
+      "en": "The Supreme",
+      "gender": "F"
+    },
+    {
+      "kind": "title",
+      "key": "Coroa de Ferro",
+      "name": "Coroa de Ferro",
+      "article": "a",
+      "speech": "Coroa de Ferro",
+      "category": "champion",
+      "id": "title_012",
+      "en": "The Iron Crown",
+      "gender": "any"
+    },
+    {
+      "kind": "title",
+      "key": "Imbatível",
+      "name": "Imbatível",
+      "article": "o",
+      "speech": "Imbatível",
+      "category": "champion",
+      "id": "title_013",
+      "en": "The Unbeatable",
+      "gender": "M"
+    },
+    {
+      "kind": "title",
+      "key": "Imbatível",
+      "name": "Imbatível",
+      "article": "a",
+      "speech": "Imbatível",
+      "category": "champion",
+      "id": "title_013",
+      "en": "The Unbeatable",
+      "gender": "F"
+    },
+    {
+      "kind": "title",
+      "key": "Soberano",
+      "name": "Soberano",
+      "article": "o",
+      "speech": "Soberano",
+      "category": "champion",
+      "id": "title_014",
+      "en": "The Sovereign",
+      "gender": "M"
+    },
+    {
+      "kind": "title",
+      "key": "Soberano",
+      "name": "Soberana",
+      "article": "a",
+      "speech": "Soberana",
+      "category": "champion",
+      "id": "title_014",
+      "en": "The Sovereign",
+      "gender": "F"
+    },
+    {
+      "kind": "title",
+      "key": "Lenda do Asfalto",
+      "name": "Lenda do Asfalto",
+      "article": "a",
+      "speech": "Lenda do Asfalto",
+      "category": "champion",
+      "id": "title_015",
+      "en": "The Asphalt Legend",
+      "gender": "any"
+    },
+    {
+      "kind": "title",
+      "key": "Rei da Terra",
+      "name": "Rei da Terra",
+      "article": "o",
+      "speech": "Rei da Terra",
+      "category": "champion",
+      "id": "title_016",
+      "en": "The King of Earth",
+      "gender": "M"
+    },
+    {
+      "kind": "title",
+      "key": "Rei da Terra",
+      "name": "Rainha da Terra",
+      "article": "a",
+      "speech": "Rainha da Terra",
+      "category": "champion",
+      "id": "title_016",
+      "en": "The Queen of Earth",
+      "gender": "F"
+    },
+    {
+      "kind": "title",
+      "key": "Campeão de Sangue",
+      "name": "Campeão de Sangue",
+      "article": "o",
+      "speech": "Campeão de Sangue",
+      "category": "champion",
+      "id": "title_017",
+      "en": "The Blood Champion",
+      "gender": "M"
+    },
+    {
+      "kind": "title",
+      "key": "Campeão de Sangue",
+      "name": "Campeã de Sangue",
+      "article": "a",
+      "speech": "Campeã de Sangue",
+      "category": "champion",
+      "id": "title_017",
+      "en": "The Blood Champion",
+      "gender": "F"
+    },
+    {
+      "kind": "title",
+      "key": "Trono de Sucata",
+      "name": "Trono de Sucata",
+      "article": "o",
+      "speech": "Trono de Sucata",
+      "category": "champion",
+      "id": "title_018",
+      "en": "The Scrap Throne",
+      "gender": "any"
+    },
+    {
+      "kind": "title",
+      "key": "Invicto",
+      "name": "Invicto",
+      "article": "o",
+      "speech": "Invicto",
+      "category": "champion",
+      "id": "title_019",
+      "en": "The Undefeated",
+      "gender": "M"
+    },
+    {
+      "kind": "title",
+      "key": "Invicto",
+      "name": "Invicta",
+      "article": "a",
+      "speech": "Invicta",
+      "category": "champion",
+      "id": "title_019",
+      "en": "The Undefeated",
+      "gender": "F"
+    },
+    {
+      "kind": "title",
+      "key": "O Único",
+      "name": "Único",
+      "article": "o",
+      "speech": "Único",
+      "category": "champion",
+      "id": "title_020",
+      "en": "The One and Only",
+      "gender": "M"
+    },
+    {
+      "kind": "title",
+      "key": "O Único",
+      "name": "Única",
+      "article": "a",
+      "speech": "Única",
+      "category": "champion",
+      "id": "title_020",
+      "en": "The One and Only",
+      "gender": "F"
+    },
+    {
+      "kind": "title",
+      "key": "Imperador do Grid",
+      "name": "Imperador do Grid",
+      "article": "o",
+      "speech": "Imperador do Grid",
+      "category": "champion",
+      "id": "title_021",
+      "en": "The Grid Emperor",
+      "gender": "M"
+    },
+    {
+      "kind": "title",
+      "key": "Imperador do Grid",
+      "name": "Imperatriz do Grid",
+      "article": "a",
+      "speech": "Imperatriz do Grid",
+      "category": "champion",
+      "id": "title_021",
+      "en": "The Grid Empress",
+      "gender": "F"
+    },
+    {
+      "kind": "title",
+      "key": "Coroado em Chamas",
+      "name": "Coroado em Chamas",
+      "article": "o",
+      "speech": "Coroado em Chamas",
+      "category": "champion",
+      "id": "title_022",
+      "en": "The Flame-Crowned",
+      "gender": "M"
+    },
+    {
+      "kind": "title",
+      "key": "Coroado em Chamas",
+      "name": "Coroada em Chamas",
+      "article": "a",
+      "speech": "Coroada em Chamas",
+      "category": "champion",
+      "id": "title_022",
+      "en": "The Flame-Crowned",
+      "gender": "F"
+    },
+    {
+      "kind": "title",
+      "key": "Majestade do Óleo",
+      "name": "Majestade do Óleo",
+      "article": "a",
+      "speech": "Majestade do Óleo",
+      "category": "champion",
+      "id": "title_023",
+      "en": "Oil Royalty",
+      "gender": "any"
+    },
+    {
+      "kind": "title",
+      "key": "Mestre da Bandeira",
+      "name": "Mestre da Bandeira",
+      "article": "o",
+      "speech": "Mestre da Bandeira",
+      "category": "champion",
+      "id": "title_024",
+      "en": "The Flag Master",
+      "gender": "M"
+    },
+    {
+      "kind": "title",
+      "key": "Mestre da Bandeira",
+      "name": "Mestra da Bandeira",
+      "article": "a",
+      "speech": "Mestra da Bandeira",
+      "category": "champion",
+      "id": "title_024",
+      "en": "The Flag Master",
+      "gender": "F"
+    },
+    {
+      "kind": "title",
+      "key": "Osso Duro",
+      "name": "Osso Duro",
+      "article": "o",
+      "speech": "Osso Duro",
+      "category": "survivor",
+      "id": "title_025",
+      "en": "The Tough Nut",
+      "gender": "any"
+    },
+    {
+      "kind": "title",
+      "key": "Imortal",
+      "name": "Imortal",
+      "article": "o",
+      "speech": "Imortal",
+      "category": "survivor",
+      "id": "title_026",
+      "en": "The Immortal",
+      "gender": "M"
+    },
+    {
+      "kind": "title",
+      "key": "Imortal",
+      "name": "Imortal",
+      "article": "a",
+      "speech": "Imortal",
+      "category": "survivor",
+      "id": "title_026",
+      "en": "The Immortal",
+      "gender": "F"
+    },
+    {
+      "kind": "title",
+      "key": "Pé-de-Coelho",
+      "name": "Pé-de-Coelho",
+      "article": "o",
+      "speech": "Pé-de-Coelho",
+      "category": "survivor",
+      "id": "title_027",
+      "en": "Lucky Rabbit’s Foot",
+      "gender": "any"
+    },
+    {
+      "kind": "title",
+      "key": "Carcaça Viva",
+      "name": "Carcaça Viva",
+      "article": "a",
+      "speech": "Carcaça Viva",
+      "category": "survivor",
+      "id": "title_028",
+      "en": "The Living Wreck",
+      "gender": "any"
+    },
+    {
+      "kind": "title",
+      "key": "Último Suspiro",
+      "name": "Último Suspiro",
+      "article": "o",
+      "speech": "Último Suspiro",
+      "category": "survivor",
+      "id": "title_029",
+      "en": "The Last Breath",
+      "gender": "any"
+    },
+    {
+      "kind": "title",
+      "key": "Inquebrável",
+      "name": "Inquebrável",
+      "article": "o",
+      "speech": "Inquebrável",
+      "category": "survivor",
+      "id": "title_030",
+      "en": "The Unbreakable",
+      "gender": "M"
+    },
+    {
+      "kind": "title",
+      "key": "Inquebrável",
+      "name": "Inquebrável",
+      "article": "a",
+      "speech": "Inquebrável",
+      "category": "survivor",
+      "id": "title_030",
+      "en": "The Unbreakable",
+      "gender": "F"
+    },
+    {
+      "kind": "title",
+      "key": "Cicatriz",
+      "name": "Cicatriz",
+      "article": "a",
+      "speech": "Cicatriz",
+      "category": "survivor",
+      "id": "title_031",
+      "en": "Scar",
+      "gender": "any"
+    },
+    {
+      "kind": "title",
+      "key": "Barata Atômica",
+      "name": "Barata Atômica",
+      "article": "a",
+      "speech": "Barata Atômica",
+      "category": "survivor",
+      "id": "title_032",
+      "en": "The Atomic Cockroach",
+      "gender": "any"
+    },
+    {
+      "kind": "title",
+      "key": "Milagre",
+      "name": "Milagre",
+      "article": "o",
+      "speech": "Milagre",
+      "category": "survivor",
+      "id": "title_033",
+      "en": "The Miracle",
+      "gender": "any"
+    },
+    {
+      "kind": "title",
+      "key": "Escapou do Inferno",
+      "name": "Fugitivo do Inferno",
+      "article": "o",
+      "speech": "Fugitivo do Inferno",
+      "category": "survivor",
+      "id": "title_034",
+      "en": "The Hell Escapee",
+      "gender": "M"
+    },
+    {
+      "kind": "title",
+      "key": "Escapou do Inferno",
+      "name": "Fugitiva do Inferno",
+      "article": "a",
+      "speech": "Fugitiva do Inferno",
+      "category": "survivor",
+      "id": "title_034",
+      "en": "The Hell Escapee",
+      "gender": "F"
+    },
+    {
+      "kind": "title",
+      "key": "Sobrevivente Nato",
+      "name": "Sobrevivente Nato",
+      "article": "o",
+      "speech": "Sobrevivente Nato",
+      "category": "survivor",
+      "id": "title_035",
+      "en": "The Born Survivor",
+      "gender": "M"
+    },
+    {
+      "kind": "title",
+      "key": "Sobrevivente Nato",
+      "name": "Sobrevivente Nata",
+      "article": "a",
+      "speech": "Sobrevivente Nata",
+      "category": "survivor",
+      "id": "title_035",
+      "en": "The Born Survivor",
+      "gender": "F"
+    },
+    {
+      "kind": "title",
+      "key": "Abaixo do Radar",
+      "name": "Fantasma do Radar",
+      "article": "o",
+      "speech": "Fantasma do Radar",
+      "category": "survivor",
+      "id": "title_036",
+      "en": "The Stealth Racer",
+      "gender": "any"
+    },
+    {
+      "kind": "title",
+      "key": "Teimoso",
+      "name": "Teimoso",
+      "article": "o",
+      "speech": "Teimoso",
+      "category": "survivor",
+      "id": "title_037",
+      "en": "The Stubborn One",
+      "gender": "M"
+    },
+    {
+      "kind": "title",
+      "key": "Teimoso",
+      "name": "Teimosa",
+      "article": "a",
+      "speech": "Teimosa",
+      "category": "survivor",
+      "id": "title_037",
+      "en": "The Stubborn One",
+      "gender": "F"
+    },
+    {
+      "kind": "title",
+      "key": "Casca Grossa",
+      "name": "Casca Grossa",
+      "article": "a",
+      "speech": "Casca Grossa",
+      "category": "survivor",
+      "id": "title_038",
+      "en": "The Tough Cookie",
+      "gender": "any"
+    },
+    {
+      "kind": "title",
+      "key": "Abutre",
+      "name": "Abutre",
+      "article": "o",
+      "speech": "Abutre",
+      "category": "killer",
+      "id": "title_039",
+      "en": "The Vulture",
+      "gender": "any"
+    },
+    {
+      "kind": "title",
+      "key": "Açougueiro",
+      "name": "Açougueiro",
+      "article": "o",
+      "speech": "Açougueiro",
+      "category": "killer",
+      "id": "title_040",
+      "en": "The Butcher",
+      "gender": "M"
+    },
+    {
+      "kind": "title",
+      "key": "Açougueiro",
+      "name": "Açougueira",
+      "article": "a",
+      "speech": "Açougueira",
+      "category": "killer",
+      "id": "title_040",
+      "en": "The Butcher",
+      "gender": "F"
+    },
+    {
+      "kind": "title",
+      "key": "Ceifador",
+      "name": "Ceifador",
+      "article": "o",
+      "speech": "Ceifador",
+      "category": "killer",
+      "id": "title_041",
+      "en": "The Reaper",
+      "gender": "M"
+    },
+    {
+      "kind": "title",
+      "key": "Ceifador",
+      "name": "Ceifadora",
+      "article": "a",
+      "speech": "Ceifadora",
+      "category": "killer",
+      "id": "title_041",
+      "en": "The Reaper",
+      "gender": "F"
+    },
+    {
+      "kind": "title",
+      "key": "Mão Pesada",
+      "name": "Mão Pesada",
+      "article": "a",
+      "speech": "Mão Pesada",
+      "category": "killer",
+      "id": "title_042",
+      "en": "The Heavy Hand",
+      "gender": "any"
+    },
+    {
+      "kind": "title",
+      "key": "Cova Rasa",
+      "name": "Cova Rasa",
+      "article": "a",
+      "speech": "Cova Rasa",
+      "category": "killer",
+      "id": "title_043",
+      "en": "The Shallow Grave",
+      "gender": "any"
+    },
+    {
+      "kind": "title",
+      "key": "Chacal",
+      "name": "Chacal",
+      "article": "o",
+      "speech": "Chacal",
+      "category": "killer",
+      "id": "title_044",
+      "en": "The Jackal",
+      "gender": "any"
+    },
+    {
+      "kind": "title",
+      "key": "Navalha",
+      "name": "Navalha",
+      "article": "a",
+      "speech": "Navalha",
+      "category": "killer",
+      "id": "title_045",
+      "en": "The Razor",
+      "gender": "any"
+    },
+    {
+      "kind": "title",
+      "key": "Escorpião",
+      "name": "Escorpião",
+      "article": "o",
+      "speech": "Escorpião",
+      "category": "killer",
+      "id": "title_046",
+      "en": "The Scorpion",
+      "gender": "any"
+    },
+    {
+      "kind": "title",
+      "key": "Sangue Frio",
+      "name": "Sangue Frio",
+      "article": "o",
+      "speech": "Sangue Frio",
+      "category": "killer",
+      "id": "title_047",
+      "en": "Cold Blood",
+      "gender": "any"
+    },
+    {
+      "kind": "title",
+      "key": "Cão Louco",
+      "name": "Cão Louco",
+      "article": "o",
+      "speech": "Cão Louco",
+      "category": "killer",
+      "id": "title_048",
+      "en": "The Mad Dog",
+      "gender": "any"
+    },
+    {
+      "kind": "title",
+      "key": "Matador de Estrelas",
+      "name": "Matador de Estrelas",
+      "article": "o",
+      "speech": "Matador de Estrelas",
+      "category": "killer",
+      "id": "title_049",
+      "en": "The Star Slayer",
+      "gender": "M"
+    },
+    {
+      "kind": "title",
+      "key": "Matador de Estrelas",
+      "name": "Matadora de Estrelas",
+      "article": "a",
+      "speech": "Matadora de Estrelas",
+      "category": "killer",
+      "id": "title_049",
+      "en": "The Star Slayer",
+      "gender": "F"
+    },
+    {
+      "kind": "title",
+      "key": "Carrasco",
+      "name": "Carrasco",
+      "article": "o",
+      "speech": "Carrasco",
+      "category": "killer",
+      "id": "title_050",
+      "en": "The Executioner",
+      "gender": "M"
+    },
+    {
+      "kind": "title",
+      "key": "Carrasco",
+      "name": "Carrasca",
+      "article": "a",
+      "speech": "Carrasca",
+      "category": "killer",
+      "id": "title_050",
+      "en": "The Executioner",
+      "gender": "F"
+    },
+    {
+      "kind": "title",
+      "key": "Pólvora Viva",
+      "name": "Pólvora Viva",
+      "article": "a",
+      "speech": "Pólvora Viva",
+      "category": "killer",
+      "id": "title_051",
+      "en": "Live Powder",
+      "gender": "any"
+    },
+    {
+      "kind": "title",
+      "key": "Bala Perdida",
+      "name": "Bala Perdida",
+      "article": "a",
+      "speech": "Bala Perdida",
+      "category": "killer",
+      "id": "title_052",
+      "en": "The Stray Bullet",
+      "gender": "any"
+    },
+    {
+      "kind": "title",
+      "key": "Exterminador",
+      "name": "Exterminador",
+      "article": "o",
+      "speech": "Exterminador",
+      "category": "killer",
+      "id": "title_053",
+      "en": "The Exterminator",
+      "gender": "M"
+    },
+    {
+      "kind": "title",
+      "key": "Exterminador",
+      "name": "Exterminadora",
+      "article": "a",
+      "speech": "Exterminadora",
+      "category": "killer",
+      "id": "title_053",
+      "en": "The Exterminator",
+      "gender": "F"
+    },
+    {
+      "kind": "title",
+      "key": "Faísca",
+      "name": "Faísca",
+      "article": "a",
+      "speech": "Faísca",
+      "category": "showman",
+      "id": "title_054",
+      "en": "Spark",
+      "gender": "any"
+    },
+    {
+      "kind": "title",
+      "key": "Neon",
+      "name": "Neon",
+      "article": "o",
+      "speech": "Neon",
+      "category": "showman",
+      "id": "title_055",
+      "en": "Neon",
+      "gender": "any"
+    },
+    {
+      "kind": "title",
+      "key": "Rei da Fumaça",
+      "name": "Rei da Fumaça",
+      "article": "o",
+      "speech": "Rei da Fumaça",
+      "category": "showman",
+      "id": "title_056",
+      "en": "The Smoke King",
+      "gender": "M"
+    },
+    {
+      "kind": "title",
+      "key": "Rei da Fumaça",
+      "name": "Rainha da Fumaça",
+      "article": "a",
+      "speech": "Rainha da Fumaça",
+      "category": "showman",
+      "id": "title_056",
+      "en": "The Smoke Queen",
+      "gender": "F"
+    },
+    {
+      "kind": "title",
+      "key": "Fogo Frio",
+      "name": "Fogo Frio",
+      "article": "o",
+      "speech": "Fogo Frio",
+      "category": "showman",
+      "id": "title_057",
+      "en": "Cold Fire",
+      "gender": "any"
+    },
+    {
+      "kind": "title",
+      "key": "Trovão",
+      "name": "Trovão",
+      "article": "o",
+      "speech": "Trovão",
+      "category": "showman",
+      "id": "title_058",
+      "en": "Thunder",
+      "gender": "any"
+    },
+    {
+      "kind": "title",
+      "key": "Estrela Cadente",
+      "name": "Estrela Cadente",
+      "article": "a",
+      "speech": "Estrela Cadente",
+      "category": "showman",
+      "id": "title_059",
+      "en": "The Shooting Star",
+      "gender": "any"
+    },
+    {
+      "kind": "title",
+      "key": "Holofote",
+      "name": "Holofote",
+      "article": "o",
+      "speech": "Holofote",
+      "category": "showman",
+      "id": "title_060",
+      "en": "The Spotlight",
+      "gender": "any"
+    },
+    {
+      "kind": "title",
+      "key": "Puro Caos",
+      "name": "Puro Caos",
+      "article": "o",
+      "speech": "Puro Caos",
+      "category": "showman",
+      "id": "title_061",
+      "en": "Pure Chaos",
+      "gender": "any"
+    },
+    {
+      "kind": "title",
+      "key": "Showtime",
+      "name": "Showtime",
+      "article": "o",
+      "speech": "Showtime",
+      "category": "showman",
+      "id": "title_062",
+      "en": "Showtime",
+      "gender": "any"
+    },
+    {
+      "kind": "title",
+      "key": "Vórtice",
+      "name": "Vórtice",
+      "article": "o",
+      "speech": "Vórtice",
+      "category": "showman",
+      "id": "title_063",
+      "en": "The Vortex",
+      "gender": "any"
+    },
+    {
+      "kind": "title",
+      "key": "Audiência 8K",
+      "name": "Audiência 8K",
+      "article": "a",
+      "speech": "Audiência 8K",
+      "category": "showman",
+      "id": "title_064",
+      "en": "The 8K Crowd",
+      "gender": "any"
+    },
+    {
+      "kind": "title",
+      "key": "Ícone Pop",
+      "name": "Ícone Pop",
+      "article": "o",
+      "speech": "Ícone Pop",
+      "category": "showman",
+      "id": "title_065",
+      "en": "The Pop Icon",
+      "gender": "any"
+    },
+    {
+      "kind": "title",
+      "key": "Chama Dourada",
+      "name": "Chama Dourada",
+      "article": "a",
+      "speech": "Chama Dourada",
+      "category": "showman",
+      "id": "title_066",
+      "en": "The Golden Flame",
+      "gender": "any"
+    },
+    {
+      "kind": "title",
+      "key": "Câmera Lenta",
+      "name": "Câmera Lenta",
+      "article": "a",
+      "speech": "Câmera Lenta",
+      "category": "showman",
+      "id": "title_067",
+      "en": "Slow Motion",
+      "gender": "any"
+    },
+    {
+      "kind": "title",
+      "key": "Capota",
+      "name": "Capota",
+      "article": "a",
+      "speech": "Capota",
+      "category": "chaos",
+      "id": "title_068",
+      "en": "The Rollover",
+      "gender": "any"
+    },
+    {
+      "kind": "title",
+      "key": "Zicado",
+      "name": "Zicado",
+      "article": "o",
+      "speech": "Zicado",
+      "category": "chaos",
+      "id": "title_069",
+      "en": "The Jinxed One",
+      "gender": "M"
+    },
+    {
+      "kind": "title",
+      "key": "Zicado",
+      "name": "Zicada",
+      "article": "a",
+      "speech": "Zicada",
+      "category": "chaos",
+      "id": "title_069",
+      "en": "The Jinxed One",
+      "gender": "F"
+    },
+    {
+      "kind": "title",
+      "key": "Ferro Velho",
+      "name": "Ferro Velho",
+      "article": "o",
+      "speech": "Ferro Velho",
+      "category": "chaos",
+      "id": "title_070",
+      "en": "The Junkyard",
+      "gender": "any"
+    },
+    {
+      "kind": "title",
+      "key": "Sucata",
+      "name": "Sucata",
+      "article": "a",
+      "speech": "Sucata",
+      "category": "chaos",
+      "id": "title_071",
+      "en": "Scrap Metal",
+      "gender": "any"
+    },
+    {
+      "kind": "title",
+      "key": "Pneu Careca",
+      "name": "Pneu Careca",
+      "article": "o",
+      "speech": "Pneu Careca",
+      "category": "chaos",
+      "id": "title_072",
+      "en": "The Bald Tire",
+      "gender": "any"
+    },
+    {
+      "kind": "title",
+      "key": "Bate-Estaca",
+      "name": "Bate-Estaca",
+      "article": "o",
+      "speech": "Bate-Estaca",
+      "category": "chaos",
+      "id": "title_073",
+      "en": "The Pile Driver",
+      "gender": "any"
+    },
+    {
+      "kind": "title",
+      "key": "Desastre",
+      "name": "Desastre",
+      "article": "o",
+      "speech": "Desastre",
+      "category": "chaos",
+      "id": "title_074",
+      "en": "The Disaster",
+      "gender": "any"
+    },
+    {
+      "kind": "title",
+      "key": "Lata Amassada",
+      "name": "Lata Amassada",
+      "article": "a",
+      "speech": "Lata Amassada",
+      "category": "chaos",
+      "id": "title_075",
+      "en": "The Dented Can",
+      "gender": "any"
+    },
+    {
+      "kind": "title",
+      "key": "Freio Quebrado",
+      "name": "Freio Quebrado",
+      "article": "o",
+      "speech": "Freio Quebrado",
+      "category": "chaos",
+      "id": "title_076",
+      "en": "The Broken Brake",
+      "gender": "any"
+    },
+    {
+      "kind": "title",
+      "key": "Olho Torto",
+      "name": "Olho Torto",
+      "article": "o",
+      "speech": "Olho Torto",
+      "category": "chaos",
+      "id": "title_077",
+      "en": "Crooked Eye",
+      "gender": "any"
+    },
+    {
+      "kind": "title",
+      "key": "Imã de Mina",
+      "name": "Ímã de Mina",
+      "article": "o",
+      "speech": "Ímã de Mina",
+      "category": "chaos",
+      "id": "title_078",
+      "en": "The Mine Magnet",
+      "gender": "any"
+    },
+    {
+      "kind": "title",
+      "key": "Fumaça Preta",
+      "name": "Fumaça Preta",
+      "article": "a",
+      "speech": "Fumaça Preta",
+      "category": "chaos",
+      "id": "title_079",
+      "en": "Black Smoke",
+      "gender": "any"
+    },
+    {
+      "kind": "title",
+      "key": "Fita Isolante",
+      "name": "Fita Isolante",
+      "article": "a",
+      "speech": "Fita Isolante",
+      "category": "chaos",
+      "id": "title_080",
+      "en": "Duct Tape",
+      "gender": "any"
+    },
+    {
+      "kind": "title",
+      "key": "Mão de Ferro",
+      "name": "Mão de Ferro",
+      "article": "a",
+      "speech": "Mão de Ferro",
+      "category": "mechanic",
+      "id": "title_081",
+      "en": "The Iron Hand",
+      "gender": "any"
+    },
+    {
+      "kind": "title",
+      "key": "Solda Fria",
+      "name": "Solda Fria",
+      "article": "a",
+      "speech": "Solda Fria",
+      "category": "mechanic",
+      "id": "title_082",
+      "en": "Cold Weld",
+      "gender": "any"
+    },
+    {
+      "kind": "title",
+      "key": "Dr. Sucata",
+      "name": "Dr. Sucata",
+      "article": "o",
+      "speech": "Doutor Sucata",
+      "category": "mechanic",
+      "id": "title_083",
+      "en": "Dr. Scrap",
+      "gender": "M"
+    },
+    {
+      "kind": "title",
+      "key": "Dr. Sucata",
+      "name": "Dra. Sucata",
+      "article": "a",
+      "speech": "Doutora Sucata",
+      "category": "mechanic",
+      "id": "title_083",
+      "en": "Dr. Scrap",
+      "gender": "F"
+    },
+    {
+      "kind": "title",
+      "key": "Gambiarra Suprema",
+      "name": "Gambiarra Suprema",
+      "article": "a",
+      "speech": "Gambiarra Suprema",
+      "category": "mechanic",
+      "id": "title_084",
+      "en": "The Ultimate Hack",
+      "gender": "any"
+    },
+    {
+      "kind": "title",
+      "key": "Chave de Ouro",
+      "name": "Chave de Ouro",
+      "article": "a",
+      "speech": "Chave de Ouro",
+      "category": "mechanic",
+      "id": "title_085",
+      "en": "The Golden Wrench",
+      "gender": "any"
+    },
+    {
+      "kind": "title",
+      "key": "Sopro de Nitro",
+      "name": "Sopro de Nitro",
+      "article": "o",
+      "speech": "Sopro de Nitro",
+      "category": "mechanic",
+      "id": "title_086",
+      "en": "The Nitro Blast",
+      "gender": "any"
+    },
+    {
+      "kind": "title",
+      "key": "Engenheiro do Caos",
+      "name": "Engenheiro do Caos",
+      "article": "o",
+      "speech": "Engenheiro do Caos",
+      "category": "mechanic",
+      "id": "title_087",
+      "en": "The Chaos Engineer",
+      "gender": "M"
+    },
+    {
+      "kind": "title",
+      "key": "Engenheiro do Caos",
+      "name": "Engenheira do Caos",
+      "article": "a",
+      "speech": "Engenheira do Caos",
+      "category": "mechanic",
+      "id": "title_087",
+      "en": "The Chaos Engineer",
+      "gender": "F"
+    },
+    {
+      "kind": "title",
+      "key": "Alquimista do Óleo",
+      "name": "Alquimista do Óleo",
+      "article": "o",
+      "speech": "Alquimista do Óleo",
+      "category": "mechanic",
+      "id": "title_088",
+      "en": "The Oil Alchemist",
+      "gender": "M"
+    },
+    {
+      "kind": "title",
+      "key": "Alquimista do Óleo",
+      "name": "Alquimista do Óleo",
+      "article": "a",
+      "speech": "Alquimista do Óleo",
+      "category": "mechanic",
+      "id": "title_088",
+      "en": "The Oil Alchemist",
+      "gender": "F"
+    },
+    {
+      "kind": "title",
+      "key": "Forja Viva",
+      "name": "Forja Viva",
+      "article": "a",
+      "speech": "Forja Viva",
+      "category": "mechanic",
+      "id": "title_089",
+      "en": "The Living Forge",
+      "gender": "any"
+    },
+    {
+      "kind": "title",
+      "key": "Mestre das Peças",
+      "name": "Mestre das Peças",
+      "article": "o",
+      "speech": "Mestre das Peças",
+      "category": "mechanic",
+      "id": "title_090",
+      "en": "The Parts Master",
+      "gender": "M"
+    },
+    {
+      "kind": "title",
+      "key": "Mestre das Peças",
+      "name": "Mestra das Peças",
+      "article": "a",
+      "speech": "Mestra das Peças",
+      "category": "mechanic",
+      "id": "title_090",
+      "en": "The Parts Master",
+      "gender": "F"
+    }
+  ],
+  "version": 2
+}

@@ -397,6 +397,7 @@ export interface RacerState {
   evadedHazards: number;
   missilesUsed: number;
   minesUsed: number;
+  rearMissileAt?: number;
   bulletsUsed: number;
   dropsReceived: number;
   driftTime: number;
@@ -507,6 +508,7 @@ export interface RaceEvent {
   id: number;
   time: number;
   lap: number;
+  combat?: 'evade' | 'selfMine';
   kind: RaceEventKind;
   text: string;
   accentColor: string;

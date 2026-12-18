@@ -1,0 +1,117 @@
+{
+  "start": [
+    {
+      "id": "start_1",
+      "speaker": "narrator",
+      "text": "Lights out! Good luck to the drivers and the used parts dealers!",
+      "emotion": "excited",
+      "responses": [
+        "start_2"
+      ]
+    },
+    {
+      "id": "start_2",
+      "speaker": "commentator",
+      "text": "I would keep the receipt.",
+      "emotion": "dry"
+    }
+  ],
+  "weapons": [
+    {
+      "id": "weapons_3",
+      "speaker": "narrator",
+      "text": "Lap two! Weapons unlocked!",
+      "emotion": "excited",
+      "responses": [
+        "weapons_4"
+      ]
+    },
+    {
+      "id": "weapons_4",
+      "speaker": "commentator",
+      "text": "I liked it better when they just drove.",
+      "emotion": "sad"
+    }
+  ],
+  "kill": [
+    {
+      "id": "kill_5",
+      "speaker": "narrator",
+      "text": "What a blast! Cosmic dust!",
+      "emotion": "excited",
+      "responses": [
+        "kill_6"
+      ]
+    },
+    {
+      "id": "kill_6",
+      "speaker": "commentator",
+      "text": "There’s still plenty left on the track.",
+      "emotion": "dry"
+    },
+    {
+      "id": "kill_7",
+      "speaker": "narrator",
+      "text": "A new record for disassembly!",
+      "emotion": "excited"
+    }
+  ],
+  "multi": [
+    {
+      "id": "multi_8",
+      "speaker": "narrator",
+      "text": "Is this a race or a clearance sale?",
+      "emotion": "surprised"
+    }
+  ],
+  "famous": [
+    {
+      "id": "famous_9",
+      "speaker": "narrator",
+      "text": "A star of the championship goes down!",
+      "emotion": "surprised"
+    }
+  ],
+  "lucky": [
+    {
+      "id": "lucky_10",
+      "speaker": "narrator",
+      "text": "Survived by a hair!",
+      "emotion": "surprised",
+      "responses": [
+        "lucky_11"
+      ]
+    },
+    {
+      "id": "lucky_11",
+      "speaker": "commentator",
+      "text": "What a shame. Another race awaits.",
+      "emotion": "dry"
+    }
+  ],
+  "final": [
+    {
+      "id": "final_12",
+      "speaker": "narrator",
+      "text": "Final lap! Still breathing? Floor it!",
+      "emotion": "excited"
+    }
+  ],
+  "finish": [
+    {
+      "id": "finish_13",
+      "speaker": "narrator",
+      "text": "Checkered flag! We have a winner!",
+      "emotion": "excited",
+      "responses": [
+        "finish_14"
+      ]
+    },
+    {
+      "id": "finish_14",
+      "speaker": "commentator",
+      "text": "I’ll light a candle for the others.",
+      "emotion": "sad"
+    }
+  ]
+}

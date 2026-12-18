@@ -7,10 +7,12 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
+    "voices:race": "node --env-file-if-exists=.env scripts/generate-race-voices.mjs",
     "voices:samples": "node scripts/generate-voice-samples.mjs",
     "voices:preview": "node scripts/generate-voice-samples.mjs --serve"
   },
   "dependencies": {
+    "fflate": "^0.8.4",
     "lucide-react": "^0.511.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",

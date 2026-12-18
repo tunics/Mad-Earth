@@ -99,7 +99,7 @@ export const PostRaceCareerView: React.FC<PostRaceCareerViewProps> = ({
 
       {/* Earned Unique Title 2.0 Chooser for Player (with Custom Nickname + Promotion Keep-Existing!) */}
       {playerPendingTitles.length > 0 && (
-        <TitlePickerCard
+        <TitlePickerCard profile={career.worldHumans[playerPendingTitles[0].driverId]?.profile}
           pending={playerPendingTitles[0]}
           usedTitles={career.usedTitles}
           onPickTitle={onPickTitle}

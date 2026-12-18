@@ -14,12 +14,12 @@ Obs: já fiz um teste no outro chat, você consegue recuperar a conversa e já p
 Estou com a ideia de ter um narrador e um comentarista para narrar momentos, principalmente dos replays da corrida e fazer comentários engraçados. Ele pode seguir algumas coisas do feed, não tudo.
 
 Narrador Principal:
-- Visual ainda a definir, provavelmente um Sintético
+- Visual ainda a definir, narrador alienígena
 - Ativo, engraçado, expansivo, sarcástico e afiado
 - Voz clara e empolgante, talvez um pouco de sintetizador por conta de ser um robô
 
 Comentarista:
-- Visual ainda a definir, provavelmente um Alien
+- Visual ainda a definir, comentarista sintético
 - Sem ânimo, cansado, triste porém sensível e empático
 - Voz rouca de narrador de filme de terror, calmo, sem vida, apático, em contraste com os comentários
 

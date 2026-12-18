@@ -87,6 +87,9 @@ import { MODELS } from './sim/carCatalog';
 import { getArchetypeLabel, RaceScene } from './renderer/RaceScene';
 import { audioMixer } from './audio/audioMixer';
 import { musicEngine } from './audio/musicEngine';
+import { VoiceDirector } from './audio/voiceDirector';
+import type { Line } from './audio/voiceManifest';
+import { BoothControls, Subtitle } from './components/Booth';
 import { SfxMixer } from './components/SfxMixer';
 import { sfxEngine } from './audio/sfxEngine';
 import { soundEngine } from './audio/soundEngine';
@@ -165,6 +168,7 @@ export const App: React.FC = () => {
   const sceneRef = useRef<RaceScene | null>(null);
   const controllerRef = useRef<RaceController | null>(null);
 
+  const [speech,setSpeech] = useState<Line|null>(null);
   const [paused, setPaused] = useState<boolean>(false);
   const { t, localeMeta, cycleLocale } = useI18n();
   const [simSpeed, setSimSpeed] = useState<number>(1);
@@ -371,6 +375,8 @@ export const App: React.FC = () => {
     raceScene.setShowLabels(showLabels);
 
     initRaceController(activeRaceSetup);
+    const booth = new VoiceDirector(setSpeech,activeRaceSetup.focusTeamId,
+      activeRaceSetup.mode==='career'?careerRef.current??undefined:undefined);
 
     let rafId = 0;
     let lastTime = performance.now();
@@ -419,6 +425,7 @@ export const App: React.FC = () => {
       const newEvents = ctrl.state.events
         .filter((ev) => ev.id > lastSoundEventIdRef.current)
         .reverse();
+      booth.tick(ctrl.state,newEvents,rawDt,pausedRef.current);
       for (const latestEvent of newEvents) {
         if (latestEvent.id > lastSoundEventIdRef.current) {
           lastSoundEventIdRef.current = latestEvent.id;
@@ -521,6 +528,7 @@ export const App: React.FC = () => {
     return () => {
       cancelAnimationFrame(rafId);
       musicEngine.stop();
+      booth.stop();
       sfxEngine.stopRace();
       audioMixer.setReplayDucking(false);
       raceScene.dispose();
@@ -960,6 +968,7 @@ export const App: React.FC = () => {
             {sfxMuted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
           </button>
 
+          <BoothControls/>
           {activeRaceSetup.mode !== 'career' && <SfxMixer muted={sfxMuted} />}
           <button
             onClick={cycleLocale}
@@ -1035,6 +1044,7 @@ export const App: React.FC = () => {
         </div>
       </header>
 
+      {speech && <Subtitle line={speech}/>}
       {/* TOP-CENTER TV REPLAY 8K SLOW-MO RIBBON */}
       {replayBannerText && (
         <div className="fixed top-15 left-1/2 -translate-x-1/2 z-40 px-4 py-1.5 rounded-full bg-red-600/95 border-2 border-yellow-300 text-white font-mono text-xs font-black uppercase tracking-wider shadow-[0_0_28px_rgba(239,68,68,0.8)] animate-pulse pointer-events-none flex items-center gap-2">
