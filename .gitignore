@@ -30,3 +30,6 @@ npm-debug.log*
 # Blender autosave backups
 *.blend1
 *.blend2
+
+# Studio local voice snapshots
+/game/.studio-backups/

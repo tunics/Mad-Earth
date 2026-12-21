@@ -1,4 +1,4 @@
-import { validPattern, applicable, type Variant } from './fragments';
+import { validPattern, applicable, type Variant } from './fragments.ts';
 import type { LocaleId } from '../i18n';
 
 export const events = [
@@ -20,6 +20,7 @@ export const events = [
   'end',
 ] as const;
 export type Cue = (typeof events)[number];
+export const cueLimit=(cue:Cue)=>['kill','multi','famous'].includes(cue)?3:['idle','aside','lucky'].includes(cue)?2:1;
 export type Speaker = 'narrator' | 'commentator';
 export type Conditions = {
   track?: string;
@@ -47,13 +48,18 @@ export interface Line {
   volume?: number;
   cooldown?: number;
   emotion?: string;
+  maxPlays?: number;
+  reading?: string;
+  direction?: string;
+  speed?: string;
+  energy?: string;
   intensity?: number;
   conditions?: Conditions;
   responses?: string[];
   responseGroup?: Cue;
 }
 export type Catalog = Partial<Record<Cue, Line[]>>;
-export type Project = { catalog: Catalog; files: Record<string, Blob> };
+export type Project = { revision?:string; studioVersion?:number; catalog: Catalog; files: Record<string, Blob> };
 export const lines = (cat: Catalog) => Object.values(cat).flat();
 export const fileName = /^[^/\\?#:%\x00-\x1f]+\.(mp3|ogg|wav)$/i;
 const simple = /^[\w-]+$/;
@@ -66,6 +72,10 @@ export function validate(cat: Catalog) {
       if (!l || typeof l.id !== 'string' || !simple.test(l.id) || ids.has(l.id))
         throw Error('ID inválido ou repetido · ' + l?.id);
       ids.add(l.id);
+      if(l.maxPlays!==undefined && (!Number.isInteger(l.maxPlays)||l.maxPlays<1||l.maxPlays>20))
+        throw Error('Limite de repetições inválido · '+l.id);
+      for(const value of [l.emotion,l.reading,l.direction,l.speed,l.energy])
+        if(value!==undefined && (typeof value!=='string'||value.length>800))throw Error('Direção inválida · '+l.id);
       if (l.variant !== undefined) {
         const v = l.variant;
         if (!v || l.speaker !== 'narrator' || !l.audio || typeof v.pattern !== 'string' ||
@@ -141,14 +151,19 @@ export async function recording(project: Project, locale: LocaleId, l: Line, alt
   const path = pathOf(l, alternate);
   if (project.files[path]) return project.files[path];
   const res = await fetch(
-    base(locale) + l.speaker + '/' + encodeURIComponent((alternate ? l.alternate : l.audio)!),
+    base(locale) + l.speaker + '/' + encodeURIComponent((alternate ? l.alternate : l.audio)!), {cache:'no-cache'},
   );
   if (!res.ok || res.headers.get('content-type')?.includes('html')) throw Error(path);
   return res.blob();
 }
 
 // Store the editable catalog and imported clips together, only on explicit save.
-export function draft(locale: LocaleId, value?: Project | null): Promise<Project | undefined> {
+export function draft(locale: LocaleId, value?: Project | null) {
+  return voiceStore<Project>(locale,value);
+}
+
+// Studio keys never shadow the locale keys read by the race.
+export function voiceStore<T>(key:string, value?:T|null, once=false, clearKey?:string):Promise<T|undefined> {
   return new Promise((resolve, reject) => {
     const req = indexedDB.open('mad-earth-voice-lab', 1);
     req.onupgradeneeded = () => req.result.createObjectStore('projects');
@@ -157,12 +172,17 @@ export function draft(locale: LocaleId, value?: Project | null): Promise<Project
       const db = req.result,
         tx = db.transaction('projects', value === undefined ? 'readonly' : 'readwrite');
       const store = tx.objectStore('projects');
+      // Applying or restoring a catalog must also clear its working copy atomically.
+      if (clearKey && value !== undefined) store.delete(clearKey);
       const op =
         value === undefined
-          ? store.get(locale)
+          ? store.get(key)
           : value === null
-            ? store.delete(locale)
-            : store.put(value, locale);
+            ? store.delete(key)
+            : once ? store.getKey(key) : store.put(value, key);
+      if (once && value != null) op.onsuccess = () => {
+        if (op.result === undefined) store.add(value,key);
+      };
       tx.oncomplete = () => {
         db.close();
         resolve(value === undefined ? op.result : undefined);
@@ -178,6 +198,7 @@ export async function loadProject(locale: LocaleId, original = false): Promise<P
   const saved = original ? undefined : await draft(locale).catch(() => undefined);
   if (saved) {
     validate(saved.catalog);
+    if(saved.studioVersion)return saved;
     // Offer the new take to existing drafts only for the unchanged original recording.
     if (locale === 'pt-BR') {
       const originalLine = saved.catalog.weapons?.find(l => l.id === 'weapons_4' && l.speaker === 'commentator');

@@ -1,11 +1,11 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState } from 'react';
 import type seed from '../audio/cabin.json';
 import { applicable, splitCall, validPattern, type Entry } from '../audio/fragments';
-import { VoicePlayer } from '../audio/voicePlayer';
+import type { Transport } from './studio/Transport';
 import { button } from './Booth';
 
 type Book=typeof seed;
-export function NameLibrary({book,save}:{book:Book; save:(book:Book)=>void}) {
+export function NameLibrary({book,save,deck}:{deck:Transport;book:Book; save:(book:Book)=>void}) {
   const [kind,setKind]=useState('team');
   const [gender,setGender]=useState('F');
   const [selection,select]=useState('');
@@ -13,7 +13,7 @@ export function NameLibrary({book,save}:{book:Book; save:(book:Book)=>void}) {
   const [batch,setBatch]=useState(true);
   const [message,say]=useState('');
   const [files,setFiles]=useState<Record<string,Blob>>({});
-  const player=useRef<VoicePlayer|null>(null);
+
   const entries=book.names.filter(e=>e.kind===kind && (e.gender==="any"||e.gender===gender));
   const current=entries.find(e=>e.key===selection)??entries[0];
   const models=book.rows.filter(r=>validPattern(r.pattern)&&applicable(r.pattern,current));
@@ -23,8 +23,7 @@ export function NameLibrary({book,save}:{book:Book; save:(book:Book)=>void}) {
   if(call && both && !batch){
     for(const part of call.parts) if(part.audio.startsWith('team_')) part.audio='solo_'+part.audio;
   }
-  useEffect(()=>()=>player.current?.stop(),[]);
-  function stop(){player.current?.stop();player.current=null;say('')}
+  function stop(){deck.stop();say('')}
   function update(patch:Partial<Entry>){
     stop();
     save({...book,names:book.names.map(e=>e===current?{...e,...patch}:e),
@@ -33,16 +32,10 @@ export function NameLibrary({book,save}:{book:Book; save:(book:Book)=>void}) {
   async function preview(index?:number, fallback=false, full=false){
     stop();
     const parts=full?[{audio:'teams_fenrir_14.wav',text:'Equipes',speech:'Equipes'}]:fallback?[{text:row.narrator,speech:row.narrator,audio:row.id+'_n.wav'}]:index===undefined?call.parts:[call.parts[index]];
-    const p=new VoicePlayer({catalog:{},files},'pt-BR',()=>{});
-    player.current=p;
-    const line={speaker:'narrator' as const,id:'lab',text:call.text};
-    say('Carregando arquivos locais…');
-    const clips=await Promise.all(parts.map(part=>p.load({...line,audio:part.audio})));
-    if(player.current!==p)return;
-    const missing=parts.filter((_,i)=>!clips[i]);
-    if(missing.length){say('Sem áudio local · '+missing.map(m=>m.audio).join(', '));return}
-    say('Reproduzindo');
-    await p.play(line,()=>say('Fim da prévia'),false,{parts,text:call.text,gap:book.gap});
+    const text=parts.length===1?parts[0].text:call.text;
+    const line={speaker:'narrator' as const,id:'lab-'+parts.map(part=>part.audio).join('-'),text};
+    deck.play([{line,assembly:{parts,gap:book.gap,files}}]);
+    say('Prévia no player da cabine');
   }
   return <section className="space-y-4 py-5">
     <h3 className="text-lg font-bold">Biblioteca de nomes</h3>

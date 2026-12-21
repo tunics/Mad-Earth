@@ -5,6 +5,7 @@ import type { CareerState } from '../sim/careerTypes';
 import { TEAMS } from '../sim/data';
 import { getLocale, type LocaleId } from '../i18n';
 import {
+  cueLimit,
   loadProject,
   matches,
   replies,
@@ -33,7 +34,13 @@ export class VoiceDirector {
   private spoken = new Map<string, number>();
   private now = 0;
   private lastSpeech = -Infinity;
-  private reply?: { line: Line; due: number };
+  private plays = new Map<string,number>();
+  private eligible(line:Line,context:Context) {
+    const last=this.spoken.get(line.id);
+    return line.weight!==0 && (this.plays.get(line.id)??0)<(line.maxPlays??1) &&
+      (last===undefined || this.now-last>=(line.cooldown??18)) && matches(line,context);
+  }
+  private reply?: { line: Line; due: number; context: Context };
   private busy = false;
   private closed = false;
   private weapons = false;
@@ -51,8 +58,7 @@ export class VoiceDirector {
   private nextGunCheck = 0;
   private nextCombat = 0;
   private available(cue:Cue) {
-    const limit = cue==='kill'||cue==='multi'||cue==='famous'?3:cue==='idle'||cue==='aside'||cue==='lucky'?2:1;
-    return (this.counts.get(cue)??0)<limit;
+    return (this.counts.get(cue)??0)<cueLimit(cue);
   }
   private lastKill = -10;
   private lastBurst = -10;
@@ -251,13 +257,14 @@ export class VoiceDirector {
   private speak(line: Line, reply?: Line, context?: Context) {
     this.busy = true;
     this.spoken.set(line.id, this.now);
+    this.plays.set(line.id,(this.plays.get(line.id)??0)+1);
     void this.player!.play(
       line,
       () => {
         this.busy = false;
         this.lastSpeech = this.now;
-        if (reply && !this.queue.some((c) => c.rank >= 3))
-          this.reply = { line: reply, due: this.now + 0.35 + Math.random() * 0.2 };
+        if (reply && context && !this.queue.some((c) => c.rank >= 3))
+          this.reply = { line: reply, context, due: this.now + 0.35 + Math.random() * 0.2 };
       },
       preferredTake(line),
       context && line.variant ? resolveCall(line.variant,context,this.locale) : undefined,
@@ -296,10 +303,10 @@ export class VoiceDirector {
     if (this.queue.some((c) => c.rank >= 3)) this.reply = undefined;
     if (this.reply) {
       if (this.now >= this.reply.due) {
-        const { line } = this.reply;
+        const { line,context } = this.reply;
         this.reply = undefined;
-        const follow=replies(this.catalog,line).find(l=>!this.spoken.has(l.id));
-        this.speak(line,follow);
+        const follow=choose(replies(this.catalog,line).filter(l=>this.eligible(l,context)));
+        this.speak(line,follow,context);
       }
       return;
     }
@@ -310,9 +317,7 @@ export class VoiceDirector {
     });
     if (index < 0) return;
     const [call] = this.queue.splice(index, 1);
-    const eligible = (l: Line) =>
-      !this.spoken.has(l.id) && matches(l, call.context) &&
-      this.now - (this.spoken.get(l.id) ?? -Infinity) >= (l.cooldown ?? (call.rank < 3 ? 18 : 0));
+    const eligible = (l: Line) => this.eligible(l,call.context);
     const group =
       this.catalog[call.cue] ??
       (call.cue === 'multi' || call.cue === 'famous' ? (this.catalog.kill ?? []) : []);

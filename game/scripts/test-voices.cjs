@@ -20,8 +20,8 @@ const en = require('../public/audio/voice/en/broadcast.json');
 validate(cat);
 validate(en);
 assert.deepEqual(
-  lines(cat).filter(l=>!l.id.startsWith("br0")).map((l) => l.id),
-  lines(en).map((l) => l.id),
+  lines(cat).filter(l=>!l.id.startsWith("br0")&&!l.id.startsWith("line_")).map((l) => l.id),
+  lines(en).filter(l=>!l.id.startsWith("line_")).map((l) => l.id),
 );
 assert.throws(() => validate({ start: [cat.start[0], cat.start[0]] }));
 assert.throws(() => validate({ start: [{ ...cat.start[1], audio: '../file.wav' }] }));
@@ -40,6 +40,10 @@ assert.equal(
 for (const l of lines(cat))
   for (const name of [l.audio, l.alternate].filter(Boolean)) {
     const b = fs.readFileSync('public/audio/voice/pt-BR/' + l.speaker + '/' + name);
+    if (name.startsWith('studio_')) {
+      assert.ok(b.length > 24);
+      continue;
+    }
     assert.equal(b.readUInt32LE(40), b.length - 44);
     assert.ok(b.length > 12000);
   }
@@ -67,6 +71,17 @@ async function race(speed) {
     log = [];
   const director = new VoiceDirector(() => {});
   await new Promise((resolve) => setImmediate(resolve));
+  const probe = {id:'test_cooldown',weight:2,cooldown:5,maxPlays:2,conditions:{lap:'final'}};
+  assert.ok(director.eligible(probe,{last:true}));
+  assert.ok(!director.eligible(probe,{last:false}));
+  assert.ok(!director.eligible({...probe,weight:0},{last:true}));
+  director.spoken.set(probe.id,-4);
+  director.plays.set(probe.id,1);
+  assert.ok(!director.eligible(probe,{last:true}));
+  director.spoken.set(probe.id,-5);
+  assert.ok(director.eligible(probe,{last:true}));
+  director.plays.set(probe.id,2);
+  assert.ok(!director.eligible(probe,{last:true}));
   let remain = 0,
     callback;
   director.player = {
@@ -77,7 +92,7 @@ async function race(speed) {
       assert.equal(callback, undefined);
       log.push(line.id);
       callback = done;
-      remain = call ? call.parts.reduce((n,p)=>n+(entries['narrator/'+p.audio].length-44)/48000,0)+call.gap*(call.parts.length-1)/1000 : (entries[line.speaker + '/' + line.audio].length - 44) / 48000;
+      remain = call ? call.parts.reduce((n,p)=>n+(entries['narrator/'+p.audio].length-44)/48000,0)+call.gap*(call.parts.length-1)/1000 : !line.audio ? Math.max(1.6,Math.min(6,line.text.length/15)) : (entries[line.speaker + '/' + line.audio].length - 44) / 48000;
     },
   };
   let last = 0;

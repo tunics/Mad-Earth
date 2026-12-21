@@ -1,163 +1,304 @@
-import { useEffect, useRef, useState } from 'react';
-import book from '../audio/cabin.json';
-import { piecesFor } from '../audio/fragments';
-import { draft, lines, pathOf, validate, type Project, type Line } from '../audio/voiceManifest';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowLeft, Check, Download, Play, Square } from 'lucide-react';
+import { checkStudio } from '../audio/studioRules';
+import type { Book } from '../audio/studioProject';
+import { lines, pathOf, type Project } from '../audio/voiceManifest';
 import { VoicePlayer } from '../audio/voicePlayer';
 import { audioMixer } from '../audio/audioMixer';
-import { button } from './Booth';
+import { defaultPause, estimate, invalid, markReview, options, patchEntry, plan, signature, stale, type Pack, type Script } from '../audio/studioBatch';
+import { runQueue, splitSaved, type Change } from '../audio/studioRun';
+import type { Queue } from './studio/useBatch';
 
-type Item={line:Line; kind:string; voice:string; text:string; style:string; speed:string; energy:string; blob?:Blob; tokens?:string};
-const field='w-full p-2 rounded bg-zinc-950 border border-zinc-700 text-sm';
-function options(project:Project){
-  const map=new Map<string,Item>();
-  let profiles=book;
-  try {
-    const saved=JSON.parse(localStorage.getItem('mad-earth-cabin-writing-br01')||'null');
-    if(saved?.narrator?.style && saved.commentator?.style) profiles=saved;
-  } catch { /* use defaults */ }
-  function add(line:Line,kind:string,voice:string,text=line.text){
-    const id=pathOf(line);
-    if(!map.has(id))map.set(id,{line,kind,voice,text,speed:'Natural',energy:'Normal',
-      style:profiles[line.speaker].style+(kind==='Equipe'?' Pronuncie o nome em inglês, como anúncio de arena.':
-        kind==='Título'?' Inclua o artigo, como apresentação de piloto.':
-        kind==='Trecho'?' Leia só o fragmento, sem completar a frase.':'')});
-  }
-  for(const line of lines(project.catalog)){
-    const profile=profiles[line.speaker];
-    if(line.audio)add(line,'Fala',profile.voice);
-    if(line.alternate)add({...line,audio:line.alternate},'Alternativa',line.speaker==='narrator'?'Puck':'Algenib');
-    if(line.variant)for(const p of piecesFor(line.variant)){
-      const kind=p.audio.startsWith('team_')?'Equipe':p.audio.startsWith('title_')?'Título':'Trecho';
-      add({id:p.audio,speaker:'narrator',audio:p.audio,text:p.text},kind,profile.voice,p.speech);
-    }
-  }
-  return map;
+type Props={book:Book;project:Project;initial:string[];queue:Queue;revision?:string;
+  approved:(p:Project)=>void;back:()=>void;lock:(value:boolean)=>void};
+type Info={model:string;configured:boolean};
+const time=(seconds:number)=>Math.floor(Math.ceil(seconds)/60)+'m '+Math.ceil(seconds)%60+'s';
+const cost=(n?:number)=>n===undefined?'Custo indisponível':n.toLocaleString('pt-BR',{style:'currency',currency:'USD',minimumFractionDigits:4,maximumFractionDigits:4});
+function download(blob:Blob){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);a.download='studio-'+Date.now()+'.wav';a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),10000);
 }
-export function Retakes({project,initial,approved,back,lock}:{project:Project;initial:string;approved:(p:Project)=>void;back:()=>void;lock:(value:boolean)=>void}){
-  const [items,set]=useState(()=>options(project));
-  const [selected,select]=useState(()=>new Set(initial?[initial]:[]));
+
+export function Retakes({project,initial,approved,back,lock,book,queue,revision}:Props){
+  const {batch,commit}=queue;
+  const {entries}=batch;
+  const items=useMemo(()=>options(project,book),[project,book]);
+  const keys=Object.keys(entries).filter(k=>entries[k].selected||entries[k].phase);
   const [search,filter]=useState('');
-  const [kind,group]=useState('');
-  const [focus,open]=useState(initial||items.keys().next().value||'');
+  const [kind,group]=useState(keys.length?'Fila':'Todos');
+  const [focus,open]=useState(initial[0]||keys[0]||items.keys().next().value||'');
   const [progress,status]=useState('');
+  const [clock,tick]=useState(Date.now);
+  const waiting=!!keys.length&&clock<batch.available;
+  useEffect(()=>{
+    if(!waiting)return;
+    const timer=window.setInterval(()=>tick(Date.now()),1000);
+    return ()=>clearInterval(timer);
+  },[waiting]);
   const [running,run]=useState(false);
-  const current=items.get(focus);
+  const [pause,threshold]=useState(defaultPause);
+  const [info,configure]=useState<Info>();
+  const [review,setReview]=useState<Pack[]>([]);
+  const dialog=useRef<HTMLDialogElement>(null);
   const player=useRef<VoicePlayer|null>(null);
   const cancel=useRef(false);
   const mounted=useRef(true);
-  useEffect(()=>{mounted.current=true;return ()=>{mounted.current=false;cancel.current=true;player.current?.stop()}},[]);
-  const chosen=[...selected].filter(k=>!items.get(k)?.blob);
-  const pending=[...items.values()].filter(v=>v.blob).length;
-  const stop=()=>player.current?.stop();
-  function change(id:string,patch:Partial<Item>){
-    set(old=>new Map(old).set(id,{...old.get(id)!,...patch}));
+  const rawPlayer=useRef<HTMLAudioElement>(null);
+  const stop=()=>{player.current?.stop();rawPlayer.current?.pause()};
+  const original=entries[focus]?.raw;
+  const recut=entries[focus]?.order?.every(k=>entries[k]?.request===entries[focus].request);
+  useEffect(()=>{
+    const player=rawPlayer.current;
+    if(!player||!original||running||review.length||!recut)return;
+    const url=URL.createObjectURL(original);
+    player.src=url;
+    return ()=>URL.revokeObjectURL(url);
+  },[original,running,review.length,recut]);
+  useEffect(()=>{
+    mounted.current=true;
+    const abort=new AbortController();
+    fetch('/__voice/take',{method:'POST',headers:{'Content-Type':'application/json','X-Voice-Lab':'take'},
+      body:JSON.stringify({action:'info'}),signal:abort.signal}).then(async r=>{
+      if(!r.ok)throw Error();
+      const data=await r.json();
+      if(!data?.model)throw Error();
+      if(mounted.current)configure(data);
+    }).catch(()=>{if(!abort.signal.aborted)status('Servidor de geração indisponível. Confira o Vite local.')});
+    const modal=dialog.current!;
+    modal.showModal();
+    return ()=>{mounted.current=false;abort.abort();cancel.current=true;player.current?.stop();modal.close()};
+  },[]);
+  useEffect(()=>{
+    if(!running&&!queue.pending)return;
+    const warn=(e:BeforeUnloadEvent)=>{e.preventDefault();e.returnValue=true};
+    window.addEventListener('beforeunload',warn);
+    return ()=>window.removeEventListener('beforeunload',warn);
+  },[running,queue.pending]);
+
+  const entry=entries[focus]??{};
+  const base=items.get(focus);
+  const current=base&&{...base,...entry.edit};
+  const model=info?.model??'';
+  const ready=keys.filter(k=>entries[k].phase==='ready'&&!stale(items.get(k),entries[k]));
+  const blocked=(k:string)=>{
+    const item=items.get(k),e=entries[k];
+    return stale(item,e)||e?.phase==='raw'||e?.phase==='sending'||!!item&&invalid({...item,...e?.edit});
+  };
+  const problems=keys.filter(blocked);
+  const chosen=keys.filter(k=>entries[k].selected&&!entries[k].phase&&!blocked(k));
+  const packs=plan(chosen,items,batch,model);
+  const stats=estimate(review.length?review:packs,model);
+  const disabled=!!queue.error||running;
+  const canSend=!disabled&&!queue.pending&&info?.configured;
+  const mode=(k:string)=>{
+    const e=entries[k];
+    if(e?.phase==='sending')return running?'Em andamento':'Sem confirmação';
+    if(e?.phase==='raw')return 'Revisar cortes';
+    if(blocked(k))return 'Revisar dados';
+    if(e?.phase==='ready')return 'Comparar';
+    return e?.selected?'Na fila':'';
+  };
+  const list=[...new Set([...keys,...items.keys()])].filter(k=>{
+    const i=items.get(k);
+    if(!(kind==='Todos'||kind===i?.kind||kind==='Fila'&&keys.includes(k)||
+        kind==='Comparar'&&ready.includes(k)||kind==='Pendências'&&problems.includes(k)))return false;
+    return [k,i?.text,i?.line.text,entries[k]?.edit?.text].join(' ').toLowerCase().includes(search.trim().toLowerCase());
+  });
+  function save(change:Change){
+    void commit(change).catch(e=>status(String(e)));
+  }
+  function edit(patch:Partial<Script>){
+    if(!base)return;
+    save(b=>patchEntry(b,focus,{source:signature(base),edit:{...b.entries[focus]?.edit,...patch},error:undefined}));
+  }
+  function select(key:string){
+    stop();open(key);threshold(defaultPause);
   }
   function listen(test:boolean){
     if(!current)return;
     stop();audioMixer.unlock();
-    const files=test&&current.blob?{...project.files,[focus]:current.blob}:project.files;
+    const files=test&&entry.blob?{...project.files,[focus]:entry.blob}:project.files;
     player.current=new VoicePlayer({...project,files},'pt-BR',()=>{});
     void player.current.play(current.line,()=>{});
   }
-  async function generate(ids:string[]){
-    if(!ids.length||running)return;
-    if(!window.confirm('Enviar ao Gemini '+ids.length+' pedido(s) de áudio com cobrança? Cada item usa uma chamada.'))return;
-    stop();run(true);lock(true);cancel.current=false;
-    let done=0;
-    try{
-      for(const id of ids){
-        if(cancel.current)break;
-        const item=items.get(id)!;
-        const start=Date.now();
-        status('Gerando '+(done+1)+' de '+ids.length+' · '+item.text);
-        const response=await fetch('/__voice/take',{method:'POST',headers:{'Content-Type':'application/json','X-Voice-Lab':'take'},
-          body:JSON.stringify({voice:item.voice,text:item.text.trim(),style:item.style.trim()+' Ritmo '+item.speed+'. Intensidade '+item.energy+'.'})});
-        if(!response.ok)throw Error((await response.text()).slice(0,160));
-        if(!response.headers.get('content-type')?.includes('audio/wav'))throw Error('Use o servidor Vite local.');
-        const blob=await response.blob();
-        if(!mounted.current)return;
-        change(id,{blob,tokens:response.headers.get('X-Voice-Tokens')||''});
-        done++;
-        if(done<ids.length && !cancel.current){
-          status('Intervalo de cota · '+done+' de '+ids.length+' prontos');
-          while(!cancel.current && Date.now()-start<12000)await new Promise(r=>setTimeout(r,250));
-        }
-      }
-      status(done+' tomada(s) prontas para comparar.');
-      open(ids[0]);
-    }catch(err){status('Fila interrompida · '+String(err))}
-    finally{run(false);lock(false)}
+  function clear(){
+    const affected=entry.phase==='raw'?entry.order??[focus]:[focus];
+    const question=entry.phase==='sending'?'O Google pode ter cobrado este pedido. Conferiu o uso e quer liberar esta fala para gerar novamente?':
+      entry.phase==='raw'?'Descartar a gravação inteira de '+affected.length+' itens? Baixe uma cópia antes de continuar.':
+      'Descartar a tomada e os ajustes deste item?';
+    if(!confirm(question))return;
+    stop();
+    save(b=>{
+      const next={...b.entries};
+      for(const k of affected)delete next[k];
+      return {...b,entries:next};
+    });
+    status('Removido da fila. Nenhuma chamada feita.');
   }
-  async function accept(){
-    if(!current?.blob)return;
-    stop();lock(true);run(true);
-    try{
-      const next:Project={catalog:structuredClone(project.catalog),files:{...project.files,[focus]:current.blob}};
-      if(current.kind==='Fala'){
-        const line=lines(next.catalog).find(l=>l.id===current.line.id)!;
-        line.text=current.text.trim();
-      }
-      validate(next.catalog);
-      await draft('pt-BR',next);
-      approved(next);change(focus,{blob:undefined,tokens:undefined});
-      select(old=>{const result=new Set(old);result.delete(focus);return result});
-      status('Aprovada neste navegador. Exporte o ZIP no Editor avançado para publicar.');
-    }catch(err){status(String(err))}finally{lock(false);run(false)}
+  async function task(fn:()=>Promise<void>){
+    stop();lock(true);run(true);cancel.current=false;
+    try{await fn()}catch(e){status(String(e))}
+    finally{if(mounted.current){run(false);lock(false)}}
   }
-  const invalid=(item:Item)=>!item.text.trim()||!item.style.trim()||!['Fenrir','Algenib','Puck'].includes(item.voice);
-  return <div className="absolute inset-0 z-30 bg-zinc-950 overflow-auto p-5">
-    <div className="mx-auto max-w-5xl space-y-4">
-      <div className="flex gap-2 items-center flex-wrap">
-        <h2 className="text-lg text-amber-300 mr-auto">Novas tomadas · PT-BR</h2>
-        <button className={button} onClick={stop}>Parar áudio</button>
-        <button disabled={running} className={button} onClick={()=>{if(!pending||confirm('Descartar as tomadas ainda não aprovadas?'))back()}}>Voltar</button>
+  function generate(){
+    if(!canSend||!review.length)return;
+    const requests=review;
+    setReview([]);
+    select(requests[0].keys[0]);
+    void task(async()=>{
+      checkStudio(project.catalog);
+      tick(Date.now());
+      const execute=()=>runQueue({packs:requests,items,model,available:batch.available,commit,
+        cancelled:()=>cancel.current,progress:status,onStart:select});
+      const done=navigator.locks?await navigator.locks.request('mad-earth-voice-send',{ifAvailable:true},async token=>{
+        if(!token)throw Error('Outra aba está gerando áudio. Aguarde e reabra a fila.');
+        return execute();
+      }):await execute();
+      status((done<requests.length?'Fila pausada. ':'')+done+' de '+requests.length+' pedidos concluídos.');
+      if(done){select(requests[0].keys[0]);filter('');group('Comparar')}
+    });
+  }
+  function accept(){
+    if(!current||!entry.blob||entry.phase!=='ready'||stale(base,entry))return;
+    const blob=entry.blob;
+    void task(async()=>{
+      const next:Project={...project,studioVersion:1,revision:project.revision??revision,
+        catalog:structuredClone(project.catalog),files:{...project.files}};
+      const line=lines(next.catalog).find(l=>l.id===current.line.id);
+      let file=focus;
+      if(current.kind==='Fala'&&line){
+        if(line.reading)line.reading=current.text.trim();else line.text=current.text.trim();
+        line.audio=/\.wav$/i.test(focus)?current.line.audio:'studio_'+crypto.randomUUID()+'.wav';
+        file=pathOf(line);
+      }else if(current.kind==='Alternativa'&&line&&!/\.wav$/i.test(focus)){
+        line.alternate='studio_'+crypto.randomUUID()+'.wav';
+        file=pathOf(line,true);
+      }
+      next.files[file]=blob;
+      checkStudio(next.catalog);
+      await commit(b=>{
+        const rest={...b.entries};
+        delete rest[focus];
+        const updated={...b,entries:rest};
+        return line&&current.kind==='Fala'?markReview(updated,line,'Aprovada'):updated;
+      },next);
+      approved(next);
+      const another=ready.find(k=>k!==focus);
+      if(another){filter('');group('Comparar');select(another)}
+      else{group('Fila');select(keys.find(k=>k!==focus)||'')}
+      status('Tomada aprovada no rascunho. Salve no jogo para publicar.');
+    });
+  }
+  function close(){
+    if(running||queue.pending)return;
+    stop();
+    if(review.length)setReview([]);else back();
+  }
+  return <dialog ref={dialog} className="ms-queue" aria-label="Fila de geração" onCancel={e=>{e.preventDefault();close()}}>
+    <div className="mq-shell">
+      <header className="ms-between">
+        <div><div className="ms-kicker">Mad Earth Studio · PT-BR</div><h1>{review.length?'Revisar envio':'Fila de geração'}</h1></div>
+        <div className="ms-actions"><small>{queue.error?'Falha ao salvar':queue.pending?'Salvando…':'Salvo neste navegador'}</small>
+          <button className="ms-btn" onClick={stop}><Square/> Parar áudio</button>
+          <button className="ms-btn" disabled={running||!!queue.pending} onClick={close}><ArrowLeft/> {review.length?'Editar fila':'Voltar'}</button>
+        </div>
+      </header>
+      <div className="mq-bar">
+        <div><strong>{review.length?review.reduce((n,p)=>n+p.keys.length,0):chosen.length}</strong> para gerar</div>
+        <div><strong>{review.length||packs.length}</strong> pedidos</div>
+        <div><strong>{time(stats.seconds)}</strong> de áudio</div>
+        <div><strong>{time(stats.wait+(waiting?Math.max(0,Math.ceil((batch.available-clock)/1000)):0))}</strong> de intervalo</div>
+        <div><strong>{cost(stats.usd)}</strong> estimativa</div>
+        {!review.length&&<select disabled={disabled} aria-label="Modo de geração" value={batch.individual?'single':'group'} onChange={e=>save(b=>({...b,individual:e.target.value==='single'}))}>
+          <option value="group">Agrupar compatíveis</option><option value="single">Um por pedido</option></select>}
       </div>
-      <p>Prévia e aprovação locais. O Google cobra pela geração. Os ajustes de ritmo e intensidade orientam a interpretação.</p>
-      <div className="flex gap-2 flex-wrap items-center">
-        <button className={button} disabled={running||!chosen.length||chosen.some(k=>invalid(items.get(k)!))} onClick={()=>void generate(chosen)}>Gerar seleção · {chosen.length} chamadas</button>
-        {running&&<button className={button} onClick={()=>{cancel.current=true}}>Parar após a atual</button>}
-        <span role="status" className="text-amber-300">{progress}</span>
-      </div>
-      <div className="grid md:grid-cols-2 gap-5">
-        <div className="space-y-2">
-          <input className={field} placeholder="Buscar texto, nome ou arquivo" value={search} onChange={e=>filter(e.target.value)}/>
-          <select className={field} aria-label="Categoria" value={kind} onChange={e=>group(e.target.value)}>
-            <option value="">Todos os áudios</option>
-            {['Fala','Alternativa','Equipe','Título','Trecho','Para comparar','Selecionados'].map(s=><option key={s}>{s}</option>)}
-          </select>
-          <div className="max-h-[55vh] overflow-y-auto">
-          {[...items].filter(([k,v])=>(!kind||kind===v.kind||(kind==='Para comparar'&&v.blob)||(kind==='Selecionados'&&selected.has(k)))&&
-            (k+' '+v.text+' '+v.line.text).toLowerCase().includes(search.toLowerCase())).map(([k,v])=>
-            <div key={k} className={'flex p-2 gap-3 border-b border-zinc-800 '+(k===focus?'bg-amber-500/15':'')}>
-              <input type="checkbox" aria-label={'Selecionar '+v.text} disabled={running} checked={selected.has(k)} onChange={()=>{const next=new Set(selected);if(!next.delete(k))next.add(k);select(next)}}/>
-              <button className="flex-1 text-left" onClick={()=>{stop();open(k)}}><span className="text-amber-300">{v.blob?'● Comparar · ':''}{v.kind} · {v.voice}</span><br/>{v.text}</button>
-            </div>)}
+      <small>{model||'Conferindo modelo…'} · {stats.usd===undefined?'Modelo sem estimativa. Envio individual.':'Custo aproximado em dólar pela duração da leitura e das pausas, mais o texto e a direção.'} O tempo de resposta do Google é adicional.</small>
+      {info&&!info.configured&&<p role="alert">Chave do Gemini ausente no Vite. A revisão local continua disponível.</p>}
+      {queue.error&&<p role="alert">{queue.error}</p>}
+      {progress&&<p role="status">{progress}</p>}
+      {review.length?<div className="mq-review">
+        <p>O Google pode cobrar cada pedido. Confira o texto e as pausas. Só as tomadas que você aprovar entram no rascunho.</p>
+        {review.map((p,index)=><section key={p.keys[0]}>
+          <b>{index+1} · {p.voice} · {p.kind} · {p.keys.length} {p.keys.length===1?'item':'itens'}</b>
+          <p>{p.style}</p>
+          {p.keys.map(k=><div key={k}>{entries[k]?.edit?.text??items.get(k)?.text}</div>)}
+        </section>)}
+      </div>:<div className="mq-grid">
+        <div className="mq-list">
+          <div className="ms-actions">
+            <input type="search" aria-label="Buscar na fila" placeholder="Buscar texto ou arquivo" value={search} onChange={e=>filter(e.target.value)}/>
+            <select aria-label="Mostrar itens" value={kind} onChange={e=>group(e.target.value)}>
+              {['Fila','Comparar','Pendências','Todos','Fala','Alternativa','Equipe','Título','Trecho'].map(s=><option key={s} value={s}>
+                {s}{s==='Fila'?' · '+keys.length:s==='Comparar'?' · '+ready.length:s==='Pendências'?' · '+problems.length:''}
+              </option>)}
+            </select>
+          </div>
+          <div className="mq-rows">
+          {list.map(k=>{
+            const i=items.get(k),e=entries[k];
+            return <div className={'mq-row'+(k===focus?' mq-on':'')} key={k}>
+              <input type="checkbox" disabled={disabled||!!e?.phase||!i} aria-label={'Selecionar '+(i?.text||k)}
+                checked={!!e?.selected} onChange={()=>save(b=>patchEntry(b,k,{selected:!e?.selected}))}/>
+              <button className="ms-text" onClick={()=>select(k)}>
+                <small>{i?.kind||'Fora do catálogo'} · {e?.edit?.voice||i?.voice} {mode(k)&&' · '+mode(k)}</small>
+                <span>{e?.edit?.text||i?.text||k}</span>
+              </button>
+            </div>
+          })}
+          {!list.length&&<div className="ms-empty">Nenhum item nesta seleção.<button className="ms-btn" onClick={()=>{group('Todos');filter('')}}>Mostrar catálogo</button></div>}
           </div>
         </div>
-        {current&&<section className="space-y-3">
-          <p className="break-all text-zinc-400">{focus}</p>
-          <fieldset disabled={running||!!current.blob} className="space-y-3">
-            <label className="block">{current.kind==='Fala'?'Texto e legenda':'Leitura para esta gravação · mantém a legenda'}
-              <textarea className={field} maxLength={400} value={current.text} onChange={e=>change(focus,{text:e.target.value})}/>
-            </label>
-            <label className="block">Direção vocal<textarea className={field} rows={5} maxLength={650} value={current.style} onChange={e=>change(focus,{style:e.target.value})}/></label>
-            <div className="flex gap-2">
-              {([['voice','Voz',['Fenrir','Algenib','Puck']],['speed','Ritmo',['Natural','Lento','Ágil']],['energy','Intensidade',['Normal','Baixa','Alta']]] as const).map(([k,label,list])=>
-                <label key={k}>{label}<select className={field} value={current[k]} onChange={e=>change(focus,{[k]:e.target.value})}>{list.map(v=><option key={v}>{v}</option>)}</select></label>)}
+        <section className="mq-editor">
+          {!focus?<p>Escolha uma gravação para revisar.</p>:<>
+          <div className="ms-between"><small>{focus}</small><b>{mode(focus)}</b></div>
+          {entry.error&&<p role="alert">{entry.error}</p>}
+          {entry.phase==='sending'&&!running&&<p role="alert">Pedido sem confirmação. Confira o consumo no Google antes de liberar um novo envio.</p>}
+          {stale(base,entry)&&<p role="alert">A fala ou o perfil mudou desde a seleção. Baixe a gravação, se houver, e descarte o item antes de preparar outro.</p>}
+          {original&&recut&&!running&&<details className="mq-recut" open={entry.phase==='raw'}>
+            <summary>Conferir cortes · original com {entry.order?.length} itens</summary>
+            <p>Confira a ordem das falas. Ajuste a pausa antes de aprovar ou descartar o primeiro trecho do grupo.</p>
+            <audio controls preload="none" ref={rawPlayer}/>
+            <label>Pausa mínima · {pause} ms<input type="range" min={200} max={1500} step={50} value={pause} onChange={e=>threshold(+e.target.value)}/></label>
+            <button className="ms-btn" disabled={disabled} onClick={()=>void task(async()=>{
+              await splitSaved(entry,commit,pause);status('Cortes prontos para conferir.');group('Comparar');
+            })}>Recortar sem gastar créditos</button>
+          </details>}
+          {current&&<>
+            {invalid(current)&&<p role="alert">Confira o texto (até 800 caracteres), a direção (até 740) e a voz.</p>}
+            <fieldset disabled={disabled||!!entry.phase||stale(base,entry)}>
+              <label>{current.kind==='Fala'&&!current.line.reading?'Texto e legenda':'Leitura · mantém a legenda'}
+                <textarea rows={3} maxLength={800} value={current.text} onChange={e=>edit({text:e.target.value})}/>
+              </label>
+              <label>Direção vocal<textarea rows={4} maxLength={740} value={current.style} onChange={e=>edit({style:e.target.value})}/></label>
+              <div className="ms-actions">
+                {([['voice','Voz',['Fenrir','Algenib','Puck']],['speed','Ritmo',['Natural','Lento','Ágil']],['energy','Energia',['Normal','Baixa','Alta']]] as const).map(([k,label,values])=>
+                  <label key={k}>{label}<select value={current[k]} onChange={e=>edit({[k]:e.target.value})}>{values.map(v=><option key={v}>{v}</option>)}</select></label>)}
+              </div>
+            </fieldset>
+            <div className="ms-actions">
+              {(current.kind!=='Fala'||lines(project.catalog).some(l=>l.id===current.line.id&&l.audio))&&<button className="ms-btn" onClick={()=>listen(false)}><Play/> Atual</button>}
+              {entry.blob&&<button className="ms-btn" onClick={()=>listen(true)}><Play/> Nova</button>}
+              {entry.blob&&<button className="ms-primary" disabled={disabled||stale(base,entry)} onClick={accept}><Check/> Aprovar no rascunho</button>}
+              {!entry.phase&&<button className="ms-btn" disabled={!canSend||blocked(focus)} onClick={()=>setReview(plan([focus],items,batch,model))}>Revisar só esta</button>}
             </div>
-            <button className={button+' text-amber-300'} disabled={invalid(current)} onClick={()=>void generate([focus])}>Gerar só esta · 1 chamada</button>
-          </fieldset>
-          <div className="flex gap-2 flex-wrap">
-            <button className={button} onClick={()=>listen(false)}>Ouvir atual</button>
-            {current.blob&&<>
-              <button className={button} onClick={()=>listen(true)}>Ouvir nova</button>
-              <button className={button} disabled={running} onClick={()=>void accept()}>Aprovar no navegador</button>
-              <button className={button} disabled={running} onClick={()=>{stop();change(focus,{blob:undefined,tokens:undefined});status('Descartada')}}>Descartar</button>
-            </>}
+          </>}
+          {entry.tokens&&<small>{entry.tokens} tokens no pedido completo</small>}
+          <div className="ms-actions">
+            {entry.blob&&<button className="ms-btn" onClick={()=>download(entry.blob!)}><Download/> Baixar trecho</button>}
+            {original&&<button className="ms-btn" onClick={()=>download(original)}><Download/> Baixar original</button>}
+            {(entry.phase||entry.edit||!base)&&<button className="ms-btn" disabled={disabled} onClick={clear}>{entry.phase==='sending'?'Liberar novo pedido':'Descartar'}</button>}
           </div>
-          {current.tokens&&<p>{current.tokens} tokens informados pelo Google</p>}
-        </section>}
-      </div>
+          </>}
+        </section>
+      </div>}
+      <footer className="ms-between">
+        <div>{running?'Fechar a aba interrompe a geração.':review.length?'A confirmação envia somente os pedidos acima.':
+          ready.length+' para comparar · '+problems.length+' com pendência · Apenas os itens prontos para gerar serão enviados.'}</div>
+        {running?<button className="ms-btn" onClick={()=>{cancel.current=true}}>Pausar após o pedido atual</button>:
+          review.length?<button className="ms-primary" disabled={!canSend} onClick={generate}>Confirmar {review.length} pedido(s) com cobrança</button>:
+          <button className="ms-primary" disabled={!canSend||!packs.length} onClick={()=>setReview(packs)}>Revisar envio · {packs.length}</button>}
+      </footer>
     </div>
-  </div>
+  </dialog>
 }

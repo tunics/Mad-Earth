@@ -3,8 +3,8 @@
     {
       "id": "br01_start_1_n",
       "speaker": "narrator",
-      "text": "Valendo! Hoje a humanidade corre pelo futuro!",
-      "audio": "br01_start_1_n.wav",
+      "text": "Luz verde! Bilhões de espectadores ligados pra ver quem volta inteiro!",
+      "audio": "studio_f10bca84-a8e2-45cb-b13b-d33d5b1cf256.wav",
       "responses": [
         "br01_start_1_c"
       ]
@@ -12,14 +12,14 @@
     {
       "id": "br01_start_1_c",
       "speaker": "commentator",
-      "text": "Eu li o contrato. É por comissão.",
-      "audio": "br01_start_1_c.wav"
+      "text": "Estatisticamente, eu não apostaria na maioria.",
+      "audio": "studio_5de83b89-0355-48f0-8c0f-a7eca654e8e0.wav"
     },
     {
       "id": "br01_start_2_n",
       "speaker": "narrator",
-      "text": "Largaram! Todo mundo de olho no prêmio!",
-      "audio": "br01_start_2_n.wav",
+      "text": "Largaram! Hoje os humanos correm por fama, glória e sobrevivência!",
+      "audio": "studio_b636b129-4e41-405e-8df2-41ef22301b76.wav",
       "responses": [
         "br01_start_2_c"
       ]
@@ -27,8 +27,8 @@
     {
       "id": "br01_start_2_c",
       "speaker": "commentator",
-      "text": "Eu tô de olho na saída de emergência.",
-      "audio": "br01_start_2_c.wav"
+      "text": "E a galáxia inteira torcendo pelo contrário.",
+      "audio": "studio_6e33a253-5cf6-4207-8e68-15fa9e8080f5.wav"
     },
     {
       "id": "br01_start_3_n",
@@ -39,10 +39,9 @@
     {
       "id": "start_1",
       "speaker": "narrator",
-      "text": "Largada autorizada! Boa sorte aos pilotos e aos compradores de peças usadas!",
+      "text": "Começou mais uma corrida! Aquele clima gostoso de sequidão e ventos radioativos!",
       "emotion": "excited",
-      "audio": "start_1.wav",
-      "alternate": "start_1_puck.wav",
+      "audio": "studio_5e6fd586-b378-49f4-b04e-c6efb7c3c1ff.wav",
       "responses": [
         "start_2"
       ],
@@ -51,17 +50,92 @@
     {
       "id": "start_2",
       "speaker": "commentator",
-      "text": "Eu guardaria a nota fiscal.",
+      "text": "Espero que nenhum piloto pegue um resfriado hoje.",
       "emotion": "dry",
-      "audio": "start_2.wav",
+      "audio": "studio_ba0249bc-4e51-4d5f-a406-05469dc88723.wav",
       "weight": 0.3
+    },
+    {
+      "id": "line_cc2b7cb304864ab9b8031f54a2ad1b35",
+      "speaker": "narrator",
+      "text": "Largada autorizada! Aproveitem a primeira volta para fazer suas apostas!",
+      "audio": "studio_bcb5ca82-b205-46c7-a5e6-58eee01f8492.wav",
+      "responses": [
+        "line_1d7ba0edd634498794936f37cddc9aec"
+      ]
+    },
+    {
+      "id": "line_1d7ba0edd634498794936f37cddc9aec",
+      "speaker": "commentator",
+      "text": "Você apostou no azarão de novo, né? Admiro a teimosia.",
+      "audio": "studio_8b66a05c-82b4-4369-8d0a-a7d394ca93c9.wav"
+    },
+    {
+      "id": "line_1ad68af65b0f4d6abc955ee1e13a0615",
+      "speaker": "narrator",
+      "text": "Luz verde! Primeira volta sem armas — aproveitem enquanto eles ainda fingem que é corrida!",
+      "audio": "studio_0e8d9894-965d-44e0-b6b8-c9244e5c786d.wav",
+      "responses": [
+        "line_c7791cf824bf4f6db59cf237d4c03410"
+      ]
+    },
+    {
+      "id": "line_c7791cf824bf4f6db59cf237d4c03410",
+      "speaker": "commentator",
+      "text": "O único momento que eu tenho paz",
+      "audio": "studio_8e16af5f-4b5f-476d-8ae9-b48a122508a4.wav"
+    },
+    {
+      "id": "line_a6ffa7afc5124f50a8c5ce48a940d209",
+      "speaker": "narrator",
+      "text": "Largaram! Todo piloto aqui sonha em entrar pra história!",
+      "audio": "studio_e66ab339-8412-4283-a1f5-01dd74e377d1.wav",
+      "responses": [
+        "line_6983763b1ed44e73bbc29a03d5f7568e"
+      ]
+    },
+    {
+      "id": "line_6983763b1ed44e73bbc29a03d5f7568e",
+      "speaker": "commentator",
+      "text": "A maioria vai ter uma história bem curta.",
+      "audio": "studio_71c3c4c1-7e0e-4d05-8a74-122b1e2e74f5.wav"
+    },
+    {
+      "id": "line_c60bccbe15d34cbba8f19b509b1cf335",
+      "speaker": "narrator",
+      "text": "Está começando mais uma corrida! Aumenta o volume, galáxia!",
+      "audio": "studio_937ea8aa-9384-4fba-921c-d09b319fb534.wav",
+      "responses": [
+        "line_810950433d4d485481ea841dfc5ecea8"
+      ]
+    },
+    {
+      "id": "line_810950433d4d485481ea841dfc5ecea8",
+      "speaker": "commentator",
+      "text": "Eu não faria isso. Os gritos de agonia ficam mais altos.",
+      "audio": "studio_7b95b086-b06a-4c72-91a7-1d137e4b7ad0.wav"
+    },
+    {
+      "id": "line_43675675340542d6b62fdc6a9a32fe3e",
+      "speaker": "narrator",
+      "text": "É hora do show! Motores roncando e adrenalina no talo!",
+      "audio": "studio_bd0d1875-d665-47ac-9b97-fbfb43491aa5.wav",
+      "responses": [
+        "line_5bbce914d0164621b20a360b61916f17"
+      ]
+    },
+    {
+      "id": "line_5bbce914d0164621b20a360b61916f17",
+      "speaker": "commentator",
+      "text": "Show de horrores, você quis dizer.",
+      "audio": "studio_7f0726d9-576a-44b4-b2ad-eed4c0128169.wav"
     }
   ],
   "weapons": [
     {
       "id": "br01_weapons_1_n",
       "speaker": "narrator",
-      "text": "Armas liberadas! Acabou essa palhaçada de dirigir!",
+      "text": "Armas liberadas! Acabou essa palhaçada de só dirigir!",
       "audio": "br01_weapons_1_n.wav",
       "responses": [
         "br01_weapons_1_c"
@@ -70,7 +144,7 @@
     {
       "id": "br01_weapons_1_c",
       "speaker": "commentator",
-      "text": "Eu tava gostando.",
+      "text": "Era a parte que eu mais gostava",
       "audio": "br01_weapons_1_c.wav"
     },
     {
@@ -94,7 +168,9 @@
       "text": "Liberou o armamento! Quero ver quem tem o canhão maior!",
       "audio": "br01_weapons_3_n.wav",
       "responses": [
-        "br01_weapons_3_c"
+        "br01_weapons_3_c",
+        "line_861b3b5ffa174752a581caefeb3e2a23",
+        "line_b8c56da723b24c2f83ecedbd2232b61d"
       ]
     },
     {
@@ -123,6 +199,19 @@
       "audio": "weapons_4.wav",
       "alternate": "weapons_4_whisper.wav",
       "weight": 0.3
+    },
+    {
+      "id": "line_861b3b5ffa174752a581caefeb3e2a23",
+      "speaker": "commentator",
+      "text": "Lá ele...",
+      "reading": "Lá ele...",
+      "audio": "studio_line_861b3b5ffa174752a581caefeb3e2a23.wav"
+    },
+    {
+      "id": "line_b8c56da723b24c2f83ecedbd2232b61d",
+      "speaker": "commentator",
+      "text": "Lá ele mil vezes...",
+      "audio": "studio_line_b8c56da723b24c2f83ecedbd2232b61d.wav"
     }
   ],
   "kill": [
@@ -2768,12 +2857,19 @@
       "weight": 0.3
     },
     {
-      "id": "kill_7",
+      "id": "line_c208ab52d7a64eb796f4eec15af5c882",
       "speaker": "narrator",
-      "text": "Novo recorde de desmontagem!",
-      "emotion": "excited",
-      "audio": "kill_7.wav",
-      "weight": 0.3
+      "text": "Ih... Morreu mais um... pelo menos o reserva deve tá feliz",
+      "audio": "studio_line_c208ab52d7a64eb796f4eec15af5c882.wav",
+      "responses": [
+        "line_9aff00f8d03742c9a3e61df554ab055a"
+      ]
+    },
+    {
+      "id": "line_9aff00f8d03742c9a3e61df554ab055a",
+      "speaker": "commentator",
+      "text": "Ou triste... por ser o próximo da fila...",
+      "audio": "studio_line_9aff00f8d03742c9a3e61df554ab055a.wav"
     }
   ],
   "multi": [

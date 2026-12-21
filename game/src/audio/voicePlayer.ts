@@ -1,3 +1,4 @@
+import { connectLabFilters, type LabFilters } from './labFilters';
 import { joinClips, type resolveCall } from './fragments';
 import { audioMixer } from './audioMixer';
 import { recording, type Project, type Line } from './voiceManifest';
@@ -51,6 +52,28 @@ export function configure(change: Partial<Settings>) {
 }
 
 export class VoicePlayer {
+  private preview?: LabFilters;
+  private effects?: ReturnType<typeof connectLabFilters>;
+  setPreview(filters: LabFilters) {
+    this.preview = filters;
+    this.effects?.update(filters);
+  }
+  private monitor = 1;
+  setMonitor(volume:number) {
+    this.monitor = volume;
+    this.refresh();
+  }
+  get position() {
+    return this.offset + (this.paused || !this.line || !this.remaining ? 0 :
+      Math.min(this.remaining,(performance.now()-this.start)/1000));
+  }
+  seek(seconds:number) {
+    if (!this.line || !this.buffer) return;
+    this.detach();
+    this.offset = Math.max(0,Math.min(this.buffer.duration-0.001,seconds));
+    this.remaining = this.buffer.duration-this.offset;
+    if (!this.paused) this.begin();
+  }
   private node?: AudioBufferSourceNode;
   private gain?: GainNode;
   private wet?: GainNode;
@@ -83,18 +106,21 @@ export class VoicePlayer {
       task = recording(this.project, this.locale, line, alt)
         .then((b) => b.arrayBuffer())
         .then((b) => ctx.decodeAudioData(b))
-        .catch(() => undefined);
+        .catch(() => {
+          if(cache.get(id)===task)cache.delete(id);
+          return undefined;
+        });
       if (cache===this.cache && this.cache.size >= 30) this.cache.delete(this.cache.keys().next().value!);
       cache.set(id, task);
     }
     return task;
   }
-  async play(line: Line, done: () => void, alt = false, call?: ReturnType<typeof resolveCall>) {
+  async play(line: Line, done: () => void, alt = false, call?: ReturnType<typeof resolveCall>, prepared?: AudioBuffer) {
     this.stop();
     const epoch = this.epoch;
     this.done = done;
     this.line = line;
-    let buffer: AudioBuffer | undefined;
+    let buffer = prepared;
     if (call && !alt) {
       const ctx = audioMixer.ensureContext();
       const clips = await Promise.all(call.parts.map(p=>this.load({...line,audio:p.audio})));
@@ -140,9 +166,13 @@ export class VoicePlayer {
     comp.ratio.value = host ? 3 : 1.6;
     this.gain = ctx.createGain();
     this.wet = ctx.createGain();
-    src.connect(filter).connect(comp).connect(this.gain).connect(bus);
+    if (this.preview) {
+      this.effects = connectLabFilters(ctx, src, filter, !host && this.line.id !== 'test_melancholy_br');
+      this.effects.update(this.preview);
+    } else src.connect(filter);
+    filter.connect(comp).connect(this.gain).connect(bus);
     filter.connect(delay).connect(this.wet).connect(comp);
-    this.gain.gain.value = settings[this.line.speaker] * (this.line.volume ?? 1);
+    this.gain.gain.value = this.monitor * settings[this.line.speaker] * (this.line.volume ?? 1);
     this.wet.gain.value = host ? 0 : settings.robot;
     this.refresh();
     src.onended = () => {
@@ -152,7 +182,7 @@ export class VoicePlayer {
   }
   refresh() {
     if (!this.line || !this.gain || !this.wet) return;
-    const v = settings[this.line.speaker] * (this.line.volume ?? 1);
+    const v = this.monitor * settings[this.line.speaker] * (this.line.volume ?? 1);
     this.gain.gain.setTargetAtTime(v, this.gain.context.currentTime, 0.012);
     this.wet.gain.setTargetAtTime(
       this.line.speaker === 'narrator' ? 0 : settings.robot,
@@ -162,6 +192,8 @@ export class VoicePlayer {
     audioMixer.setVoiceDucking(v > 0);
   }
   private detach() {
+    this.effects?.dispose();
+    this.effects = undefined;
     if (this.node) {
       this.node.onended = null;
       this.node.stop();

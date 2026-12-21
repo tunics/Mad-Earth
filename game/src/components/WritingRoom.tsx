@@ -1,10 +1,10 @@
+import type { Transport } from './studio/Transport';
 import {NameLibrary} from './NameLibrary';
 import { validPattern } from '../audio/fragments';
 import { useState } from 'react';
-import seed from '../audio/cabin.json';
+import type seed from '../audio/cabin.json';
 import { button } from './Booth';
 
-const storage = 'mad-earth-cabin-writing-br01';
 const roles = ['narrator','commentator'] as const;
 const labels = {
   name:'Nome de cabine', species:'Espécie', voice:'Voz', bio:'História',
@@ -14,35 +14,6 @@ const labels = {
 const field = 'block w-full mt-1 rounded border border-zinc-700 bg-zinc-950 p-2 text-sm text-white focus:border-amber-400';
 const states = ['Pendente','Aprovado','Descartado'];
 type Book = typeof seed;
-function read() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(storage) || 'null') as Book | null;
-    if(saved?.rows && saved.version!==seed.version) {
-      const replaced = [
-        'Fora da prova! Ele deu tudo de si!', 'Mais um eliminado! Vamos ver de novo?',
-        'E lá se vai mais um dos seus criadores!', 'Por um triz! Tá vivo!',
-        'Bandeirada! Temos um vencedor!', 'Vitória! Hoje esse humano entra pra história!',
-        'Temos um único sobrevivente! O pódio é todo dele!', 'Sobrou um! Pode parar, a vitória é sua!',
-        'Adeus a um ídolo! A loja oficial já tá de luto!', 'Deixa ele comemorar antes de contar que tem outra.',
-        'Pode parar mesmo. Ele precisa ouvir isso duas vezes.', 'Uma vez já foi bastante pra ele.',
-        'Adeus, {title}! Uma lenda se despede das pistas!', 'Olha o óleo, {title}! Segura essa traseira!',
-        'Só sobrou você, {title}! Pode parar, a vitória é sua!'
-      ];
-      const previous = new Map(saved.rows.map(r=>[r.id,r]));
-      return {...saved,version:seed.version,names:seed.names.map(n=>{const old=saved.names?.find(e=>e.key===n.key);return old && old.name===n.name && old.speech!==old.name?{...n,speech:old.speech}:n}),rows:seed.rows.map(r=>{const old=previous.get(r.id);if(!old)return r;
-        const pattern=old.pattern===undefined||replaced.includes(old.pattern)?r.pattern:old.pattern.replaceAll('{titleWithArticle}','{title}');
-        return {...old,pattern,narrator:replaced.includes(old.narrator)?r.narrator:old.narrator,
-          commentator:replaced.includes(old.commentator)?r.commentator:old.commentator,
-          status:old.status==='Descartado'?'Descartado':'Pendente'}})};
-    }
-    if (saved?.rows && saved.narrator && saved.commentator) return {...seed,...saved,rows:saved.rows.map(r=>{
-      if(typeof r.pattern==='string') return r;
-      const initial=seed.rows.find(x=>x.id===r.id);
-      return {...r,pattern:initial?.narrator===r.narrator && r.status==='Pendente'?initial.pattern:''};
-    })};
-  } catch { /* storage unavailable */ }
-  return seed;
-}
 function download(data:Book, name:string) {
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
@@ -50,18 +21,11 @@ function download(data:Book, name:string) {
   a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href),10000);
 }
-export function WritingRoom({profiles,names,library}:{profiles:boolean; library:boolean; names:Record<string,string>}) {
-  const [book,setBook]=useState(read);
-  const [failed,setFailed]=useState(false);
+export function WritingRoom({profiles,names,library,book,save,deck}:{book:Book; save:(book:Book)=>void; deck:Transport; profiles:boolean; library:boolean; names:Record<string,string>}) {
   const [cue,setCue]=useState('');
   const [filter,setFilter]=useState('');
   const approved=book.rows.filter(r=>r.status==='Aprovado');
   const shown=book.rows.filter(r=>(!cue || cue===r.cue) && (!filter || filter===r.status));
-  function save(next:Book) {
-    setBook(next);
-    try { localStorage.setItem(storage,JSON.stringify(next)); setFailed(false); }
-    catch { setFailed(true); }
-  }
   function change(id:string,patch:Partial<Book['rows'][number]>) {
     save({...book,rows:book.rows.map(r=>r.id===id?{...r,status:'Pendente',...patch}:r)});
   }
@@ -73,7 +37,7 @@ export function WritingRoom({profiles,names,library}:{profiles:boolean; library:
           <button className={button} onClick={()=>download(book,'cabine-br01')}>Exportar tudo</button>
           <button className={button} disabled={!approved.length} onClick={()=>download({...book,rows:approved},'cabine-aprovados')}>Exportar aprovados</button>
         </div>
-        <p className={failed?'text-red-400':'text-zinc-400'}>{failed?'Falha ao salvar. Exporte tudo antes de sair.':'Salvamento automático neste navegador. Exporte para levar as alterações ao gerador.'} Aprovar não gera áudio nem altera a corrida.</p>
+        <p className="text-zinc-400">Referências editoriais em português · A aprovação do texto não altera o áudio da corrida.</p>
         {!library && !profiles && <div className="flex gap-2 items-center flex-wrap">
           <select aria-label="Evento" className={button} value={cue} onChange={e=>setCue(e.target.value)}>
             <option value="">Todos os eventos</option>
@@ -86,7 +50,7 @@ export function WritingRoom({profiles,names,library}:{profiles:boolean; library:
           <span>{shown.length} roteiros · Editar devolve à revisão</span>
         </div>}
       </div>
-      {library ? <NameLibrary book={book} save={save}/> : profiles ? <>
+      {library ? <NameLibrary deck={deck} book={book} save={save}/> : profiles ? <>
         <label className="block mt-5 text-amber-300">Universo e regras de escrita
           <textarea className={field} rows={6} value={book.rules} onChange={e=>save({...book,rules:e.target.value})}/>
         </label>
