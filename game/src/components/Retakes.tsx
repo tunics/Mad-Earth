@@ -1,11 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Check, Download, Play, Square } from 'lucide-react';
-import { checkStudio } from '../audio/studioRules';
 import type { Book } from '../audio/studioProject';
 import { lines, pathOf, type Project } from '../audio/voiceManifest';
 import { VoicePlayer } from '../audio/voicePlayer';
 import { audioMixer } from '../audio/audioMixer';
-import { defaultPause, estimate, invalid, markReview, options, patchEntry, plan, signature, stale, type Pack, type Script } from '../audio/studioBatch';
+import { validateTakes, defaultPause, estimate, invalid, markReview, auditionItems, patchEntry, plan, signature, stale, type Pack, type Script } from '../audio/studioBatch';
 import { runQueue, splitSaved, type Change } from '../audio/studioRun';
 import type { Queue } from './studio/useBatch';
 
@@ -23,11 +22,13 @@ function download(blob:Blob){
 export function Retakes({project,initial,approved,back,lock,book,queue,revision}:Props){
   const {batch,commit}=queue;
   const {entries}=batch;
-  const items=useMemo(()=>options(project,book),[project,book]);
-  const keys=Object.keys(entries).filter(k=>entries[k].selected||entries[k].phase);
+  const items=useMemo(()=>auditionItems(project,book),[project,book]);
+  const testing=initial.some(k=>items.get(k)?.kind==='Teste');
+  const inScope=(k:string)=>(items.get(k)?.kind==='Teste')===testing;
+  const keys=Object.keys(entries).filter(k=>inScope(k)&&(entries[k].selected||entries[k].phase));
   const [search,filter]=useState('');
   const [kind,group]=useState(keys.length?'Fila':'Todos');
-  const [focus,open]=useState(initial[0]||keys[0]||items.keys().next().value||'');
+  const [focus,open]=useState(initial[0]||keys[0]||[...items.keys()].find(inScope)||'');
   const [progress,status]=useState('');
   const [clock,tick]=useState(Date.now);
   const waiting=!!keys.length&&clock<batch.available;
@@ -100,6 +101,7 @@ export function Retakes({project,initial,approved,back,lock,book,queue,revision}
     return e?.selected?'Na fila':'';
   };
   const list=[...new Set([...keys,...items.keys()])].filter(k=>{
+    if(!inScope(k))return false;
     const i=items.get(k);
     if(!(kind==='Todos'||kind===i?.kind||kind==='Fila'&&keys.includes(k)||
         kind==='Comparar'&&ready.includes(k)||kind==='Pendências'&&problems.includes(k)))return false;
@@ -147,7 +149,7 @@ export function Retakes({project,initial,approved,back,lock,book,queue,revision}
     setReview([]);
     select(requests[0].keys[0]);
     void task(async()=>{
-      checkStudio(project.catalog);
+      validateTakes(requests.flatMap(p=>p.keys),items,batch);
       tick(Date.now());
       const execute=()=>runQueue({packs:requests,items,model,available:batch.available,commit,
         cancelled:()=>cancel.current,progress:status,onStart:select});
@@ -160,7 +162,7 @@ export function Retakes({project,initial,approved,back,lock,book,queue,revision}
     });
   }
   function accept(){
-    if(!current||!entry.blob||entry.phase!=='ready'||stale(base,entry))return;
+    if(!current||current.kind==='Teste'||!entry.blob||entry.phase!=='ready'||stale(base,entry))return;
     const blob=entry.blob;
     void task(async()=>{
       const next:Project={...project,studioVersion:1,revision:project.revision??revision,
@@ -176,7 +178,7 @@ export function Retakes({project,initial,approved,back,lock,book,queue,revision}
         file=pathOf(line,true);
       }
       next.files[file]=blob;
-      checkStudio(next.catalog);
+      validateTakes([focus],items,batch);
       await commit(b=>{
         const rest={...b.entries};
         delete rest[focus];
@@ -198,7 +200,7 @@ export function Retakes({project,initial,approved,back,lock,book,queue,revision}
   return <dialog ref={dialog} className="ms-queue" aria-label="Fila de geração" onCancel={e=>{e.preventDefault();close()}}>
     <div className="mq-shell">
       <header className="ms-between">
-        <div><div className="ms-kicker">Mad Earth Studio · PT-BR</div><h1>{review.length?'Revisar envio':'Fila de geração'}</h1></div>
+        <div><div className="ms-kicker">Mad Earth Studio · PT-BR</div><h1>{review.length?'Revisar envio':testing?'Testes de voz':'Fila de geração'}</h1></div>
         <div className="ms-actions"><small>{queue.error?'Falha ao salvar':queue.pending?'Salvando…':'Salvo neste navegador'}</small>
           <button className="ms-btn" onClick={stop}><Square/> Parar áudio</button>
           <button className="ms-btn" disabled={running||!!queue.pending} onClick={close}><ArrowLeft/> {review.length?'Editar fila':'Voltar'}</button>
@@ -229,7 +231,7 @@ export function Retakes({project,initial,approved,back,lock,book,queue,revision}
           <div className="ms-actions">
             <input type="search" aria-label="Buscar na fila" placeholder="Buscar texto ou arquivo" value={search} onChange={e=>filter(e.target.value)}/>
             <select aria-label="Mostrar itens" value={kind} onChange={e=>group(e.target.value)}>
-              {['Fila','Comparar','Pendências','Todos','Fala','Alternativa','Equipe','Título','Trecho'].map(s=><option key={s} value={s}>
+              {['Fila','Comparar','Pendências','Todos',...(testing?[]:['Fala','Alternativa','Equipe','Título','Trecho'])].map(s=><option key={s} value={s}>
                 {s}{s==='Fila'?' · '+keys.length:s==='Comparar'?' · '+ready.length:s==='Pendências'?' · '+problems.length:''}
               </option>)}
             </select>
@@ -267,19 +269,21 @@ export function Retakes({project,initial,approved,back,lock,book,queue,revision}
           {current&&<>
             {invalid(current)&&<p role="alert">Confira o texto (até 800 caracteres), a direção (até 740) e a voz.</p>}
             <fieldset disabled={disabled||!!entry.phase||stale(base,entry)}>
-              <label>{current.kind==='Fala'&&!current.line.reading?'Texto e legenda':'Leitura · mantém a legenda'}
-                <textarea rows={3} maxLength={800} value={current.text} onChange={e=>edit({text:e.target.value})}/>
+              <label>{current.kind==='Teste'?'Teste isolado · fica na fila para ouvir ou baixar':current.kind==='Fala'&&!current.line.reading?'Texto e legenda':'Leitura · mantém a legenda'}
+                {['Equipe','Título'].includes(current.kind)&&<small> · Edite a pronúncia na Biblioteca</small>}
+                {current.kind==='Trecho'&&<small> · Edite o trecho em Falas</small>}
+                <textarea readOnly={['Equipe','Título','Trecho'].includes(current.kind)} rows={3} maxLength={800} value={current.text} onChange={e=>edit({text:e.target.value})}/>
               </label>
               <label>Direção vocal<textarea rows={4} maxLength={740} value={current.style} onChange={e=>edit({style:e.target.value})}/></label>
               <div className="ms-actions">
-                {([['voice','Voz',['Fenrir','Algenib','Puck']],['speed','Ritmo',['Natural','Lento','Ágil']],['energy','Energia',['Normal','Baixa','Alta']]] as const).map(([k,label,values])=>
+                {([['voice','Voz',['Fenrir','Algenib']],['speed','Ritmo',['Natural','Lento','Ágil']],['energy','Energia',['Normal','Baixa','Alta']]] as const).map(([k,label,values])=>
                   <label key={k}>{label}<select value={current[k]} onChange={e=>edit({[k]:e.target.value})}>{values.map(v=><option key={v}>{v}</option>)}</select></label>)}
               </div>
             </fieldset>
             <div className="ms-actions">
-              {(current.kind!=='Fala'||lines(project.catalog).some(l=>l.id===current.line.id&&l.audio))&&<button className="ms-btn" onClick={()=>listen(false)}><Play/> Atual</button>}
+              {current.kind!=='Teste'&&(current.kind!=='Fala'||lines(project.catalog).some(l=>l.id===current.line.id&&l.audio))&&<button className="ms-btn" onClick={()=>listen(false)}><Play/> Atual</button>}
               {entry.blob&&<button className="ms-btn" onClick={()=>listen(true)}><Play/> Nova</button>}
-              {entry.blob&&<button className="ms-primary" disabled={disabled||stale(base,entry)} onClick={accept}><Check/> Aprovar no rascunho</button>}
+              {entry.blob&&current.kind!=='Teste'&&<button className="ms-primary" disabled={disabled||stale(base,entry)} onClick={accept}><Check/> Aprovar no rascunho</button>}
               {!entry.phase&&<button className="ms-btn" disabled={!canSend||blocked(focus)} onClick={()=>setReview(plan([focus],items,batch,model))}>Revisar só esta</button>}
             </div>
           </>}

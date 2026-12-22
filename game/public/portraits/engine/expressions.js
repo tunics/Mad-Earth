@@ -72,18 +72,73 @@ export const mouthLabels = [
   'Insanidade',
 ];
 
-export function buildMouths(h, { lipColor = null } = {}) {
+export const browPoseLabels = [
+  'Neutra',
+  'Preocupada / Triste',
+  'Medo / Angústia',
+  'Furioso / Raiva',
+  'Assimétrica / Debochado',
+  'Surpreso',
+  'Dor / Franzida',
+];
+
+export const presetBrowPose = {
+  Medo: 2,
+  Tristeza: 1,
+  Dor: 6,
+  Insanidade: 4,
+  Concentrado: 0,
+  Desconfiado: 4,
+  Irritado: 3,
+  Furioso: 3,
+  Apavorado: 2,
+  Debochado: 4,
+  Surpreso: 5,
+  'Sorriso aberto': 0,
+  'Sorriso de canto': 4,
+};
+
+export const eyePoseLabels = [
+  'Neutro',
+  'Alegria',
+  'Tristeza',
+  'Medo',
+  'Raiva',
+  'Deboche',
+  'Surpresa',
+  'Nojo / Dor',
+];
+
+export const presetEyePose = {
+  Concentrado: 0,
+  'Sorriso aberto': 1,
+  Tristeza: 2,
+  Medo: 3,
+  Apavorado: 3,
+  Irritado: 4,
+  Furioso: 4,
+  Desconfiado: 5,
+  Debochado: 5,
+  'Sorriso de canto': 5,
+  Surpreso: 6,
+  Insanidade: 6,
+  Dor: 7,
+};
+
+export function buildMouths(h, { lipColor = null, customClosed = null } = {}) {
   const { K, both, path, sh, bk, hi } = h;
   const lipTint = (d) => (lipColor ? path(d, lipColor, 'class="base" opacity="0.88"') : '');
 
-  const closed = both(
-    sh('M421 900L492 860 540 874 540 929 496 917Z', 0.28) +
-      lipTint('M426 902Q492 862 540 878V926Q486 924 426 902Z') +
-      bk('M409 912L420 901 430 901Q498 862 516 870L541 876V892L504 888 465 894Z') +
-      hi('M465 904L517 896 541 902V924L514 922Z', 0.25) +
-      bk('M456 938L540 928V963L515 961 454 989 500 955 486 955 509 943Z') +
-      sh('M428 954L503 939 523 957 463 987Z', 0.38)
-  );
+  const closed = customClosed
+    ? customClosed(h, lipColor)
+    : both(
+        sh('M421 900L492 860 540 874 540 929 496 917Z', 0.28) +
+          lipTint('M426 902Q492 862 540 878V926Q486 924 426 902Z') +
+          bk('M409 912L420 901 430 901Q498 862 516 870L541 876V892L504 888 465 894Z') +
+          hi('M465 904L517 896 541 902V924L514 922Z', 0.25) +
+          bk('M456 938L540 928V963L515 961 454 989 500 955 486 955 509 943Z') +
+          sh('M428 954L503 939 523 957 463 987Z', 0.38)
+      );
 
   const teeth =
     path('M398 931Q417 886 486 875L540 880 594 875Q663 886 682 931L649 962 594 945 540 953 486 945 431 962Z', K) +

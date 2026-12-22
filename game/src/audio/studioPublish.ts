@@ -2,7 +2,7 @@ import type { LocaleId } from '../i18n';
 import type { Catalog, Project } from './voiceManifest';
 import { assetsFor } from './studioRules';
 
-export type Status={catalog:Catalog;revision:string;history:string[]};
+export type Status={inventory?:string[];catalog:Catalog;revision:string;history:string[]};
 export async function projectRequest<T=Status>(locale:LocaleId,payload:Record<string,unknown>):Promise<T>{
   const res=await fetch('/__voice/project',{
     method:'POST',headers:{'Content-Type':'application/json','X-Voice-Lab':'project'},

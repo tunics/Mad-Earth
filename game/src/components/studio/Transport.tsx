@@ -6,10 +6,10 @@ import { audioMixer } from '../../audio/audioMixer';
 import type { Project, Line } from '../../audio/voiceManifest';
 import type { LocaleId } from '../../i18n';
 
-export type Take = { line:Line; alt?:boolean; label?:string; preview?:AudioBuffer; assembly?:{parts:Piece[];gap:number;files:Record<string,Blob>} };
+export type Take = { line:Line; alt?:boolean; label?:string; preview?:AudioBuffer; assembly?:{text?:string;parts:Piece[];gap:number;files:Record<string,Blob>} };
 export const roleName = (l:Line) => l.speaker === 'narrator' ? 'Narrador' : 'Comentarista';
 export function voiceName(t:Take) {
-  return t.label || (t.line.speaker==='narrator' ? (t.alt?'Puck':'Fenrir') : (t.alt?'Meio-sussurro':'Algenib'));
+  return t.label || (t.line.speaker==='narrator' ? (t.alt?'Alternativa':'Fenrir') : (t.alt?'Alternativa':'Algenib'));
 }
 function peaks(buffer:AudioBuffer) {
   const data=buffer.getChannelData(0);
@@ -115,7 +115,7 @@ export function useTransport(project:Project,locale:LocaleId) {
     filters,setFilters,durations,ended:()=>s.ended};
 }
 export type Transport=ReturnType<typeof useTransport>;
-export const fileKey=({line,alt}:Take)=>line.speaker+'/'+(alt?line.alternate:line.audio??line.id);
+export const fileKey=({line,alt,assembly}:Take)=>assembly?"preview/"+assembly.parts.map(p=>p.audio).join("+")+"/"+assembly.gap:line.speaker+'/'+(alt?line.alternate:line.audio??line.id);
 const clock=(s:number)=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 
 export function Deck({deck:d,first,starred,star}:{deck:Transport;first:()=>void;starred:boolean;star:()=>void}){
@@ -136,7 +136,7 @@ export function Deck({deck:d,first,starred,star}:{deck:Transport;first:()=>void;
       <span className={'ms-avatar '+(t?.line.speaker||'')}><AudioLines size={22}/></span>
       <div className="min-w-0">
         <b>{t?roleName(t.line)+' · '+voiceName(t):'Player da cabine'}</b>
-        <p className="truncate" title={d.error||t?.line.text}>{d.error || t?.line.text || 'Escolha uma fala para ouvir'}</p>
+        <p className="truncate" title={d.error||t?.assembly?.text||t?.line.text}>{d.error || t?.assembly?.text||t?.line.text || 'Escolha uma fala para ouvir'}</p>
       </div>
       {t&&!t.assembly&&!t.line.id.startsWith('test_')&&<button title="Marcar para revisão" aria-pressed={starred} onClick={star}><Star size={16} fill={starred?'currentColor':'none'}/></button>}
     </div>
@@ -161,13 +161,13 @@ export function Deck({deck:d,first,starred,star}:{deck:Transport;first:()=>void;
     </div>
     {panel&&<section className="ms-effects" onKeyDown={e=>{if(e.key==='Escape')show(false)}}>
       <div className="ms-between"><b>Filtros de monitoração</b><button title="Fechar filtros" onClick={()=>show(false)}><X/></button></div>
-      <p>Somente na prévia do Studio</p>
+      <p>Prévia temporária sobre a mixagem da corrida</p>
       {(['radio','metal'] as const).map(k=><label key={k}>
-        {k==='radio'?'Rádio antigo · todos':'Metalizado · Algenib'} <strong>{filters[k]}%</strong>
+        {k==='radio'?'Rádio antigo · todos':'Metalizado · todos'} <strong>{filters[k]}%</strong>
         <input className="w-full" type="range" value={filters[k]} onChange={e=>d.setFilters({...filters,bypass:false,[k]:+e.target.value})}/>
       </label>)}
       <div className="ms-between">
-        <button className="ms-btn" disabled={!mix} onClick={()=>d.setFilters({...filters,bypass:!filters.bypass})}>{filters.bypass?'Voltar aos filtros':'Ouvir original'}</button>
+        <button className="ms-btn" onClick={()=>d.setFilters({...filters,bypass:!filters.bypass})}>{filters.bypass?'Voltar aos filtros':'Sem rádio e metal'}</button>
         <button className="ms-btn" onClick={()=>d.setFilters({metal:0,radio:0,bypass:false})}>Zerar</button>
       </div>
     </section>}

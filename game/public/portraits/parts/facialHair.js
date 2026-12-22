@@ -1,17 +1,3 @@
-function buildMarcoStubble(h) {
-  const { rand, layer, g } = h;
-  let beard = '';
-  for (let i = 0; i < 1220; i++) {
-    const x = 238 + 302 * rand();
-    const y = 772 + rand() * 352;
-    const low = Math.min(1114, 913 + (x - 245) * 0.94);
-    if (y > low || y < Math.min(1015, 786 + (x - 235) * 1.45) + 15 * Math.sin(x / 16)) continue;
-    const u = rand() * 13 + 3;
-    beard += `M${x.toFixed(1)} ${y.toFixed(1)}l${(u * 0.44).toFixed(1)} -${u.toFixed(1)} -4 3Z`;
-  }
-  return layer(beard, 'hatch') + g(layer(beard, 'shine', h.W, 0.39), 'translate(3 -4)');
-}
-
 function buildMarcoMustache(h) {
   const { bk, hi, marks } = h;
   return (
@@ -28,21 +14,11 @@ function buildMarcoMustache(h) {
 
 export const facialHair = [
   {
-    id: 'marco_stache_stubble',
-    label: 'Bigode + Barba por fazer (Marco)',
-    gender: 'M',
-    weight: 2.2,
-    hasMustache: true,
-    buildStubble: buildMarcoStubble,
-    buildMustache: buildMarcoMustache,
-  },
-  {
-    id: 'stubble_only',
-    label: 'Só Barba por fazer',
-    gender: 'M',
-    weight: 1.5,
+    id: 'none',
+    label: 'Liso (Sem barba)',
+    gender: 'U',
+    weight: 1.8,
     hasMustache: false,
-    buildStubble: buildMarcoStubble,
   },
   {
     id: 'mustache_only',
@@ -51,12 +27,5 @@ export const facialHair = [
     weight: 1.2,
     hasMustache: true,
     buildMustache: buildMarcoMustache,
-  },
-  {
-    id: 'none',
-    label: 'Liso (Sem barba)',
-    gender: 'U',
-    weight: 1.8,
-    hasMustache: false,
   },
 ];

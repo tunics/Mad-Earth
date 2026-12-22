@@ -1,10 +1,12 @@
+import {MixRoom} from './studio/MixRoom';
+import {NameLibrary} from './NameLibrary';
 import { takePath, patchEntry, markReview, reviewOf } from '../audio/studioBatch';
 import { useBatch } from './studio/useBatch';
 import { LineEditor, newId } from './studio/LineEditor';
 import { Publication } from './studio/Publication';
 import { linkedFiles, projectRequest, type Status } from '../audio/studioPublish';
-import { checkStudio } from '../audio/studioRules';
-import { Deck, useTransport, voiceName, type Transport, type Take } from './studio/Transport';
+import { assetsFor, checkStudio } from '../audio/studioRules';
+import { Deck, useTransport } from './studio/Transport';
 import { Library, useView } from './studio/Library';
 import { changes, indexCatalog, openStudio, workingKey, bookKey, type Book, type StudioRow } from '../audio/studioProject';
 import seed from '../audio/cabin.json';
@@ -15,7 +17,7 @@ import {piecesFor} from '../audio/fragments';
 import { WritingRoom } from './WritingRoom';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Mic, Play, X, AudioLines, PanelLeft, LibraryBig, FlaskConical, Users, NotebookPen, SlidersHorizontal, ListMusic, Headphones, Download, Save, ChevronDown } from 'lucide-react';
+import { Mic, X, AudioLines, PanelLeft, LibraryBig, FlaskConical, Users, NotebookPen, SlidersHorizontal, ListMusic, Headphones, Download, Save, ChevronDown } from 'lucide-react';
 import { useI18n, type LocaleId } from '../i18n';
 import {
   voiceStore,
@@ -26,11 +28,10 @@ import {
   recording,
   type Project,
   type Cue,
-  type Line,
   type Catalog,
 } from '../audio/voiceManifest';
 import { audioMixer } from '../audio/audioMixer';
-import { button, VoiceSettings } from './Booth';
+import { button } from './Booth';
 
 const names: Record<Cue, string> = {
   start: 'Largada',
@@ -72,7 +73,7 @@ function Lab({ close,locale,switchLocale }: { close:()=>void;locale:LocaleId;swi
   const [status,setStatus]=useState<Status>();
   const [publishing,review]=useState(false);
   const queue=useBatch(locale);
-  const batch=Object.keys(queue.batch.entries).filter(k=>queue.batch.entries[k].selected||queue.batch.entries[k].phase);
+  const batch=Object.keys(queue.batch.entries).filter(k=>!k.includes('/test_studio_')&&(queue.batch.entries[k].selected||queue.batch.entries[k].phase));
   function enqueue(keys:string[],toggle=false){
     void queue.commit(b=>keys.reduce((next,k)=>patchEntry(next,k,{selected:toggle?!next.entries[k]?.selected:true}),b)).catch(()=>{});
   }
@@ -88,6 +89,7 @@ function Lab({ close,locale,switchLocale }: { close:()=>void;locale:LocaleId;swi
   const viewState=useView(locale);
   const first=useRef<()=>void>(()=>{});
   const rows=useMemo(()=>indexCatalog(cat,locale==='pt-BR'?book:undefined),[cat,book,locale]);
+  const unfinished=rows.filter(r=>!r.line.text?.trim()||!['narrator','commentator'].includes(r.line.speaker));
   const selectedRow=rows.find(r=>r.line.id===editingId);
   const changed=useMemo(()=>changes(project,published),[project,published]);
   const canGenerate=import.meta.env.DEV && locale==='pt-BR';
@@ -131,6 +133,7 @@ function Lab({ close,locale,switchLocale }: { close:()=>void;locale:LocaleId;swi
     mark(true);say('');
   }
   function navigate(title:string){
+    if(title==='Mixagem')deck.setFilters({radio:0,metal:0,bypass:false});
     select('');setTab(title);
   }
   function editRow(row?:StudioRow){
@@ -216,9 +219,15 @@ function Lab({ close,locale,switchLocale }: { close:()=>void;locale:LocaleId;swi
   }
   const nav=[
     ['Falas',Mic],['Biblioteca',LibraryBig],['Testes de voz',FlaskConical],
-    ['Personagens',Users],['Roteiros',NotebookPen],['Ferramentas',SlidersHorizontal],
+    ['Personagens',Users],['Roteiros',NotebookPen],['Mixagem',SlidersHorizontal],['Ferramentas',AudioLines],
   ] as const;
-  const editorial=['Biblioteca','Personagens','Roteiros'].includes(tab);
+  const audit=useMemo(()=>{
+    if(tab!=='Ferramentas'||!status?.inventory)return;
+    const used=assetsFor(cat);
+    const disk=status.inventory.filter(k=>k!=='broadcast.json');
+    return {count:used.size,unused:disk.filter(k=>!used.has(k)),missing:[...used].filter(k=>!disk.includes(k)&&!project.files[k])};
+  },[tab,status,project,cat]);
+  const editorial=['Personagens','Roteiros'].includes(tab);
   const take=deck.take;
 
   return createPortal(
@@ -280,12 +289,26 @@ function Lab({ close,locale,switchLocale }: { close:()=>void;locale:LocaleId;swi
         <main className="ms-work">
         {busy&&<div className="ms-busy">Processando…</div>}
         {msg&&<div role="status" className="ms-feedback"><span>{msg}</span><button title="Fechar aviso" onClick={()=>say('')}><X/></button></div>}
-        <Library marks={queue.batch} onMark={(l,status)=>void queue.commit(b=>markReview(b,l,status)).catch(()=>{})} rows={rows} project={project} locale={locale} names={names} deck={deck} first={first}
+        {tab==='Falas'&&!selectedRow&&unfinished.length>0&&<div className="ms-feedback">
+          <span>{unfinished.length} fala(s) incompleta(s) · {names[unfinished[0].cue]} · {unfinished[0].line.id}. Corrija antes de publicar.</span>
+          <button className="ms-btn" onClick={()=>editRow(unfinished[0])}>Abrir fala</button>
+        </div>}
+        <Library inventory={status?.inventory} marks={queue.batch} onMark={(l,status)=>void queue.commit(b=>markReview(b,l,status)).catch(()=>{})} rows={rows} project={project} locale={locale} names={names} deck={deck} first={first}
           viewState={viewState} changed={changed} active={tab==='Falas'&&retake===null} blocked={!!selectedRow||publishing||busy} edit={editRow} retake={canGenerate?prepare:undefined}/>
-        {editorial&&<WritingRoom deck={deck} book={book} save={saveBook} library={tab==='Biblioteca'} profiles={tab==='Personagens'} names={names}/>}
-        {tab==='Testes de voz'&&<Tests rows={rows} deck={deck} locale={locale}/>}
+        {tab==='Biblioteca'&&(locale==='pt-BR'?<NameLibrary project={project} save={save} published={published} inventory={status?.inventory}
+          deck={deck} queue={queue} prepare={canGenerate?prepare:undefined} enqueue={enqueue} names={names} book={book}/>:
+          <div className="ms-empty">Selecione PT-BR para editar nomes e equivalências em inglês. O catálogo EN ainda não tem montagens.</div>)}
+        {editorial&&<WritingRoom book={book} save={saveBook} profiles={tab==='Personagens'} names={names}/>}
+        {(tab==='Testes de voz'||tab==='Mixagem')&&<MixRoom tests={tab==='Testes de voz'} deck={deck} rows={rows} queue={queue} prepare={canGenerate?prepare:undefined} book={book}/>}
         {tab==='Ferramentas'&&<div className="ms-tests">
           <div className="ms-kicker">Catálogo · {locale}</div><h1>Ferramentas</h1>
+          {audit&&<section><b>Auditoria do rascunho</b>
+            <p>{rows.length} falas · {audit.count} áudios vinculados · {audit.missing.length} ausentes</p>
+            {audit.missing.length>0&&<details><summary>Ver ausentes</summary>{audit.missing.map(k=><div key={k}>{k}</div>)}</details>}
+            <details><summary>Arquivos fora do catálogo · {audit.unused.length}</summary>
+              <p>Podem estar em outras versões ou rascunhos. A publicação preserva esses arquivos.</p>
+              {audit.unused.map(k=><div key={k}>{k}</div>)}
+            </details></section>}
           <section>
             <div className="ms-actions">
               <button className="ms-btn" disabled={busy} onClick={()=>run(()=>inspect())}>Verificar catálogo e áudios</button>
@@ -303,9 +326,8 @@ function Lab({ close,locale,switchLocale }: { close:()=>void;locale:LocaleId;swi
             </div>
             <p>O JSON inclui o catálogo. O ZIP também contém os áudios vinculados.</p>
           </section>
-          <section><b>Preferências de áudio da corrida neste navegador</b><VoiceSettings/></section>
         </div>}
-        {selectedRow&&tab==='Falas'&&<LineEditor key={editingId} row={selectedRow} project={project} names={names} deck={deck}
+        {selectedRow&&tab==='Falas'&&<LineEditor dynamic={locale==='pt-BR'} inventory={status?.inventory} batch={queue.batch} key={editingId} row={selectedRow} project={project} names={names} deck={deck}
           book={book} save={save} select={select} prepare={prepare} queued={!!queue.batch.entries[takePath(selectedRow.line)]?.selected}
           reserved={!!queue.batch.entries[takePath(selectedRow.line)]?.phase}
           review={reviewOf(queue.batch,selectedRow.line)}
@@ -323,30 +345,6 @@ function Lab({ close,locale,switchLocale }: { close:()=>void;locale:LocaleId;swi
 
       </>}
     </div>,document.body);
-}
-
-function Tests({rows,deck,locale}:{rows:StudioRow[];deck:Transport;locale:LocaleId}){
-  const dry:Line={id:'test_dry_analysis',speaker:'commentator',audio:'test_dry_analysis.wav',text:'Repara na freada. Meio segundo depois, eu já tava falando no passado.'};
-  const other:Line={...dry,id:'test_melancholy_br',audio:'test_melancholy_br.wav'};
-  const cue=rows.find(r=>r.line.id==='br02_evade_0_2')?.line;
-  const source=rows.find(r=>r.line.id==='weapons_4'&&r.line.alternate==='weapons_4_whisper.wav')?.line;
-  const samples:Take[]=[{line:dry},{line:other,label:'Digital Assistant 11'}];
-  const versions:Take[]=source?[{line:source},{line:source,alt:true},{line:{...source,audio:'weapons_4_dark.wav'},label:'Sombrio'}]:[];
-  return <div className="ms-tests">
-    <div className="ms-kicker">Monitoração</div>
-    <h1>Testes de voz</h1>
-    {locale==='en'?<p>Os testes de voz estão disponíveis em PT-BR.</p>:
-      [samples,versions].filter(a=>a.length).map((group,i)=><section key={i}>
-        <b>{i?'Interpretação do Algenib':'Melancolia · comparação de vozes'}</b>
-        <p>{group[0].line.text}</p>
-        <div className="ms-actions">
-          {group.map(t=><button key={voiceName(t)} className="ms-btn" onClick={()=>deck.play([t])}><Play/>{voiceName(t)}</button>)}
-          <button className="ms-primary" onClick={()=>deck.play(group)}>Comparar em sequência</button>
-        </div>
-        {i===0&&cue&&<div className="ms-actions mt-4">{group.map(t=><button className="ms-btn" key={t.line.id} onClick={()=>deck.play([{line:cue},t])}>Fenrir + {voiceName(t)}</button>)}</div>}
-      </section>)}
-    <p>Use Filtros no player para ajustar rádio e metalizado durante a reprodução. As preferências da corrida ficam em Ferramentas.</p>
-  </div>
 }
 
 export function VoiceLab() {

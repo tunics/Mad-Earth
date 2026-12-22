@@ -13,8 +13,8 @@ export const defaults = {
   frequency: 1,
   captions: true,
   enabled: true,
-  puck: false,
-  whisper: true,
+  narratorRadio:0, narratorMetal:0, commentatorRadio:0, commentatorMetal:0,
+  narratorRate:1, commentatorRate:1,
 };
 export type Settings = typeof defaults;
 const key = 'mad-earth-cabin-v1';
@@ -22,7 +22,6 @@ function initial() {
   const prefs = { ...defaults };
   try {
     const raw = JSON.parse(localStorage.getItem(key) ?? '{}');
-    if (!('whisper' in raw)) { delete raw.puck; delete raw.robot; }
     for (const k of Object.keys(defaults) as (keyof Settings)[]) {
       const v = raw[k];
       if (
@@ -37,8 +36,12 @@ function initial() {
   return prefs;
 }
 export const settings = initial();
-export const preferredTake = (line: Line) =>
-  !!line.alternate && (line.speaker === 'narrator' ? settings.puck : settings.whisper);
+export const preferredTake = (_line:Line)=>false;
+export function channelFilters(speaker:Line['speaker'],preview?:LabFilters):LabFilters{
+  if(preview?.bypass)return preview;
+  return {bypass:false,radio:preview?.radio||settings[(speaker+'Radio') as 'narratorRadio'|'commentatorRadio']*100,
+    metal:preview?.metal||settings[(speaker+'Metal') as 'narratorMetal'|'commentatorMetal']*100};
+}
 const players = new Set<VoicePlayer>();
 export function configure(change: Partial<Settings>) {
   Object.assign(settings, change);
@@ -56,7 +59,7 @@ export class VoicePlayer {
   private effects?: ReturnType<typeof connectLabFilters>;
   setPreview(filters: LabFilters) {
     this.preview = filters;
-    this.effects?.update(filters);
+    this.refresh();
   }
   private monitor = 1;
   setMonitor(volume:number) {
@@ -166,10 +169,8 @@ export class VoicePlayer {
     comp.ratio.value = host ? 3 : 1.6;
     this.gain = ctx.createGain();
     this.wet = ctx.createGain();
-    if (this.preview) {
-      this.effects = connectLabFilters(ctx, src, filter, !host && this.line.id !== 'test_melancholy_br');
-      this.effects.update(this.preview);
-    } else src.connect(filter);
+    this.effects = connectLabFilters(ctx, src, filter);
+    this.effects.update(channelFilters(this.line.speaker,this.preview));
     filter.connect(comp).connect(this.gain).connect(bus);
     filter.connect(delay).connect(this.wet).connect(comp);
     this.gain.gain.value = this.monitor * settings[this.line.speaker] * (this.line.volume ?? 1);
@@ -182,6 +183,7 @@ export class VoicePlayer {
   }
   refresh() {
     if (!this.line || !this.gain || !this.wet) return;
+    this.effects?.update(channelFilters(this.line.speaker,this.preview));
     const v = this.monitor * settings[this.line.speaker] * (this.line.volume ?? 1);
     this.gain.gain.setTargetAtTime(v, this.gain.context.currentTime, 0.012);
     this.wet.gain.setTargetAtTime(

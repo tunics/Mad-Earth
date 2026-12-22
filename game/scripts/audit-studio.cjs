@@ -35,6 +35,11 @@ for (const locale of ['pt-BR','en']) {
     assert(bytes?.length, 'Ausente ou vazio: '+name);
     if (/\.wav$/i.test(name)) assert(bytes.length>44 && bytes.toString('ascii',0,4)==='RIFF' && bytes.toString('ascii',8,12)==='WAVE',name);
   }
+  const orphans=Object.keys(files).filter(k=>k.startsWith(root)&&/\.(wav|mp3|ogg)$/i.test(k)&&!used.has(k.slice(root.length)));
+  console.log(locale,orphans.length,'gravações fora do catálogo');
+  if(process.argv.includes('--list-unused'))for(const k of orphans)console.log(k);
+  const silent=all.filter(l=>!l.audio);
+  if(silent.length)console.log('Somente legenda',silent.length);
   console.log(locale, all.length,'falas,',used.size,'áudios,',all.filter(l=>replies(cat,l).length).length,'vínculos de saída');
   if (locale==='pt-BR') {
     const ids = new Set(all.map(l=>l.id));

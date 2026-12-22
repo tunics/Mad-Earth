@@ -93,7 +93,7 @@ export function studioRepository(root,{checkStudio,assetsFor}){
     const {folder,backups}=paths(input.locale);
     const {files,revision}=read(folder);
     const history=fs.readdirSync(backups).filter(key=>snapshot.test(key)).sort().reverse();
-    if(input.action==='status')return {revision,history,catalog:JSON.parse(files[manifest].toString('utf8'))};
+    if(input.action==='status')return {revision,history,inventory:Object.keys(files),catalog:JSON.parse(files[manifest].toString('utf8'))};
     if(input.revision!==revision)fail('Conflito externo. Reabra o Studio e confira as alterações antes de salvar.');
     let next;
     if(input.action==='restore'||input.action==='preview'){
@@ -121,7 +121,7 @@ export function studioRepository(root,{checkStudio,assetsFor}){
     if(!Object.keys(files).every(key=>copy[key]&&files[key].equals(copy[key])))fail('Falha ao verificar o backup.');
     if(read(folder).revision!==revision)fail('Os arquivos mudaram durante a revisão.');
     const saved=replace(folder,next,files);
-    return {revision:saved.revision,history:[id,...history],catalog:validate(saved.files).catalog};
+    return {revision:saved.revision,inventory:Object.keys(saved.files),history:[id,...history],catalog:validate(saved.files).catalog};
   };
 }
 

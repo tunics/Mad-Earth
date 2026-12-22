@@ -6,7 +6,12 @@ import {
   reacts,
   presets,
   mouthLabels,
+  browPoseLabels,
+  presetBrowPose,
+  eyePoseLabels,
+  presetEyePose,
   catalog,
+  getPart,
   characterPresets,
   generatePilotDNA,
   serializeDNA,
@@ -69,6 +74,16 @@ for (const lbl of mouthLabels) {
   opt.textContent = lbl;
   $('mouth').append(opt);
 }
+for (const lbl of browPoseLabels) {
+  const opt = document.createElement('option');
+  opt.textContent = lbl;
+  $('browPose').append(opt);
+}
+for (const lbl of eyePoseLabels) {
+  const opt = document.createElement('option');
+  opt.textContent = lbl;
+  $('eyePose').append(opt);
+}
 
 slider('food', 'nutrition', 'Reserva alimentar', 0, 100, 100);
 for (const [label, value] of [
@@ -115,9 +130,11 @@ const SLOT_DEFS = [
   ['eyes', 'Olhos', 'eyes'],
   ['brows', 'Sobrancelhas', 'brows'],
   ['nose', 'Nariz', 'noses'],
+  ['mouth', 'Boca (estilo)', 'mouths'],
   ['facialHair', 'Barba / Bigode', 'facialHair'],
   ['headgear', 'Headgear', 'headgear'],
-  ['suit', 'Uniforme', 'suits'],
+  ['neck', 'Pescoço', 'necks'],
+  ['suit', 'Uniforme / Tronco', 'suits'],
 ];
 
 for (const preset of characterPresets) {
@@ -147,6 +164,12 @@ for (const [slotKey, label, catKey] of SLOT_DEFS) {
   sel.addEventListener('change', () => {
     $('charPreset').value = '__custom__';
     currentDNA.parts[slotKey] = sel.value;
+    if (slotKey === 'brows' && getPart('brows', sel.value)?.hasPoses) {
+      ['b1', 'b2', 'h1', 'h2'].forEach((id) => ($(id).value = 0));
+    }
+    if (slotKey === 'eyes' && getPart('eyes', sel.value)?.hasPoses) {
+      $('open').value = 100;
+    }
     applyDNA(currentDNA, false);
   });
   row.append(span, sel);
@@ -314,10 +337,24 @@ function selectIn(group, n) {
 
 function expression(i) {
   activeExpr = i;
-  if (ck('bindFx')) setFx(reacts[Object.keys(presets)[i]]);
+  const presetName = Object.keys(presets)[i];
+  if (ck('bindFx')) setFx(reacts[presetName]);
   const vals = Object.values(presets)[i];
   $('mouth').selectedIndex = vals[0];
-  ['b1', 'b2', 'h1', 'h2', 'open'].forEach((id, j) => ($(id).value = vals[j + 1]));
+  const activeBrowPart = getPart('brows', currentDNA.parts.brows);
+  const activeEyePart = getPart('eyes', currentDNA.parts.eyes);
+  const bp = presetBrowPose[presetName] ?? 0;
+  const ep = presetEyePose[presetName] ?? 0;
+  $('browPose').selectedIndex = bp;
+  $('eyePose').selectedIndex = ep;
+
+  if (activeBrowPart?.hasPoses) {
+    ['b1', 'b2', 'h1', 'h2'].forEach((id) => ($(id).value = 0));
+  } else {
+    ['b1', 'b2', 'h1', 'h2'].forEach((id, j) => ($(id).value = vals[j + 1]));
+  }
+  // Quando os olhos já têm as 8 expressões vetoriais desenhadas, mantém abertura 100% (sem esticar artificialmente!)
+  $('open').value = activeEyePart?.hasPoses ? 100 : vals[5];
   selectIn('presets', i);
   refresh();
 }
@@ -344,7 +381,12 @@ function refresh() {
   $('nutritionV').textContent = `${n}%`;
   $('condition').textContent = n <= 15 ? 'Chassi de grilo' : n < 40 ? 'Faminto' : n < 75 ? 'Com fome' : 'Alimentado';
   selectIn('diets', [0, 50, 100].indexOf(n));
-  const options = { mouth: $('mouth').selectedIndex, side: $('side').selectedIndex };
+  const options = {
+    mouth: $('mouth').selectedIndex,
+    browPose: $('browPose').selectedIndex,
+    eyePose: $('eyePose').selectedIndex,
+    side: $('side').selectedIndex,
+  };
   for (const k in defaults) options[k] = typeof defaults[k] === 'boolean' ? ck(k) : $(k).value;
   portrait.configure(options);
 }
@@ -433,7 +475,7 @@ $('reset').onclick = () => {
 
 document.addEventListener('input', (e) => {
   if (e.target.closest('#panelBuilder')) return;
-  if (e.target.closest('#face,#mouth')) selectIn('presets', -1);
+  if (e.target.closest('#face,#mouth,#browPose,#eyePose')) selectIn('presets', -1);
   refresh();
 });
 
@@ -481,15 +523,20 @@ function populateGrid(useMarcoBase = false) {
     card.append(stage, meta);
     $('grid4').append(card);
 
+    const exprName = Object.keys(presets)[exprIndices[i]];
     const exprVals = Object.values(presets)[exprIndices[i]];
+    const hasBrowPoses = Boolean(getPart('brows', dna.parts.brows)?.hasPoses);
+    const hasEyePoses = Boolean(getPart('eyes', dna.parts.eyes)?.hasPoses);
     const inst = createPortrait(stage, {
       dna,
       mouth: exprVals[0],
-      b1: exprVals[1],
-      b2: exprVals[2],
-      h1: exprVals[3],
-      h2: exprVals[4],
-      open: exprVals[5],
+      browPose: presetBrowPose[exprName] ?? 0,
+      eyePose: presetEyePose[exprName] ?? 0,
+      b1: hasBrowPoses ? 0 : exprVals[1],
+      b2: hasBrowPoses ? 0 : exprVals[2],
+      h1: hasBrowPoses ? 0 : exprVals[3],
+      h2: hasBrowPoses ? 0 : exprVals[4],
+      open: hasEyePoses ? 100 : exprVals[5],
       nutrition: nutritions[i],
       side: i % 2,
       back: i !== 3,

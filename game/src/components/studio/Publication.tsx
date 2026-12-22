@@ -1,3 +1,4 @@
+import {changesOf} from '../../audio/studioNames';
 import { useEffect, useRef, useState } from 'react';
 import { ArchiveRestore, Check, History, Save, X } from 'lucide-react';
 import { reviewChanges } from '../../audio/studioRules';
@@ -73,7 +74,7 @@ export function Publication({locale,status,project,inspect,applied,close,lock}:P
         {r.previous&&r.previous.text!==r.line.text&&<del>{r.previous.text}</del>}
         <span>{r.line.text}</span>
         {r.previous&&Object.keys({...r.previous,...r.line}).filter(k=>k!=='text'&&JSON.stringify(r.previous?.[k as keyof typeof r.line])!==JSON.stringify(r.line[k as keyof typeof r.line])).map(k=>
-          <small key={k}>{k} · {k==='variant'?'Montagem alterada':JSON.stringify(r.line[k as keyof typeof r.line])??'Removido'}</small>)}
+          <small key={k}>{k} · {k==='variant'?changesOf(r.previous?.variant,r.line.variant):JSON.stringify(r.line[k as keyof typeof r.line])??'Removido'}</small>)}
         {!r.line.audio&&r.type!=='Excluída'&&<small>Só legenda</small>}
         {r.previous?.audio&&r.previous.audio===r.line.audio&&r.previous.text!==r.line.text&&!target.audios.includes(r.line.speaker+'/'+r.line.audio)&&<small>Legenda alterada com a gravação anterior</small>}
       </section>)}

@@ -1,6 +1,6 @@
 import { piecesFor } from './fragments.ts';
 import { direction } from './studioRules.ts';
-import { lines, pathOf, type Project, type Line } from './voiceManifest.ts';
+import { validate, lines, pathOf, type Project, type Line } from './voiceManifest.ts';
 import type { Book } from './studioProject';
 
 export type Script={voice:string;text:string;style:string;speed:string;energy:string};
@@ -40,7 +40,7 @@ export function options(project:Project,profiles:Book){
   for(const line of lines(project.catalog)){
     const profile=profiles[line.speaker];
     add(line.audio?line:{...line,audio:'studio_'+line.id+'.wav'},'Fala',profile.voice,line.reading||line.text);
-    if(line.alternate)add({...line,audio:line.alternate},'Alternativa',line.speaker==='narrator'?'Puck':'Algenib',line.reading||line.text);
+    if(line.alternate)add({...line,audio:line.alternate},'Alternativa',profile.voice,line.reading||line.text);
     if(line.variant)for(const p of piecesFor(line.variant)){
       const kind=p.audio.startsWith('team_')?'Equipe':p.audio.startsWith('title_')?'Título':'Trecho';
       add({id:p.audio,speaker:'narrator',audio:p.audio,text:p.text},kind,profile.voice,p.speech);
@@ -48,10 +48,20 @@ export function options(project:Project,profiles:Book){
   }
   return map;
 }
+export function auditionItems(project:Project,book:Book){
+  const map=options(project,book);
+  for(const speaker of ['narrator','commentator'] as const){
+    const audio='test_studio_'+speaker+'.wav';
+    const text='Luz verde! Bilhões de espectadores ligados pra ver quem volta inteiro!';
+    map.set(speaker+'/'+audio,{kind:'Teste',line:{id:'test_studio_'+speaker,speaker,text,audio},
+      text,voice:book[speaker].voice,style:book[speaker].style,speed:'Natural',energy:'Normal'});
+  }
+  return map;
+}
 export const signature=(i:Item)=>JSON.stringify([i.line.id,i.line.text,i.text,i.kind,i.style,i.voice,i.speed,i.energy]);
 export const stale=(item:Item|undefined,e?:Entry)=>!item||!!e?.source&&e.source!==signature(item);
 export const styleOf=(i:Script)=>i.style.trim()+' Ritmo '+i.speed+'. Intensidade '+i.energy+'.';
-export const invalid=(i:Script)=>!i.text.trim()||i.text.length>800||!i.style.trim()||i.style.length>740||styleOf(i).length>800||!['Fenrir','Algenib','Puck'].includes(i.voice);
+export const invalid=(i:Script)=>!i.text.trim()||i.text.length>800||!i.style.trim()||i.style.length>740||styleOf(i).length>800||!['Fenrir','Algenib'].includes(i.voice);
 export const defaultModel='gemini-3.8-flash-tts';
 export const interval=12000;
 export const defaultPause=750;
@@ -130,3 +140,17 @@ export async function separate(blob:Blob,count:number,pauseMs=defaultPause){
   });
 }
 
+
+export function validateTakes(keys:string[],items:Map<string,Item>,batch:Batch){
+  for(const key of keys){
+    const base=items.get(key),entry=batch.entries[key];
+    if(!base||stale(base,entry))throw Error('Revise a gravação · '+key);
+    const item={...base,...entry?.edit};
+    if(invalid(item))throw Error('Confira a leitura e a voz · '+key);
+    if(item.kind==='Fala'||item.kind==='Alternativa'){
+      const line={...item.line,responses:undefined,responseGroup:undefined};
+      if(item.kind==='Fala'&&!line.reading)line.text=item.text.trim();
+      validate({start:[line]});
+    }
+  }
+}

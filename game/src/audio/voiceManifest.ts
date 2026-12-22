@@ -194,19 +194,18 @@ export function voiceStore<T>(key:string, value?:T|null, once=false, clearKey?:s
     };
   });
 }
+export function retireAlternates(project:Project){
+  for(const l of lines(project.catalog)){
+    if(l.alternate&&['start_1_puck.wav','weapons_3_puck.wav','weapons_4_dark.wav','weapons_4_whisper.wav'].includes(l.alternate)&&!project.files[pathOf(l,true)])delete l.alternate;
+  }
+  return project;
+}
 export async function loadProject(locale: LocaleId, original = false): Promise<Project> {
   const saved = original ? undefined : await draft(locale).catch(() => undefined);
   if (saved) {
+    retireAlternates(saved);
     validate(saved.catalog);
     if(saved.studioVersion)return saved;
-    // Offer the new take to existing drafts only for the unchanged original recording.
-    if (locale === 'pt-BR') {
-      const originalLine = saved.catalog.weapons?.find(l => l.id === 'weapons_4' && l.speaker === 'commentator');
-      if (originalLine?.audio === 'weapons_4.wav' && (!originalLine.alternate || (originalLine.alternate === 'weapons_4_dark.wav' && !saved.files[pathOf(originalLine, true)])) &&
-          !saved.files[pathOf(originalLine)] && originalLine.text === 'Eu gostava mais quando eles só dirigiam.') {
-        originalLine.alternate = 'weapons_4_whisper.wav';
-      }
-    }
     // Bring the new broadcast into pre-release drafts once, preserving local edits.
     if(locale==='pt-BR' && !lines(saved.catalog).some(l=>l.id.startsWith('br02_'))){
       const published=await loadProject(locale,true).catch(()=>undefined);

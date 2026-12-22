@@ -83,6 +83,23 @@ export function createHelpers(uid = 'p0_', randSeed = 123) {
     return layer(s, 'hatch');
   }
 
+  /**
+   * Renderiza um array de paths vetorizados `[[d, transform], ...]` gerado pelo VTracer,
+   * com suporte a `mix-blend-mode: overlay` para sombra (#000), luz (#fff) e ambientação (var(--rim)).
+   */
+  function vec(paths, f = K, clsName = 'base', o = 1, blend = '') {
+    if (!paths || !paths.length) return '';
+    const opAttr = o !== 1 ? ` opacity="${o}"` : '';
+    const stAttr = blend ? ` style="mix-blend-mode:${blend}"` : '';
+    let out = '';
+    for (let i = 0; i < paths.length; i++) {
+      const [d, tr] = paths[i];
+      const trAttr = tr ? ` transform="${tr}"` : '';
+      out += `<path d="${d}" fill="${f}" class="${clsName}"${opAttr}${trAttr}${stAttr}/>`;
+    }
+    return out;
+  }
+
   return {
     uid,
     K,
@@ -108,5 +125,6 @@ export function createHelpers(uid = 'p0_', randSeed = 123) {
     mirrorPart,
     marks,
     organicMarks,
+    vec,
   };
 }

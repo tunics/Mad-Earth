@@ -5,13 +5,13 @@ const saturation = Float32Array.from({ length: 2049 }, (_, i) =>
 );
 
 // Two serial dry/wet stages, so the metallic signal can also go through the radio.
-export function connectLabFilters(ctx: AudioContext, input: AudioNode, output: AudioNode, algenib: boolean) {
+export function connectLabFilters(ctx: AudioContext, input: AudioNode, output: AudioNode) {
   const sum = ctx.createGain();
   const plain = ctx.createGain();
   input.connect(plain).connect(sum);
   const metallic = ctx.createGain();
   const carrier = ctx.createOscillator();
-  if (algenib) {
+  {
     const mod = ctx.createGain();
     mod.gain.value = 0;
     carrier.frequency.value = 43;
@@ -44,7 +44,7 @@ export function connectLabFilters(ctx: AudioContext, input: AudioNode, output: A
   let first = true;
   return {
     update(settings: LabFilters) {
-      const m = settings.bypass || !algenib ? 0 : settings.metal / 100;
+      const m = settings.bypass ? 0 : settings.metal / 100;
       const r = settings.bypass ? 0 : settings.radio / 100;
       const set = (node: GainNode, value: number) => {
         if (first) node.gain.value = value;
@@ -57,7 +57,7 @@ export function connectLabFilters(ctx: AudioContext, input: AudioNode, output: A
       first = false;
     },
     dispose() {
-      if (algenib) carrier.stop();
+      carrier.stop();
       carrier.disconnect();
       direct.disconnect();
       radio.disconnect();

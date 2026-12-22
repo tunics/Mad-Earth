@@ -1,6 +1,7 @@
+import {piecesFor} from './fragments';
 import type { Status } from './studioPublish';
 import seed from './cabin.json';
-import { draft, events, loadProject, pathOf, replies, voiceStore, type Project, type Line, type Catalog } from './voiceManifest';
+import { retireAlternates, draft, events, loadProject, pathOf, replies, voiceStore, type Project, type Line, type Catalog } from './voiceManifest';
 import type { LocaleId } from '../i18n';
 
 export type Book = typeof seed;
@@ -65,7 +66,7 @@ export function changes(project:Project, base:Catalog) {
   const previous = new Map(events.flatMap(cue=>(base[cue]??[]).map(l=>[l.id,JSON.stringify([cue,l])] as const)));
   const ids = new Set<string>();
   for (const cue of events) for (const l of project.catalog[cue]??[]) {
-    if (previous.get(l.id)!==JSON.stringify([cue,l]) || (l.audio&&project.files[pathOf(l)]) ||
+    if ((l.variant&&piecesFor(l.variant).some(p=>project.files['narrator/'+p.audio])) || previous.get(l.id)!==JSON.stringify([cue,l]) || (l.audio&&project.files[pathOf(l)]) ||
         (l.alternate&&project.files[pathOf(l,true)])) ids.add(l.id);
     previous.delete(l.id);
   }
@@ -84,6 +85,7 @@ export async function openStudio(locale:LocaleId,status?:Status) {
   const book = existing ?? migrateBook(localStorage.getItem(storage));
   if(!existing && locale==='pt-BR') await voiceStore(bookKey,book,true);
   const working = await voiceStore<Project>(workingKey(locale));
+  if(working)retireAlternates(working);
   return {published,book,working,active,local:!!saved,status};
 }
 

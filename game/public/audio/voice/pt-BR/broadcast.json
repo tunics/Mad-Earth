@@ -150,7 +150,7 @@
     {
       "id": "br01_weapons_2_n",
       "speaker": "narrator",
-      "text": "Armas liberadas! Quem vai disparar primeiro?",
+      "text": "Armas liberadas! Gatilho remoto ativo no camarote!",
       "audio": "br01_weapons_2_n.wav",
       "responses": [
         "br01_weapons_2_c"
@@ -159,7 +159,7 @@
     {
       "id": "br01_weapons_2_c",
       "speaker": "commentator",
-      "text": "Calma, rapazes. Não tem vergonha nenhuma em ser o segundo.",
+      "text": "O humano dirige. O chefe escolhe quem explode.",
       "audio": "br01_weapons_2_c.wav"
     },
     {
@@ -185,7 +185,6 @@
       "text": "Segunda volta! Armas liberadas!",
       "emotion": "excited",
       "audio": "weapons_3.wav",
-      "alternate": "weapons_3_puck.wav",
       "responses": [
         "weapons_4"
       ],
@@ -197,7 +196,6 @@
       "text": "Eu gostava mais quando eles só dirigiam.",
       "emotion": "sad",
       "audio": "weapons_4.wav",
-      "alternate": "weapons_4_whisper.wav",
       "weight": 0.3
     },
     {
@@ -211,7 +209,48 @@
       "id": "line_b8c56da723b24c2f83ecedbd2232b61d",
       "speaker": "commentator",
       "text": "Lá ele mil vezes...",
-      "audio": "studio_line_b8c56da723b24c2f83ecedbd2232b61d.wav"
+      "audio": "studio_line_b8c56da723b24c2f83ecedbd2232b61d.wav",
+      "weight": 0.75
+    },
+    {
+      "id": "line_7661ba28f98c44a698482de87daea7f1",
+      "speaker": "narrator",
+      "text": "Segunda volta! Armas liberadas! Agora o bicho vai pegar!",
+      "audio": "studio_line_7661ba28f98c44a698482de87daea7f1.wav",
+      "responses": [
+        "line_bd8b7f734ab84432b5762bf2c5e18160"
+      ]
+    },
+    {
+      "id": "line_bd8b7f734ab84432b5762bf2c5e18160",
+      "speaker": "commentator",
+      "text": "É quando o filho chora e a mãe... bom... vê. Porque tá sendo transmitido...",
+      "audio": "studio_line_bd8b7f734ab84432b5762bf2c5e18160.wav"
+    },
+    {
+      "id": "line_67fadaeb16ae4d8cabae55915ab0a0ae",
+      "speaker": "narrator",
+      "text": "Liberou o armamento! Hora de ver quem aguenta levar ferro!",
+      "audio": "studio_line_67fadaeb16ae4d8cabae55915ab0a0ae.wav",
+      "responses": [
+        "line_861b3b5ffa174752a581caefeb3e2a23",
+        "line_b8c56da723b24c2f83ecedbd2232b61d"
+      ]
+    },
+    {
+      "id": "line_dd3b075ea6ff46ffb0d4237b2278f7e5",
+      "speaker": "narrator",
+      "text": "Segunda volta! Armas liberadas! Quem piscar, vira fumaça!",
+      "audio": "studio_line_dd3b075ea6ff46ffb0d4237b2278f7e5.wav",
+      "responses": [
+        "line_dd428b35e1454d43b105f6fe811b1d84"
+      ]
+    },
+    {
+      "id": "line_dd428b35e1454d43b105f6fe811b1d84",
+      "speaker": "commentator",
+      "text": "Ainda bem que eu não pisco",
+      "audio": "studio_line_dd428b35e1454d43b105f6fe811b1d84.wav"
     }
   ],
   "kill": [
@@ -227,23 +266,23 @@
           {
             "kind": "title",
             "key": "Imortal de Mad Earth",
-            "name": "Imortal de Mad Earth",
+            "name": "Imorrível",
             "article": "o",
-            "speech": "Imortal de Mad Earth",
+            "speech": "Imorrível",
             "category": "legend",
             "id": "title_001",
-            "en": "The Immortal of Mad Earth",
+            "en": "The Unkillable",
             "gender": "M"
           },
           {
             "kind": "title",
             "key": "Imortal de Mad Earth",
-            "name": "Imortal de Mad Earth",
+            "name": "Imorrível",
             "article": "a",
-            "speech": "Imortal de Mad Earth",
+            "speech": "Imorrível",
             "category": "legend",
             "id": "title_001",
-            "en": "The Immortal of Mad Earth",
+            "en": "The Unkillable",
             "gender": "F"
           },
           {
@@ -1462,23 +1501,23 @@
           {
             "kind": "title",
             "key": "Imortal de Mad Earth",
-            "name": "Imortal de Mad Earth",
+            "name": "Imorrível",
             "article": "o",
-            "speech": "Imortal de Mad Earth",
+            "speech": "Imorrível",
             "category": "legend",
             "id": "title_001",
-            "en": "The Immortal of Mad Earth",
+            "en": "The Unkillable",
             "gender": "M"
           },
           {
             "kind": "title",
             "key": "Imortal de Mad Earth",
-            "name": "Imortal de Mad Earth",
+            "name": "Imorrível",
             "article": "a",
-            "speech": "Imortal de Mad Earth",
+            "speech": "Imorrível",
             "category": "legend",
             "id": "title_001",
-            "en": "The Immortal of Mad Earth",
+            "en": "The Unkillable",
             "gender": "F"
           },
           {
@@ -2692,7 +2731,7 @@
       "audio": "br01_kill_5_n.wav",
       "variant": {
         "pattern": "Abriu uma vaga na equipe {team}!",
-        "gap": 65,
+        "gap": 10,
         "entries": [
           {
             "kind": "team",
@@ -2900,7 +2939,7 @@
     {
       "id": "br01_multi_2_c",
       "speaker": "commentator",
-      "text": "Manda duas. Por favor.",
+      "text": "Ambulância ou o carro do IML?",
       "audio": "br01_multi_2_c.wav"
     },
     {
@@ -2935,7 +2974,7 @@
       "audio": "br01_famous_1_n.wav",
       "variant": {
         "pattern": "Caiu uma estrela da equipe {team}! Que perda pros fãs!",
-        "gap": 65,
+        "gap": 20,
         "entries": [
           {
             "kind": "team",
@@ -3086,7 +3125,7 @@
     {
       "id": "br01_famous_1_c",
       "speaker": "commentator",
-      "text": "Pra família também. Se sobrar tempo no programa.",
+      "text": "Não deixe de comprar sua camiseta preta",
       "audio": "br01_famous_1_c.wav"
     },
     {
@@ -3116,23 +3155,23 @@
           {
             "kind": "title",
             "key": "Imortal de Mad Earth",
-            "name": "Imortal de Mad Earth",
+            "name": "Imorrível",
             "article": "o",
-            "speech": "Imortal de Mad Earth",
+            "speech": "Imorrível",
             "category": "legend",
             "id": "title_001",
-            "en": "The Immortal of Mad Earth",
+            "en": "The Unkillable",
             "gender": "M"
           },
           {
             "kind": "title",
             "key": "Imortal de Mad Earth",
-            "name": "Imortal de Mad Earth",
+            "name": "Imorrível",
             "article": "a",
-            "speech": "Imortal de Mad Earth",
+            "speech": "Imorrível",
             "category": "legend",
             "id": "title_001",
-            "en": "The Immortal of Mad Earth",
+            "en": "The Unkillable",
             "gender": "F"
           },
           {
@@ -4321,7 +4360,7 @@
     {
       "id": "br01_famous_3_c",
       "speaker": "commentator",
-      "text": "Vou guardar a foto. A de antes.",
+      "text": "Vou guardar a foto.",
       "audio": "br01_famous_3_c.wav"
     },
     {
@@ -4346,23 +4385,23 @@
           {
             "kind": "title",
             "key": "Imortal de Mad Earth",
-            "name": "Imortal de Mad Earth",
+            "name": "Imorrível",
             "article": "o",
-            "speech": "Imortal de Mad Earth",
+            "speech": "Imorrível",
             "category": "legend",
             "id": "title_001",
-            "en": "The Immortal of Mad Earth",
+            "en": "The Unkillable",
             "gender": "M"
           },
           {
             "kind": "title",
             "key": "Imortal de Mad Earth",
-            "name": "Imortal de Mad Earth",
+            "name": "Imorrível",
             "article": "a",
-            "speech": "Imortal de Mad Earth",
+            "speech": "Imorrível",
             "category": "legend",
             "id": "title_001",
-            "en": "The Immortal of Mad Earth",
+            "en": "The Unkillable",
             "gender": "F"
           },
           {
@@ -5572,16 +5611,17 @@
     {
       "id": "br01_lucky_3_n",
       "speaker": "narrator",
-      "text": "Escapou por um fio! Deu tempo de tirar!",
+      "text": "Nossa! Por um triz conseguiu sobreviver.",
       "audio": "br01_lucky_3_n.wav",
       "responses": [
-        "br01_lucky_3_c"
+        "br01_lucky_3_c",
+        "lucky_11"
       ]
     },
     {
       "id": "br01_lucky_3_c",
       "speaker": "commentator",
-      "text": "Meu criador dizia isso. Hoje paga duas pensões.",
+      "text": "Só a cueca não sobreviveu.",
       "audio": "br01_lucky_3_c.wav"
     },
     {
@@ -5591,7 +5631,8 @@
       "emotion": "surprised",
       "audio": "lucky_10.wav",
       "responses": [
-        "lucky_11"
+        "lucky_11",
+        "br01_lucky_3_c"
       ],
       "weight": 0.3
     },
@@ -5617,7 +5658,7 @@
     {
       "id": "br01_final_1_c",
       "speaker": "commentator",
-      "text": "Li isso no manual da lua de mel.",
+      "text": "Lá ele infinito",
       "audio": "br01_final_1_c.wav"
     },
     {
@@ -5794,6 +5835,36 @@
       "emotion": "excited",
       "audio": "final_12.wav",
       "weight": 0.3
+    },
+    {
+      "id": "line_b41c8e1b7aa94009b891d5ed73cfdc66",
+      "speaker": "narrator",
+      "text": "Última volta! Segura a emoção, galáxia. Tudo pode mudar!",
+      "responses": [
+        "line_91492b1e7513498b8518325a75556ef6"
+      ],
+      "audio": "studio_line_b41c8e1b7aa94009b891d5ed73cfdc66.wav"
+    },
+    {
+      "id": "line_91492b1e7513498b8518325a75556ef6",
+      "speaker": "commentator",
+      "text": "Principalmente o número de sobreviventes.",
+      "audio": "studio_line_91492b1e7513498b8518325a75556ef6.wav"
+    },
+    {
+      "id": "line_e31874a84cd247ce9ca28a7e3a77897b",
+      "speaker": "narrator",
+      "text": "Última volta! Os pilotos ainda estão dando show na pista!",
+      "responses": [
+        "line_ce861e94fa534cd881b32572bba6208a"
+      ],
+      "audio": "studio_line_e31874a84cd247ce9ca28a7e3a77897b.wav"
+    },
+    {
+      "id": "line_ce861e94fa534cd881b32572bba6208a",
+      "speaker": "commentator",
+      "text": "Os que ainda têm motor, pelo menos.",
+      "audio": "studio_line_ce861e94fa534cd881b32572bba6208a.wav"
     }
   ],
   "finish": [
@@ -5970,23 +6041,23 @@
           {
             "kind": "title",
             "key": "Imortal de Mad Earth",
-            "name": "Imortal de Mad Earth",
+            "name": "Imorrível",
             "article": "o",
-            "speech": "Imortal de Mad Earth",
+            "speech": "Imorrível",
             "category": "legend",
             "id": "title_001",
-            "en": "The Immortal of Mad Earth",
+            "en": "The Unkillable",
             "gender": "M"
           },
           {
             "kind": "title",
             "key": "Imortal de Mad Earth",
-            "name": "Imortal de Mad Earth",
+            "name": "Imorrível",
             "article": "a",
-            "speech": "Imortal de Mad Earth",
+            "speech": "Imorrível",
             "category": "legend",
             "id": "title_001",
-            "en": "The Immortal of Mad Earth",
+            "en": "The Unkillable",
             "gender": "F"
           },
           {
@@ -7182,7 +7253,10 @@
       "id": "br01_finish_3_n",
       "speaker": "narrator",
       "text": "Cruzou a linha! Pode soltar o grito!",
-      "audio": "br01_finish_3_n.wav"
+      "audio": "br01_finish_3_n.wav",
+      "responses": [
+        "line_1f341471e8ae40cb916ccbb3d70634a0"
+      ]
     },
     {
       "id": "finish_13",
@@ -7202,6 +7276,12 @@
       "emotion": "sad",
       "audio": "finish_14.wav",
       "weight": 0.3
+    },
+    {
+      "id": "line_1f341471e8ae40cb916ccbb3d70634a0",
+      "speaker": "commentator",
+      "text": "Yupi!",
+      "audio": "studio_line_1f341471e8ae40cb916ccbb3d70634a0.wav"
     }
   ],
   "poor": [
@@ -7390,7 +7470,7 @@
       "audio": "br01_underdog_1_n.wav",
       "variant": {
         "pattern": "Olha a equipe {team} na liderança! Quem apostou nessa equipe?",
-        "gap": 65,
+        "gap": 20,
         "entries": [
           {
             "kind": "team",
@@ -7729,28 +7809,28 @@
       "audio": "br01_oil_2_n.wav",
       "variant": {
         "pattern": "Olha o óleo! {title} tenta segurar a traseira!",
-        "gap": 65,
+        "gap": 5,
         "entries": [
           {
             "kind": "title",
             "key": "Imortal de Mad Earth",
-            "name": "Imortal de Mad Earth",
+            "name": "Imorrível",
             "article": "o",
-            "speech": "Imortal de Mad Earth",
+            "speech": "Imorrível",
             "category": "legend",
             "id": "title_001",
-            "en": "The Immortal of Mad Earth",
+            "en": "The Unkillable",
             "gender": "M"
           },
           {
             "kind": "title",
             "key": "Imortal de Mad Earth",
-            "name": "Imortal de Mad Earth",
+            "name": "Imorrível",
             "article": "a",
-            "speech": "Imortal de Mad Earth",
+            "speech": "Imorrível",
             "category": "legend",
             "id": "title_001",
-            "en": "The Immortal of Mad Earth",
+            "en": "The Unkillable",
             "gender": "F"
           },
           {
@@ -8933,7 +9013,7 @@
         ]
       },
       "responses": [
-        "br01_oil_2_c"
+        "br01_oil_1_c"
       ]
     },
     {
@@ -8971,23 +9051,23 @@
           {
             "kind": "title",
             "key": "Imortal de Mad Earth",
-            "name": "Imortal de Mad Earth",
+            "name": "Imorrível",
             "article": "o",
-            "speech": "Imortal de Mad Earth",
+            "speech": "Imorrível",
             "category": "legend",
             "id": "title_001",
-            "en": "The Immortal of Mad Earth",
+            "en": "The Unkillable",
             "gender": "M"
           },
           {
             "kind": "title",
             "key": "Imortal de Mad Earth",
-            "name": "Imortal de Mad Earth",
+            "name": "Imorrível",
             "article": "a",
-            "speech": "Imortal de Mad Earth",
+            "speech": "Imorrível",
             "category": "legend",
             "id": "title_001",
-            "en": "The Immortal of Mad Earth",
+            "en": "The Unkillable",
             "gender": "F"
           },
           {
@@ -10371,23 +10451,23 @@
           {
             "kind": "title",
             "key": "Imortal de Mad Earth",
-            "name": "Imortal de Mad Earth",
+            "name": "Imorrível",
             "article": "o",
-            "speech": "Imortal de Mad Earth",
+            "speech": "Imorrível",
             "category": "legend",
             "id": "title_001",
-            "en": "The Immortal of Mad Earth",
+            "en": "The Unkillable",
             "gender": "M"
           },
           {
             "kind": "title",
             "key": "Imortal de Mad Earth",
-            "name": "Imortal de Mad Earth",
+            "name": "Imorrível",
             "article": "a",
-            "speech": "Imortal de Mad Earth",
+            "speech": "Imorrível",
             "category": "legend",
             "id": "title_001",
-            "en": "The Immortal of Mad Earth",
+            "en": "The Unkillable",
             "gender": "F"
           },
           {

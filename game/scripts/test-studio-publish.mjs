@@ -1,4 +1,7 @@
 // node --experimental-strip-types scripts/test-studio-publish.mjs
+import {entriesOf,editName,file,clip,stateOf,toWave} from '../src/audio/studioNames.ts';
+import {resolveCall} from '../src/audio/fragments.ts';
+import {options,emptyBatch,plan,defaultModel} from '../src/audio/studioBatch.ts';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -24,11 +27,38 @@ try{
   const manifest=read('broadcast.json');
   const [key,second]=[...assetsFor(initial.catalog)].filter(k=>k.endsWith('.wav'));
   const first=read(key);
-  const edited=structuredClone(initial.catalog);
+  const names=entriesOf(initial.catalog);
+  const f=names.find(n=>n.key==='Ceifador'&&n.gender==='F');
+  const m=names.find(n=>n.key==='Ceifador'&&n.gender==='M');
+  const team=names.find(n=>n.key==='bls');
+  const inventory=new Set(initial.inventory);
+  assert.equal(stateOf({files:{}},f,f,inventory),'Gravado');
+  assert.equal(stateOf({files:{}},f,f,new Set()),'Ausente');
+  const modified=editName(editName(initial.catalog,f,{name:'Foice',speech:'Foice',en:'The Scythe'}),team,{speech:'Teste de equipe'});
+  const newF=entriesOf(modified).find(n=>n.key===f.key&&n.gender==='F');
+  const newTeam=entriesOf(modified).find(n=>n.key===team.key);
+  assert.equal(clip(newF).speech,'a Foice');
+  assert.equal(stateOf({files:{}},newF,f,inventory),'Regravar');
+  for(const l of Object.values(modified).flat()){
+    if(!l.variant)continue;
+    if(l.variant.pattern.includes('{title}')){
+      const call=gender=>resolveCall(l.variant,{title:f.key,gender});
+      assert.ok(call('F').parts.some(p=>p.audio===clip(newF).audio));
+      assert.ok(call('M').parts.some(p=>p.audio===clip(m).audio));
+      for(const gender of ['M','F'])assert.match(resolveCall(l.variant,{title:f.key,gender},'en').text,/The Scythe/);
+    }else assert.match(resolveCall(l.variant,{team:team.key}).text,/Blessed Slaughter/);
+  }
+  const keys=[file(newF),file(newTeam)];
+  const items=options({catalog:modified,files:{}},JSON.parse(fs.readFileSync(new URL('../src/audio/cabin.json',import.meta.url))));
+  assert.equal(plan(keys,items,emptyBatch(),defaultModel).length,2);
+  const wav=toWave({duration:1,getChannelData:()=>new Float32Array(24000).fill(.3)});
+  assert.equal(wav.size,48044);
+  assert.throws(()=>request({action:'save',locale,catalog:modified,revision:initial.revision}),/ausente/);
+  const edited=structuredClone(modified);
   const a={id:'demo',speaker:'narrator',text:'Teste',audio:'demo.wav',responses:['reply'],weight:2,maxPlays:2,cooldown:4};
   const b={id:'reply',speaker:'commentator',text:'Resposta',conditions:{lap:'final'}};
   edited.start.push(a,b);
-  assert.equal(reviewChanges(initial.catalog,edited).length,2);
+  assert.equal(reviewChanges(modified,edited).length,2);
   const save={action:'save',locale,catalog:edited,revision:initial.revision};
   assert.throws(()=>request({...save,locale:'../'}),/Idioma/);
   assert.throws(()=>request(save),/ausente/);
@@ -41,8 +71,9 @@ try{
   assert.throws(()=>request(save),/repetições/);
   delete b.maxPlays;
   assert.deepEqual(status(),initial);
-  const files={'narrator/demo.wav':first.toString('base64'),[key]:read(second).toString('base64')};
+  const files={[keys[0]]:Buffer.from(await wav.arrayBuffer()).toString('base64'),[keys[1]]:first.toString('base64'),'narrator/demo.wav':first.toString('base64'),[key]:read(second).toString('base64')};
   const result=request({...save,files});
+  assert.ok(keys.every(k=>result.inventory.includes(k)));
   assert.deepEqual(read(key),read(second));
   assert.deepEqual(read('narrator/demo.wav'),first);
   assert.deepEqual(status().catalog,edited);

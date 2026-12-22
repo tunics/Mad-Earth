@@ -1,3 +1,5 @@
+import {previewCall} from '../../audio/studioDynamics';
+import {splitCall} from '../../audio/fragments';
 import { reviews, reviewOf, type Review, type Batch } from '../../audio/studioBatch';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, AudioLines, Check, ChevronsRight, ListMusic, MessageCircle, MoreHorizontal, Pause, Pencil, Play, Plus, Search, Star, X } from 'lucide-react';
@@ -19,10 +21,10 @@ export function useView(locale:LocaleId){
   function star(id:string){set(v=>({...v,stars:v.stars.includes(id)?v.stars.filter(i=>i!==id):[...v.stars,id]}))}
   return {view,patch,star};
 }
-const take=(line:Line)=>({line,alt:preferredTake(line)});
+
 const audible=(l:Line)=>!!l.audio;
 type Props={
-  marks:Batch;onMark:(line:Line,status:Review)=>void;
+  inventory?:string[]; marks:Batch;onMark:(line:Line,status:Review)=>void;
   rows:StudioRow[]; project:Project; locale:LocaleId; names:Record<Cue,string>; deck:Transport;
   viewState:ReturnType<typeof useView>; changed:Set<string>; active:boolean; blocked:boolean;
   edit:(row?:StudioRow)=>void; retake?:(keys:string[])=>void; first:React.MutableRefObject<()=>void>;
@@ -50,7 +52,15 @@ function Duration({t,project,locale,known}:{t:Take;project:Project;locale:Locale
   return <span ref={ref} className="ms-duration">{known?known.toFixed(1)+'s':value||'…'}</span>
 }
 
-export function Library({marks,onMark,rows,project,locale,names,deck:d,viewState,changed,active,blocked,edit,retake,first}:Props){
+export function Library({inventory,marks,onMark,rows,project,locale,names,deck:d,viewState,changed,active,blocked,edit,retake,first}:Props){
+  function take(line:Line):Take{
+    const v=line.variant;
+    if(locale==='pt-BR'&&v?.entries.length){
+      const {parts,text}=splitCall(v.pattern,v.entries[0]);
+      return {line,label:'Montagem',assembly:{parts,text,gap:v.gap,files:{}}};
+    }
+    return {line,alt:preferredTake(line)};
+  }
   const {view:v,patch,star}=viewState;
   const [selected,select]=useState<string[]>([]);
   const [detail,show]=useState('');
@@ -109,7 +119,7 @@ export function Library({marks,onMark,rows,project,locale,names,deck:d,viewState
   }
   function listen(l:Line){
     point(l.id);
-    if(d.take?.line===l && !!d.take.alt===preferredTake(l))d.toggle();
+    if(d.take?.line===l && (d.take.assembly||!!d.take.alt===preferredTake(l)))d.toggle();
     else if(l.audio)d.play(queue,playable.indexOf(l),false);
   }
   first.current=()=>{if(focused?.line.audio)listen(focused.line);else if(queue.length)d.play(queue,0,false)};
@@ -146,6 +156,8 @@ export function Library({marks,onMark,rows,project,locale,names,deck:d,viewState
     select(ids.every(id=>selected.includes(id))?selected.filter(i=>!ids.includes(i)):[...new Set([...selected,...ids])]);
   }
   const count=chosen.length;
+  const missing=[...new Set(chosen.flatMap(t=>t.assembly&&t.line.variant
+    ?previewCall(project,t.line.variant,0,inventory).missing.filter(k=>!marks.entries[k]?.phase):[]))];
   const pending=rows.filter(r=>reviewOf(marks,r.line)==='Pendente').length;
   return <section className="ms-library" hidden={!active}>
     <div className="ms-heading ms-between">
@@ -179,7 +191,8 @@ export function Library({marks,onMark,rows,project,locale,names,deck:d,viewState
     </div>
     {count>0&&<div className="ms-batch ms-actions"><b>{count} na seleção</b>
       <button onClick={()=>d.play(chosen)}><Play/> Ouvir seleção</button>
-      {retake&&<button onClick={()=>{retake(chosen.map(fileKey));select([])}}><ChevronsRight/> Preparar lote</button>}
+      {retake&&missing.length>0&&<button onClick={()=>retake(missing)}>Preparar trechos ausentes ({missing.length})</button>}
+      {retake&&<button onClick={()=>{retake(chosen.map(t=>pathOf(t.line,!!t.alt)));select([])}}><ChevronsRight/> Preparar lote{chosen.some(t=>t.assembly)?' (reserva nas dinâmicas)':''}</button>}
       <button className="ml-auto" onClick={()=>select([])}>Limpar <X/></button>
     </div>}
     <div ref={list} tabIndex={-1} className="ms-table" role="table" aria-label="Catálogo de falas">
@@ -192,7 +205,7 @@ export function Library({marks,onMark,rows,project,locale,names,deck:d,viewState
         const t=take(l),review=reviewOf(marks,l);
         return <div key={id+'-'+i} className={'ms-cols ms-row'+(on?' is-on':'')+(focus===id?' is-focused':'')} role="row" onClick={()=>point(id)}>
           <input type="checkbox" disabled={!l.audio} aria-label={'Selecionar '+id} checked={selected.includes(id)} onChange={()=>select(selected.includes(id)?selected.filter(x=>x!==id):[...selected,id])}/>
-          <button className="ms-listen" title={l.audio?(on&&d.playing?'Pausar':'Ouvir fala'):'Somente legenda'} disabled={!l.audio} onClick={()=>listen(l)}>
+          <button className="ms-listen" title={l.audio?(on&&d.playing?'Pausar':t.assembly?'Ouvir montagem':'Ouvir fala'):'Somente legenda'} disabled={!l.audio} onClick={()=>listen(l)}>
             {on&&d.playing?<Pause/>:<Play/>}
           </button>
           <div><span className={'ms-role '+l.speaker}><i/>{roleName(l)}</span>
@@ -201,13 +214,13 @@ export function Library({marks,onMark,rows,project,locale,names,deck:d,viewState
               {reviews.map(r=><option key={r}>{r}</option>)}
             </select></div>
           <button className="ms-text" title={id+' · '+(l.audio||'Só legenda')} onClick={()=>show(id)}>
-            <span>{conversations&&prev.length>0?'↳  ':''}{l.text||'Sem texto'}</span>
+            <span>{conversations&&prev.length>0?'↳  ':''}{l.variant?.pattern||l.text||'Sem texto'}</span>
             {(!l.audio||l.variant||changed.has(id)||suggestion||l.alternate)&&<small>
-              {[!l.audio?'Só legenda':'',l.variant?'Dinâmica':'',changed.has(id)?'Modificada':'',suggestion?'Revisar roteiro':'',l.alternate?'2 versões':''].filter(Boolean).join(' · ')}
+              {[!l.audio?(l.variant?'Sem reserva':'Só legenda'):'',l.variant?'Dinâmica':'',changed.has(id)?'Modificada':'',suggestion?'Revisar roteiro':'',l.alternate?'2 versões':''].filter(Boolean).join(' · ')}
             </small>}
           </button>
           <span className="ms-event">{names[cue]}</span>
-          {l.audio?<Duration t={t} project={project} locale={locale} known={d.durations[fileKey(t)]}/>:<span className="ms-duration">—</span>}
+          {t.assembly?<span className="ms-duration">{d.durations[fileKey(t)]?.toFixed(1)??"—"}</span>:l.audio?<Duration t={t} project={project} locale={locale} known={d.durations[fileKey(t)]}/>:<span className="ms-duration">—</span>}
           <div className="ms-actions">
             <button title="Marcar para revisão" aria-pressed={starred(id)} onClick={()=>star(id)}><Star fill={starred(id)?'currentColor':'none'}/></button>
             <button title={dialog?'Ver diálogo':'Detalhes'} onClick={()=>show(id)}>{dialog?<MessageCircle/>:<MoreHorizontal/>}</button>
@@ -224,9 +237,9 @@ export function Library({marks,onMark,rows,project,locale,names,deck:d,viewState
         {chain.length>1&&<button className="ms-primary" disabled={!chain.every(audible)} onClick={()=>d.play(chain.map(take))}><Play/> Ouvir sequência</button>}
         {chain.map(l=><section key={l.id} className={l===item.line?'current':''}>
           <div className="ms-between"><b className={l.speaker}>{roleName(l)}</b><span>{l.audio?voiceName(take(l)):'Só legenda'}</span></div>
-          <p>{l.text}</p>
+          <p>{l.variant&&<><b>{l.variant.pattern}</b><br/>Reserva · </>}{l.text}</p>
           <div className="ms-actions">
-            {l.audio&&<button className="ms-btn" onClick={()=>d.play([{line:l}])}><Play/> {l.alternate?'Original':'Ouvir'}</button>}
+            {l.audio&&<button className="ms-btn" onClick={()=>d.play([{line:l}])}><Play/> {l.variant?'Ouvir reserva':l.alternate?'Original':'Ouvir'}</button>}
             {l.alternate&&<button className="ms-btn" onClick={()=>d.play([{line:l,alt:true}])}><Play/> {voiceName({line:l,alt:true})}</button>}
             <button title="Editar fala" onClick={()=>edit(rows.find(r=>r.line===l))}><Pencil/></button>
             {l!==item.line&&<button title="Selecionar esta fala" onClick={()=>show(l.id)}><ArrowRight/></button>}
@@ -235,8 +248,8 @@ export function Library({marks,onMark,rows,project,locale,names,deck:d,viewState
         </section>)}
         {[...item.prev,...item.next].filter(l=>!cycle.has(l.id)).map(l=><button key={l.id} onClick={()=>show(l.id)}><ArrowRight/> {l.text}</button>)}
         {item.suggestion&&<section><b>Roteiro local para revisar</b><p>{item.suggestion}</p><small>A legenda da corrida foi preservada.</small></section>}
-        {item.line.variant&&<section><b>Montagem dinâmica</b><p>{item.line.variant.pattern}</p><small>A prévia da lista usa a gravação de reserva.</small></section>}
-        {retake&&item.line.audio&&<button className="ms-btn" onClick={()=>retake([fileKey(take(item.line))])}><AudioLines/> Preparar nova tomada</button>}
+        {item.line.variant&&<section><button className="ms-primary" onClick={()=>{show('');edit(item)}}>Editar montagem e testar nomes</button></section>}
+        {retake&&item.line.audio&&<button className="ms-btn" onClick={()=>retake([pathOf(item.line,!!take(item.line).alt)])}><AudioLines/> {item.line.variant?"Preparar reserva":"Preparar nova tomada"}</button>}
         <button className="ms-btn" onClick={()=>show('')}><Check/> Concluir</button>
       </aside>
     </div>}

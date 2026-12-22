@@ -39,7 +39,7 @@ export function VoiceSettings() {
   };
   return (
     <div className="text-xs text-zinc-200 space-y-3 normal-case font-sans">
-      {(['enabled', 'captions', 'puck', 'whisper'] as const).map((k, i) => (
+      {(['enabled', 'captions'] as const).map((k, i) => (
         <label key={k} className="flex items-center gap-2">
           <input
             className="accent-amber-400"
@@ -52,14 +52,10 @@ export function VoiceSettings() {
               ? [
                   'Cabine ativa',
                   'Legendas',
-                  'Preferir Puck quando disponível',
-                  'Algenib meio-sussurro quando disponível',
                 ]
               : [
                   'Broadcast on',
                   'Subtitles',
-                  'Prefer Puck when available',
-                  'Prefer breathy Algenib when available',
                 ])[i]
           }
         </label>

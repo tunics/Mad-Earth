@@ -1,3 +1,4 @@
+import {DynamicEditor} from './DynamicEditor';
 import {takePath,reviews,type Review} from '../../audio/studioBatch';
 import { useRef, useState } from 'react';
 import { AudioLines, ChevronLeft, FileAudio, Play, Plus, Trash2, X } from 'lucide-react';
@@ -44,6 +45,7 @@ function RuleFields({values,set}:{values:Conditions;set:(c:Conditions)=>void}){
 }
 
 type Props={
+  dynamic?:boolean; inventory?:string[]; batch?:import('../../audio/studioBatch').Batch;
   project:Project; row:StudioRow; names:Record<Cue,string>; deck:Transport; book:Book;
   save:(p:Project)=>void; select:(id:string)=>void; prepare?:(keys:string[])=>void;
   review:Review;mark:(status:Review)=>void;
@@ -53,7 +55,7 @@ type Props={
 export const newId=()=> 'line_'+crypto.randomUUID().replaceAll('-','');
 
 
-export function LineEditor({row,project,deck,names,save,close,select,original,book,prepare,enqueue,queued,reserved,generation,review,mark}:Props){
+export function LineEditor({dynamic,inventory,batch,row,project,deck,names,save,close,select,original,book,prepare,enqueue,queued,reserved,generation,review,mark}:Props){
   const {line:l,cue,index,prev,next}=row;
   const {catalog:cat,files}=project;
   const [notice,say]=useState('');
@@ -79,8 +81,15 @@ export function LineEditor({row,project,deck,names,save,close,select,original,bo
     save({...project,catalog:{...cat,[cue]:[...updated,child]}});
     select(child.id);
   }
+  function leaveEditor(){
+    if(!original&&!l.variant&&!l.text.trim()&&!l.audio&&!next.length&&!l.direction&&!l.reading&&!l.emotion&&!l.conditions&&!l.weight&&!l.maxPlays){
+      if(confirm('Descartar esta fala vazia e remover o vínculo dela?'))discardBlank();
+      return;
+    }
+    close();
+  }
   function discardBlank(){
-    if(original||l.text.trim()||l.audio||next.length)return;
+    if(original||l.variant||l.text.trim()||l.audio||next.length)return;
     const catalog={...cat,[cue]:group.filter(a=>a!==l).map(a=>{
       if(!a.responses?.includes(l.id))return a;
       const responses=a.responses.filter(id=>id!==l.id);
@@ -125,9 +134,9 @@ export function LineEditor({row,project,deck,names,save,close,select,original,bo
   };
   return <aside className="ms-editor" aria-label="Editor de fala">
     <div className="ms-between ms-edit-top">
-      <button title="Voltar às falas" onClick={close}><ChevronLeft/> Falas</button>
+      <button title="Voltar às falas" onClick={leaveEditor}><ChevronLeft/> Falas</button>
       <b>{original?'Editar fala':'Nova fala'}</b>
-      <button title="Fechar editor" onClick={close}><X/></button>
+      <button title="Fechar editor" onClick={leaveEditor}><X/></button>
     </div>
     <div className="ms-scroll">
       <div className="ms-kicker">Transmissão de corrida</div>
@@ -140,12 +149,15 @@ export function LineEditor({row,project,deck,names,save,close,select,original,bo
         </select></label>
       </div>
       {locked?<p>Desvincule o diálogo para trocar o acontecimento ou o personagem.</p>:l.audio&&<p>O personagem está vinculado à gravação.</p>}
-      <label>Legenda<textarea rows={3} maxLength={800} placeholder="Escreva a fala…" value={l.text} onChange={e=>patch({text:e.target.value})}/></label>
+      {dynamic&&l.speaker==='narrator'&&(cue!=='end'||l.variant)&&<DynamicEditor line={l} project={project} deck={deck} patch={patch}
+        batch={batch} inventory={inventory} prepare={generation?prepare:undefined}/>}
+      {cue==="end"&&l.variant&&<p className="ms-warning">Este evento não identifica um piloto. A corrida usará a reserva.</p>}
+      <label>{l.variant?'Legenda de reserva':'Legenda'}<textarea rows={3} maxLength={800} placeholder="Escreva a fala…" value={l.text} onChange={e=>patch({text:e.target.value})}/></label>
       {row.suggestion&&<button className="ms-btn" title={row.suggestion} onClick={()=>patch({text:row.suggestion})}>Usar sugestão de Roteiros</button>}
       {original&&l.text!==original.text&&original.audio===l.audio&&l.audio&&<p className="ms-warning">A legenda mudou. Confira se a gravação ainda corresponde ao texto.</p>}
-      {l.variant&&<p>Montagem dinâmica · {l.variant.pattern}<br/>A edição da legenda e do áudio afeta a versão de reserva.</p>}
+
       <section>
-        <div className="ms-between"><b><AudioLines/> Gravação</b><span className={l.speaker}>{profile.voice}</span></div>
+        <div className="ms-between"><b><AudioLines/> {l.variant?"Gravação de reserva":"Gravação"}</b><span className={l.speaker}>{profile.voice}</span></div>
         <div className="ms-actions">
           {l.audio&&<button className="ms-btn" onClick={()=>deck.play(current)}><Play/> Atual</button>}
           {l.alternate&&<button className="ms-btn" onClick={()=>deck.play([{line:l,alt:true}])}>Alternativa</button>}
@@ -231,7 +243,7 @@ export function LineEditor({row,project,deck,names,save,close,select,original,bo
       <select aria-label="Revisão da fala" value={review} disabled={!l.text.trim()} onChange={e=>mark(e.target.value as Review)}>
         {reviews.map(r=><option key={r}>{r}</option>)}
       </select>
-      {!original&&!l.text.trim()&&!l.audio&&!next.length
+      {!original&&!l.variant&&!l.text.trim()&&!l.audio&&!next.length
         ?<button className="ms-btn" onClick={discardBlank}>Descartar fala vazia</button>
         :<button className="ms-primary" disabled={!l.text.trim()} onClick={close}>Concluir</button>}
     </div>

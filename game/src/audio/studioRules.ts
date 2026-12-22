@@ -28,6 +28,9 @@ export function checkStudio(catalog:Catalog){
       if((key==='lap'&&value!=='final'||key==='position')&&(!Number.isInteger(value)||Number(value)<1))
         throw Error('Use um número inteiro a partir de 1 · '+key+' · '+l.id);
     }
+    for(const e of l.variant?.entries??[]){
+      if(e.kind==='title'&&e.en!==undefined&&!e.en.trim())throw Error('Preencha o título em inglês · '+e.key);
+    }
     stack.add(l.id);
     for(const r of replies(catalog,l)){
       if(!l.responseGroup&&cues.get(r.id)!==cues.get(l.id))throw Error('Acontecimentos diferentes · '+l.id);

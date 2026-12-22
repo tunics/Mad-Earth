@@ -77,38 +77,40 @@ function pickWeighted(rng, items, gender) {
 export function normalizeDNA(input = {}) {
   return {
     version: 1,
-    seed: input.seed ?? 3,
+    seed: input.seed ?? 1,
     gender: input.gender ?? 'M',
-    name: input.name ?? 'MARCO RIBEIRO',
-    origin: input.origin ?? '03 / Brasil',
+    name: input.name ?? 'BRAWLER HQ',
+    origin: input.origin ?? '01 / Pipeline 2.4D Overlay',
     parts: {
-      face: 'marco_blocky',
-      hair: 'mohawk_marco',
-      eyes: 'fierce_marco',
-      brows: 'slanted_marco',
-      nose: 'sculpted_marco',
-      facialHair: 'marco_stache_stubble',
-      headgear: 'headset_marco',
-      suit: 'marco_collar',
+      face: 'brawler_hq',
+      hair: 'bald',
+      eyes: 'hq_expressive',
+      brows: 'hq_thick',
+      nose: 'hq_broad',
+      mouth: 'hq_expressive',
+      facialHair: 'none',
+      headgear: 'brawler_ears',
+      neck: 'brawler_neck',
+      suit: 'brawler_torso',
       ...(input.parts || {}),
     },
     marks: {
-      browScar: true,
-      noseTape: true,
+      browScar: false,
+      noseTape: false,
       cheekScar: false,
       earrings: false,
       warPaint: false,
       ...(input.marks || {}),
     },
     colors: {
-      skin: '#cc683b',
-      hair: '#b52142',
-      iris: '#f59821',
-      suit: '#ffae0e',
-      gear: '#ffbc14',
+      skin: '#dc925f',
+      hair: '#2a1d24',
+      iris: '#7a4522',
+      suit: '#dc925f',
+      gear: '#dc925f',
       rim: '#ff28b6',
-      bg: '#291332',
-      sun: '#ff7512',
+      bg: '#1c1528',
+      sun: '#ef7a1a',
       lip: '',
       ...(input.colors || {}),
     },
@@ -126,7 +128,9 @@ export function generatePilotDNA(seed = 1, { gender = 'U', teamPrimary, teamAcce
   const eyes = pickWeighted(rng, catalog.eyes, resolvedGender);
   const brows = pickWeighted(rng, catalog.brows, resolvedGender);
   const nose = pickWeighted(rng, catalog.noses, resolvedGender);
+  const mouth = pickWeighted(rng, catalog.mouths, resolvedGender);
   const headgear = pickWeighted(rng, catalog.headgear, resolvedGender);
+  const neck = pickWeighted(rng, catalog.necks, resolvedGender);
   const suit = pickWeighted(rng, catalog.suits, resolvedGender);
   const facialHair =
     resolvedGender === 'F'
@@ -149,8 +153,10 @@ export function generatePilotDNA(seed = 1, { gender = 'U', teamPrimary, teamAcce
       eyes: eyes.id,
       brows: brows.id,
       nose: nose.id,
+      mouth: mouth.id,
       facialHair: facialHair.id,
       headgear: headgear.id,
+      neck: neck.id,
       suit: suit.id,
     },
     marks: {

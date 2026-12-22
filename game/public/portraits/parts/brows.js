@@ -1,18 +1,30 @@
-export const brows = [
-  {
-    id: 'slanted_marco',
-    label: 'Inclinada Grossa (Marco)',
-    gender: 'M',
-    weight: 2,
+import { browSheets } from '../assets/brows_sheet/browsData.js';
+
+function makeSheetBrow(sheet) {
+  return {
+    id: sheet.id,
+    label: sheet.label,
+    gender: sheet.gender,
+    weight: 2.4,
+    hasPoses: true,
+    poseCount: sheet.poses.length,
     buildBrow(h) {
-      const { bk, hi, marks } = h;
-      return (
-        bk(
-          'M277 574L299 558 288 558 316 546 304 545 336 538 321 533 361 538 349 528 393 546 384 535 434 560 426 550Q480 586 512 586L505 602Q488 613 450 603L402 583 410 590 360 569 366 577 327 565 298 571 309 565Z'
-        ) +
-        hi('M305 554Q340 533 381 554L369 544 429 569 404 551 471 588 403 564 421 577 348 548Z', 0.15) +
-        marks(319, 549, 5, 1.6, 16, 35, 17)
-      );
+      const { part, vec } = h;
+      return sheet.poses
+        .map((pose, idx) => part(`brow0_p${idx}`, vec(pose.left, '#100b13', 'black')))
+        .join('');
     },
-  },
+    buildBrowRight(h) {
+      const { part, vec } = h;
+      return sheet.poses
+        .map((pose, idx) => part(`brow1_p${idx}`, vec(pose.right, '#100b13', 'black')))
+        .join('');
+    },
+  };
+}
+
+export const brows = [
+  makeSheetBrow(browSheets.hq_thick),
+  makeSheetBrow(browSheets.cyber_razor),
+  makeSheetBrow(browSheets.classic_curve),
 ];

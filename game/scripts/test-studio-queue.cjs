@@ -52,6 +52,36 @@ global.indexedDB={open(){
   assert.deepEqual(await voiceStore(queueKey),batch);
   assert.equal(await voiceStore('studio:queue:v1:en'),undefined);
   await assert.rejects(persist('pt-BR',{...batch,entries:{}}),/outra aba/);
+  require.extensions['.css']=()=>{};
+  const {MixRoom}=require('../src/components/studio/MixRoom.tsx');
+  const {indexCatalog}=require('../src/audio/studioProject.ts');
+  const {auditionItems}=require('../src/audio/studioBatch.ts');
+  const {settings,configure,channelFilters}=require('../src/audio/voicePlayer.ts');
+  const {assetsFor}=require('../src/audio/studioRules.ts');
+  const rows=indexCatalog(project.catalog);
+  const props={rows,book,queue:{batch},deck:{filters:{radio:0,metal:0,bypass:false}}};
+  assert.match(renderToStaticMarkup(createElement(MixRoom,props)),/Participação/);
+  assert.match(renderToStaticMarkup(createElement(MixRoom,{...props,tests:true})),/Importar teste/);
+  configure({commentatorMetal:.62,narratorRadio:.3});
+  assert.equal(channelFilters('narrator').radio,30);
+  assert.equal(channelFilters('narrator').metal,0);
+  assert.equal(channelFilters('commentator').metal,62);
+  assert.equal(channelFilters('commentator').radio,0);
+  assert.equal(channelFilters('commentator',{bypass:true,radio:0,metal:0}).metal,0);
+  assert.equal(settings.commentatorMetal,.62);
+  const tests=[...auditionItems(project,book)].filter(([,v])=>v.kind==='Teste');
+  assert.equal(tests.length,2);
+  for(const [k] of tests)assert.ok(!assetsFor(project.catalog).has(k));
+  const {NameLibrary}=require('../src/components/NameLibrary.tsx');
+  const {DynamicEditor}=require('../src/components/studio/DynamicEditor.tsx');
+  const lineWithTitle=Object.values(project.catalog).flat().find(l=>l.variant?.pattern.includes('{title}'));
+  const assembly=renderToStaticMarkup(createElement(DynamicEditor,{
+    project,line:lineWithTitle,deck:{},inventory:[],prepare(){},batch
+  }));
+  for(const content of ['Antes do nome','O Ceifador','A Ceifadora','Ouvir montagem','Preparar trechos ausentes'])
+    assert.ok(assembly.includes(content),content);
+  const names=renderToStaticMarkup(createElement(NameLibrary,{project,book,queue:{batch},published:project.catalog,names:{},deck:{}}));
+  for(const value of ['Blessed Slaughter','Ouvir montagem','Pronúncia','Títulos'])assert.ok(names.includes(value));
   const html=renderToStaticMarkup(createElement(Retakes,{initial:[],project,book,queue:{batch}}));
   for(const name of ['Fila de geração','Ajuste persistido','Agrupar compatíveis','Revisar envio'])assert.ok(html.includes(name));
   const blob=new Blob(['demo']);

@@ -19,6 +19,8 @@ export function createPortrait(host, initial = {}) {
     ...Object.fromEntries(Object.entries(palette).map(([k, v]) => [k, dna.colors[k] || v[1]])),
     ...Object.fromEntries(Object.keys(layers).map((k) => [k, true])),
     mouth: 0,
+    browPose: 0,
+    eyePose: 0,
     side: 0,
     nutrition: 100,
     power: 95,
@@ -47,6 +49,9 @@ export function createPortrait(host, initial = {}) {
   let nodes = new Map();
   let activeMouths = [];
   let activeFace = null;
+  let activeEyes = null;
+  let activeBrows = null;
+  let activeHeadgear = null;
   let destroyed = false;
 
   const $ = (partName) => nodes.get(partName) || null;
@@ -70,12 +75,22 @@ export function createPortrait(host, initial = {}) {
     const eyes = getPart('eyes', dna.parts.eyes);
     const brows = getPart('brows', dna.parts.brows);
     const nose = getPart('noses', dna.parts.nose);
+    const mouthSet = getPart('mouths', dna.parts.mouth);
     const facialHair = getPart('facialHair', dna.parts.facialHair);
     const headgear = getPart('headgear', dna.parts.headgear);
+    const neckPart = getPart('necks', dna.parts.neck);
     const suit = getPart('suits', dna.parts.suit);
 
     activeFace = face;
+    activeEyes = eyes;
+    activeBrows = brows;
+    activeHeadgear = headgear;
     const faceD = face.buildFacePath(0);
+
+    const eyeClipDefs = eyes.buildClipDefs
+      ? eyes.buildClipDefs(h)
+      : `<clipPath id="${id('eyeclip')}">${path(eyes.eyeClipPath)}</clipPath>` +
+        (eyes.eyeClipRight ? `<clipPath id="${id('eyeclipR')}">${path(eyes.eyeClipRight)}</clipPath>` : '');
 
     const defs =
       `<defs>` +
@@ -83,7 +98,7 @@ export function createPortrait(host, initial = {}) {
       `<path fill="${K}" d="M1 0H4V23H1ZM8 0H9V23H8Z"/></pattern>` +
       `<pattern id="${id('dots')}" width="13" height="13" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="2"/></pattern>` +
       `<clipPath id="${id('mask')}">${path(faceD)}</clipPath>` +
-      `<clipPath id="${id('eyeclip')}">${path(eyes.eyeClipPath)}</clipPath>` +
+      eyeClipDefs +
       `</defs>`;
 
     const back = cls(
@@ -95,24 +110,50 @@ export function createPortrait(host, initial = {}) {
 
     const backHair = part('backHair', hair.buildBack ? hair.buildBack(h) : '');
 
-    const neck = part(
-      'body',
-      suit.buildBody(h, face) + part('neckrim', suit.buildRimRight ? suit.buildRimRight(h, face) : '')
+    // Tronco separado do pescoço em sanduíche Z:
+    // 02. backHair (atrás de tudo) -> 03. torsoBack -> 04. neck -> 05. torsoFront -> 06. skull
+    const torsoBackMarkup = suit.buildBack
+      ? suit.buildBack(h, face)
+      : suit.buildBody
+        ? suit.buildBody(h, face)
+        : '';
+    const torsoFrontMarkup = suit.buildFront ? suit.buildFront(h, face) : '';
+    const torsoRimMarkup = part('torsorim', suit.buildRimRight ? suit.buildRimRight(h, face) : '');
+    const torsoBack = part('torsoBack', torsoBackMarkup + (torsoFrontMarkup ? '' : torsoRimMarkup));
+    const neckLayer = part(
+      'neck',
+      (neckPart.buildNeck ? neckPart.buildNeck(h, face) : '') +
+        part('neckrim', neckPart.buildRimRight ? neckPart.buildRimRight(h, face) : '')
     );
+    const torsoFront = part('torsoFront', torsoFrontMarkup ? torsoFrontMarkup + torsoRimMarkup : '');
 
-    const sideFace = face.buildSideFace(h);
-    const stubbleArt = facialHair.buildStubble ? facialHair.buildStubble(h) : '';
+    const sideFaceMarkup = face.buildFullFace
+      ? face.buildFullFace(h)
+      : both(face.buildSideFace(h));
+    const stubbleArt = facialHair.buildStubble ? both(facialHair.buildStubble(h)) : '';
     const stacheArt = facialHair.buildMustache ? facialHair.buildMustache(h) : '';
 
-    const socketArt = eyes.buildSocket(h);
-    const eyeMarkup = (i) =>
-      g(part(`orb${i}`, eyes.buildEye(h, `pupil${i}`)), i ? mirror : '');
+    const socketsMarkup = eyes.buildSocketRight
+      ? part('socket0', eyes.buildSocket(h)) + part('socket1', eyes.buildSocketRight(h))
+      : mirrorPart('socket', eyes.buildSocket(h));
 
-    const browArt = brows.buildBrow(h);
+    const eyesMarkup = eyes.buildEyeRight
+      ? part('orb0', eyes.buildEye(h, 'pupil0')) + part('orb1', eyes.buildEyeRight(h, 'pupil1'))
+      : g(part('orb0', eyes.buildEye(h, 'pupil0'))) + g(part('orb1', eyes.buildEye(h, 'pupil1')), mirror);
+
+    const browsMarkup = brows.buildBrowRight
+      ? part('brow0', brows.buildBrow(h)) + part('brow1', brows.buildBrowRight(h))
+      : mirrorPart('brow', brows.buildBrow(h));
+
     const noseArt = nose.buildNose(h);
     const marksArt = buildMarks(h, dna.marks);
 
-    activeMouths = buildMouths(h, { lipColor: dna.colors.lip || null });
+    activeMouths = mouthSet?.buildMouthList
+      ? mouthSet.buildMouthList(h, { lipColor: dna.colors.lip || null })
+      : buildMouths(h, {
+          lipColor: dna.colors.lip || null,
+          customClosed: face.buildCustomClosedMouth || null,
+        });
     const lipsMarkup = activeMouths.map(([key, art]) => part(`mouth_${key}`, art)).join('');
 
     const fx = buildEffects(h);
@@ -123,9 +164,12 @@ export function createPortrait(host, initial = {}) {
       part('leftlock', hair.buildRimLeft ? hair.buildRimLeft(h) : '');
 
     const gearBack = headgear.buildBack ? cls('headset', headgear.buildBack(h, face)) : '';
+    const cupsMarkup = headgear.buildCupRight
+      ? part('cup0', headgear.buildCup(h, face)) + part('cup1', headgear.buildCupRight(h, face))
+      : mirrorPart('cup', headgear.buildCup ? headgear.buildCup(h, face) : '');
     const gearFront = cls(
       'headset',
-      mirrorPart('cup', headgear.buildCup ? headgear.buildCup(h, face) : '') +
+      cupsMarkup +
         part('cuplight', headgear.buildRimRight ? headgear.buildRimRight(h, face) : '') +
         part('mike', headgear.buildMic ? headgear.buildMic(h, face) : '')
     );
@@ -133,28 +177,43 @@ export function createPortrait(host, initial = {}) {
     const earsBehindFace = headgear.behindFace ? gearFront : '';
     const gearInFront = headgear.behindFace ? '' : gearFront;
 
+    const faceOutlineStroke = face.outlineStroke ?? 13;
+    const faceOutlineMarkup = part('faceOutline', fill(faceD, 'var(--skin)', faceOutlineStroke));
+    const faceEdgeMarkup = face.buildRimMarkup
+      ? part('edgeface', face.buildRimMarkup(h))
+      : part('edgeface', h.rim(face.buildRimPath(0)));
+
+    // Quando `embedOutlineInMask` está ativo (pilotos com `mix-blend-mode: overlay`),
+    // `faceOutline` entra no mesmo grupo clipado de `sideFace`/`edgeface` para que
+    // sombra, luz e rim façam overlay real sobre `var(--skin)`, ficando 100% iguais
+    // ao pescoço, ombros e orelhas!
+    const embedFace = Boolean(face.embedOutlineInMask);
+
     const assembly =
       defs +
       back +
       backHair +
-      neck +
-      h.bk('M537 1105H543V1255H537Z') +
+      torsoBack +
+      neckLayer +
+      torsoFront +
       part(
         'skull',
         gearBack +
           earsBehindFace +
           marksArt.earLayer +
-          part('faceOutline', fill(faceD, 'var(--skin)', 13)) +
+          (embedFace ? '' : faceOutlineMarkup) +
           g(
-            both(sideFace + stubbleArt) +
+            (embedFace ? faceOutlineMarkup : '') +
+              sideFaceMarkup +
+              stubbleArt +
               fx.hollow +
               part(
                 'facial',
-                mirrorPart('socket', socketArt) +
+                (eyes.socketOnTop ? '' : socketsMarkup) +
                   fx.fatigue +
-                  eyeMarkup(0) +
-                  eyeMarkup(1) +
-                  mirrorPart('brow', browArt) +
+                  eyesMarkup +
+                  (eyes.socketOnTop ? socketsMarkup : '') +
+                  browsMarkup +
                   part('cut', marksArt.browLayer) +
                   marksArt.faceLayer +
                   part(
@@ -168,7 +227,7 @@ export function createPortrait(host, initial = {}) {
               fx.coal +
               fx.fire +
               fx.water +
-              part('edgeface', h.rim(face.buildRimPath(0))),
+              faceEdgeMarkup,
             '',
             `clip-path="${url('mask')}"`
           ) +
@@ -178,7 +237,7 @@ export function createPortrait(host, initial = {}) {
       fx.interference;
 
     return (
-      `<svg xmlns="http://www.w3.org/2000/svg" id="${rootId}" viewBox="0 0 1080 1440" width="1080" height="1440" stroke-linejoin="round" stroke-linecap="round">` +
+      `<svg xmlns="http://www.w3.org/2000/svg" id="${rootId}" viewBox="0 0 1080 1440" width="1080" height="1440" style="isolation:isolate" stroke-linejoin="round" stroke-linecap="round">` +
       `<title>Mad Earth — ${dna.name}</title>` +
       `<style data-part="paint"></style>` +
       assembly +
@@ -220,7 +279,7 @@ export function createPortrait(host, initial = {}) {
     if (hol) hol.style.opacity = f ** 1.4;
     if (fat) fat.style.opacity = f;
     const edgeEl = $('edgeface')?.firstElementChild;
-    if (edgeEl) edgeEl.setAttribute('d', activeFace.buildRimPath(f));
+    if (edgeEl && !activeFace.buildRimMarkup) edgeEl.setAttribute('d', activeFace.buildRimPath(f));
   }
 
   function applyFX() {
@@ -262,11 +321,30 @@ export function createPortrait(host, initial = {}) {
 
     const m = Math.min(state.mouth, Math.max(0, activeMouths.length - 1));
     activeMouths.forEach(([key], i) => shown(`mouth_${key}`, i === m));
+
+    if (activeBrows?.hasPoses) {
+      const bp = clamp(Math.round(Number(state.browPose) || 0), 0, (activeBrows.poseCount || 7) - 1);
+      for (let p = 0; p < (activeBrows.poseCount || 7); p++) {
+        shown(`brow0_p${p}`, p === bp);
+        shown(`brow1_p${p}`, p === bp);
+      }
+    }
+
+    if (activeEyes?.hasPoses) {
+      const ep = clamp(Math.round(Number(state.eyePose) || 0), 0, (activeEyes.poseCount || 8) - 1);
+      for (let p = 0; p < (activeEyes.poseCount || 8); p++) {
+        shown(`orb0_p${p}`, p === ep);
+        shown(`orb1_p${p}`, p === ep);
+        shown(`socket0_p${p}`, p === ep);
+        shown(`socket1_p${p}`, p === ep);
+      }
+    }
+
     articulate();
     applyFX();
 
     const left = Number(state.side);
-    for (const partName of ['edgeface', 'cuplight', 'neckrim']) {
+    for (const partName of ['edgeface', 'cuplight', 'neckrim', 'torsorim']) {
       const el = $(partName);
       if (el) el.setAttribute('transform', left ? mirror : '');
     }
@@ -358,12 +436,26 @@ export function createPortrait(host, initial = {}) {
     const shakeX = trem * 3 * Math.sin(time * 49);
     const shakeY = trem * 2.5 * Math.cos(time * 57);
 
-    tr('body', t(3 * h, 6 * breath));
+    const nutrF = activeFace?.nutritionMode === 'scale' ? 1 - val('nutrition') / 100 : 0;
+    const skullNutrX = 1 - 0.11 * nutrF; // afina rosto + orelhas juntos até -11% no Chassi de grilo
+    const neckNutrX = 1 - 0.17 * nutrF;  // afina pescoço proporcionalmente até -17%
+
+    tr('torsoBack', t(3 * h, 6 * breath));
+    tr(
+      'neck',
+      t(5.5 * h, 4.5 * breath + 2.5 * y) +
+        (nutrF ? around(540, 1100, `scale(${neckNutrX.toFixed(4)} 1)`) : '')
+    );
+    tr('torsoFront', t(3 * h, 6 * breath));
     tr('backHair', t(-14 * h + shakeX * 0.5, 6 * v + 3 * breath + shakeY * 0.5) + around(540, 560, `rotate(${(1.4 * h).toFixed(2)})`));
     tr(
       'skull',
       t(10 * x + shakeX, 8 * y + 2 * breath + 5 + shakeY) +
-        around(540, 630, `rotate(${(1.9 * h).toFixed(2)}) scale(${(1 - 0.014 * x * x).toFixed(4)} ${(1 - 0.012 * y * y).toFixed(4)})`)
+        around(
+          540,
+          630,
+          `rotate(${(1.9 * h).toFixed(2)}) scale(${((1 - 0.014 * x * x) * skullNutrX).toFixed(4)} ${(1 - 0.012 * y * y).toFixed(4)})`
+        )
     );
     tr(
       'facial',
@@ -374,26 +466,51 @@ export function createPortrait(host, initial = {}) {
     tr('snout', t(-4 * x, 4 * y) + around(540, 901, `scale(${(1 - 0.052 * x * x).toFixed(4)} 1)`));
     tr('lips', t(0, state.mouth ? 2 : 0));
 
+    const bilateralEyes = Boolean(activeEyes?.buildEyeRight);
+    const bilateralBrows = Boolean(activeBrows?.buildBrowRight);
+    const bilateralCups = Boolean(activeHeadgear?.buildCupRight);
+
     for (let i = 0; i < 2; i++) {
       const d = i ? -1 : 1;
       const adj = d * x;
       const off = val(`h${i + 1}`);
       const ang = val(`b${i + 1}`);
-      const p = around(405, 626, `scale(${(1 + 0.11 * adj).toFixed(4)} 1)`);
       const mouth = state.mouth;
-      const ease = [0, 0, -9, -10, i ? -6 : -3, -11, -16, 2, i ? 3 : -5][mouth] || 0;
-      const orbital = p + around(405, 626, `rotate(${ease})`);
-      const eyeScaleY = Math.max(0.025, open * (mouth === 7 && !i ? 0.1 : 1));
+      const ease = activeEyes?.hasPoses ? 0 : [0, 0, -9, -10, i ? -6 : -3, -11, -16, 2, i ? 3 : -5][mouth] || 0;
+      const eyeScaleY = Math.max(0.025, open * (!activeEyes?.hasPoses && mouth === 7 && !i ? 0.1 : 1));
+
+      // Olhos (se bilateral, lado direito não está dentro de mirror -> usa pivô direito real!)
+      const ex = bilateralEyes && i ? (activeEyes.rightCenter?.[0] ?? 675) : (activeEyes?.leftCenter?.[0] ?? 405);
+      const ey = bilateralEyes && i ? (activeEyes.rightCenter?.[1] ?? 626) : (activeEyes?.leftCenter?.[1] ?? 626);
+      const pEye = around(ex, ey, `scale(${(1 + 0.11 * adj).toFixed(4)} 1)`);
+      const easeSigned = bilateralEyes && i ? -ease : ease;
+      const orbital = pEye + around(ex, ey, `rotate(${easeSigned})`);
+      const pupilDirX = bilateralEyes && i ? 1 : d;
 
       tr(`socket${i}`, orbital);
-      tr(`orb${i}`, orbital + around(404, 628, `scale(1 ${eyeScaleY.toFixed(4)})`));
-      tr(
-        `pupil${i}`,
-        around(405, 628, `scale(${(1 / (1 + 0.11 * adj)).toFixed(4)} ${(1 / eyeScaleY).toFixed(4)})`) +
-          t(d * (22 * bx + (ck('sacc') ? jitter : 0)), by * 12)
-      );
-      tr(`brow${i}`, p + t(0, -off) + around(395, 565, `rotate(${ang})${mouth === 6 ? ' skewY(-6)' : ''}`));
-      tr(`cup${i}`, t(-d * 9 * x, 3 * y) + around(171, 674, `scale(${(1 + 0.09 * adj).toFixed(4)} 1)`));
+      tr(`orb${i}`, orbital + around(ex, ey, `scale(1 ${eyeScaleY.toFixed(4)})`));
+      const pupilTr =
+        around(ex, ey, `scale(${(1 / ((1 + 0.11 * adj) * skullNutrX)).toFixed(4)} ${(1 / eyeScaleY).toFixed(4)})`) +
+        t(pupilDirX * (22 * bx + (ck('sacc') ? jitter : 0)), by * 12);
+      if (activeEyes?.hasPoses) {
+        const ep = clamp(Math.round(Number(state.eyePose) || 0), 0, (activeEyes.poseCount || 8) - 1);
+        tr(`pupil${i}_p${ep}`, pupilTr);
+      } else {
+        tr(`pupil${i}`, pupilTr);
+      }
+
+      // Sobrancelhas: nunca força skewY em pranchas multi-pose (`hasPoses`), preservando 100% o desenho da referência!
+      const bxPiv = bilateralBrows && i ? 685 : 395;
+      const byPiv = 574;
+      const browAng = bilateralBrows && i ? -ang : ang;
+      const pBrow = around(bxPiv, byPiv, `scale(${(1 + 0.11 * adj).toFixed(4)} 1)`);
+      const legacySadSkew = !activeBrows?.hasPoses && mouth === 6 ? ` skewY(${bilateralBrows && i ? 6 : -6})` : '';
+      tr(`brow${i}`, pBrow + t(0, -off) + around(bxPiv, byPiv, `rotate(${browAng})${legacySadSkew}`));
+
+      // Orelhas / Headset
+      const cxPiv = bilateralCups && i ? 880 : 171;
+      const cupShiftX = bilateralCups && i ? -9 * x : -d * 9 * x;
+      tr(`cup${i}`, t(cupShiftX, 3 * y) + around(cxPiv, 674, `scale(${(1 + 0.09 * adj).toFixed(4)} 1)`));
     }
 
     tr('cut', t(0, -val('h1') * 0.48) + around(413, 386, `scale(1 ${(1 - val('h1') / 650).toFixed(4)})`));

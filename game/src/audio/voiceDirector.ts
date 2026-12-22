@@ -35,6 +35,10 @@ export class VoiceDirector {
   private now = 0;
   private lastSpeech = -Infinity;
   private plays = new Map<string,number>();
+  private allowVoice(line:Line,important=false){
+    const rate=line.speaker==='narrator'?settings.narratorRate:settings.commentatorRate;
+    return important||rate===1||Math.random()<rate;
+  }
   private eligible(line:Line,context:Context) {
     const last=this.spoken.get(line.id);
     return line.weight!==0 && (this.plays.get(line.id)??0)<(line.maxPlays??1) &&
@@ -306,7 +310,7 @@ export class VoiceDirector {
         const { line,context } = this.reply;
         this.reply = undefined;
         const follow=choose(replies(this.catalog,line).filter(l=>this.eligible(l,context)));
-        this.speak(line,follow,context);
+        this.speak(line,follow&&this.allowVoice(follow)?follow:undefined,context);
       }
       return;
     }
@@ -330,7 +334,12 @@ export class VoiceDirector {
       hosts.length ? hosts : starters,
       history.get(key),
     );
-    if (!line) return;
+    if (!line||!this.allowVoice(line,call.rank>=3)){
+      // A skipped ambient line must not roll again every frame.
+      if(call.cue==='idle')this.nextIdle=this.now+45;
+      if(call.cue==='aside')this.nextAside=this.now+40;
+      return;
+    }
     this.counts.set(call.cue,(this.counts.get(call.cue)??0)+1);
     if(call.cue==='idle')this.nextIdle=this.now+45;
     if(call.cue==='aside')this.nextAside=this.now+40;
@@ -340,6 +349,7 @@ export class VoiceDirector {
       (call.rank > 0 || Math.random() > 0.12)
         ? choose(replies(this.catalog, line).filter(eligible), history.get(key + '-reply'))
         : undefined;
+    if(response&&!this.allowVoice(response)){this.speak(line,undefined,call.context);return}
     if (response) history.set(key + '-reply', response.id);
     this.speak(line, response, call.context);
   }

@@ -19,10 +19,14 @@ const cat = require('../public/audio/voice/pt-BR/broadcast.json');
 const en = require('../public/audio/voice/en/broadcast.json');
 validate(cat);
 validate(en);
-assert.deepEqual(
-  lines(cat).filter(l=>!l.id.startsWith("br0")&&!l.id.startsWith("line_")).map((l) => l.id),
-  lines(en).filter(l=>!l.id.startsWith("line_")).map((l) => l.id),
-);
+// Studio catalogs evolve independently. Shared IDs keep their speaker and event.
+for(const [cue,group] of Object.entries(en))for(const line of group){
+  const translated=lines(cat).find(l=>l.id===line.id);
+  if(translated){
+    assert.ok(cat[cue].includes(translated));
+    assert.equal(translated.speaker,line.speaker);
+  }
+}
 assert.throws(() => validate({ start: [cat.start[0], cat.start[0]] }));
 assert.throws(() => validate({ start: [{ ...cat.start[1], audio: '../file.wav' }] }));
 assert.throws(() => validate({ start: [cat.start[0]] }));
@@ -71,6 +75,15 @@ async function race(speed) {
     log = [];
   const director = new VoiceDirector(() => {});
   await new Promise((resolve) => setImmediate(resolve));
+  const {settings}=require('../src/audio/voicePlayer.ts');
+  settings.commentatorRate=0;
+  assert.equal(director.allowVoice({speaker:'commentator'}),false);
+  assert.equal(director.allowVoice({speaker:'narrator'}),true);
+  settings.commentatorRate=1;
+  settings.narratorRate=0;
+  assert.equal(director.allowVoice({speaker:'narrator'},true),true);
+  assert.equal(director.allowVoice({speaker:'narrator'}),false);
+  settings.narratorRate=1;
   const probe = {id:'test_cooldown',weight:2,cooldown:5,maxPlays:2,conditions:{lap:'final'}};
   assert.ok(director.eligible(probe,{last:true}));
   assert.ok(!director.eligible(probe,{last:false}));
@@ -130,7 +143,8 @@ async function testCabin() {
   const {approvedCatalog} = await import('./cabin-lines.mjs');
   const {events} = require('../src/audio/voiceManifest.ts');
   const book = structuredClone(require('../src/audio/cabin.json'));
-  assert.deepEqual(approvedCatalog(book).start,cat.start.filter(l=>l.id.startsWith('br01_')));
+  const seed=approvedCatalog(book);
+  validate(seed);
   for(const row of book.rows)row.status='Pendente';
   assert.equal(Object.keys(approvedCatalog(book)).length,0);
   book.rows[0].status='Aprovado';
@@ -139,7 +153,11 @@ async function testCabin() {
   for (const row of book.rows) row.status='Aprovado';
   const all=approvedCatalog(book);
   validate(all);
-  for(const [cue,list] of Object.entries(all))assert.deepEqual(list,cat[cue].filter(l=>l.id.startsWith('br01_')));
+  assert.deepEqual(all,seed);
+  for(const [cue,group] of Object.entries(cat))for(const l of group.filter(x=>x.variant)){
+    const template=all[cue]?.find(x=>x.id===l.id)?.variant;
+    if(template)assert.deepEqual(l.variant.entries.map(e=>[e.key,e.gender]),template.entries.map(e=>[e.key,e.gender]));
+  }
   assert.deepEqual(Object.keys(cat).sort(),[...events].sort());
   assert.equal(lines(all).length,92);
   const {resolveCall,piecesFor,validPattern}=require('../src/audio/fragments.ts');
@@ -191,8 +209,8 @@ async function testCabin() {
   };
   audioMixer.ensureContext=()=>({sampleRate:24000,createBuffer:(_,len)=>mock(len)});
   try {
-    const clips=['start_1','weapons_3','finish_13'].map(id=>{
-      const wav=entries['narrator/'+id+'.wav'];
+    const clips=Object.keys(entries).filter(k=>k.startsWith('narrator/part_')).slice(0,3).map(key=>{
+      const wav=entries[key];
       const clip=mock((wav.length-44)/2);
       for(let i=0;i<clip.length;i++) clip.getChannelData()[i]=wav.readInt16LE(44+2*i)/32768;
       return clip;

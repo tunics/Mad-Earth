@@ -1,42 +1,110 @@
-export const eyes = [
-  {
-    id: 'fierce_marco',
-    label: 'Feroz Travado (Marco)',
-    gender: 'M',
-    weight: 2,
-    eyeClipPath: 'M328 616Q374 575 473 639Q365 658 328 616Z',
+import { eyeSheetData as hqExpressiveData } from '../assets/eyes_sheet/hq_expressive/eyesData.js';
+
+function buildIrisGroup(h, pupilPartName, cx, cy, r = 21) {
+  const { part, hi } = h;
+  return part(
+    pupilPartName,
+    `<circle cx="${cx}" cy="${cy}" r="${r}" fill="var(--iris)" stroke="#100915" stroke-width="4.5"/>` +
+      `<circle cx="${cx}" cy="${cy}" r="${Math.round(r * 0.56)}" class="core" fill="#100915"/>` +
+      `<circle cx="${(cx - r * 0.36).toFixed(1)}" cy="${(cy - r * 0.2).toFixed(1)}" r="4.8" fill="#ffffff"/>` +
+      hi(
+        `M${(cx + 5).toFixed(1)} ${(cy + 9).toFixed(1)}L${(cx + 13).toFixed(1)} ${(cy + 5).toFixed(1)} ${(cx + 8).toFixed(1)} ${(cy + 14).toFixed(1)} ${(cx - 1).toFixed(1)} ${(cy + 15).toFixed(1)}Z`,
+        0.72
+      )
+  );
+}
+
+/**
+ * Factory padrão da Pipeline de Olhos (Eye Expression Sheets 2x4 — 8 expressões).
+ * Cada modelo novo vetorizado entra aqui com 1 linha (`makeSheetEye(data)`).
+ */
+export function makeSheetEye(sheet) {
+  const nPoses = sheet.poses.length;
+  return {
+    id: sheet.id,
+    label: sheet.label,
+    gender: sheet.gender,
+    weight: 2.6,
+    hasPoses: true,
+    poseCount: nPoses,
+    socketOnTop: true, // contorno da pálpebra + sombras/hachuras orbitais ficam sobre a borda da esclera
+    leftCenter: [sheet.poses[0].left.cx, sheet.poses[0].left.cy],
+    rightCenter: [sheet.poses[0].right.cx, sheet.poses[0].right.cy],
+    eyeClipPath: sheet.poses[0].left.sclera[0]?.[0] || '',
+    buildClipDefs(h) {
+      const { id, path } = h;
+      let defs = '';
+      sheet.poses.forEach((pose, idx) => {
+        const dL = pose.left.sclera[0]?.[0] || '';
+        const dR = pose.right.sclera[0]?.[0] || '';
+        if (dL) defs += `<clipPath id="${id(`eyeclip_L_p${idx}`)}">${path(dL)}</clipPath>`;
+        if (dR) defs += `<clipPath id="${id(`eyeclip_R_p${idx}`)}">${path(dR)}</clipPath>`;
+      });
+      return defs;
+    },
     buildSocket(h) {
-      const { sh, bk, hi, marks } = h;
-      return (
-        sh('M275 580L325 531 448 581 489 641 416 675 364 660 321 622Z', 0.4) +
-        bk(
-          'M298 590L331 605Q375 558 491 632L472 642Q367 583 324 621L283 604 320 611ZM324 624Q364 662 476 639L445 657 491 641 410 704 516 640 486 610 456 620 398 588 360 579Z'
-        ) +
-        bk('M271 631L320 621 301 626ZM321 635Q349 685 426 668Q359 693 321 635ZM269 619L316 615 300 619Z') +
-        marks(444, 644, 4, 0, 11, -35, 18) +
-        hi('M307 526L342 468 363 479 348 520Z', 0.27) +
-        sh('M325 389L347 465 314 507Z', 0.33) +
-        bk('M346 468L403 481 452 511 402 485ZM450 454L481 535 505 592 486 530ZM484 543L503 572 501 590Z') +
-        hi('M490 552L511 578 510 600 495 586Z', 0.41)
-      );
-    },
-    buildEye(h, pupilPartName) {
-      const { fill, g, part, hi, sh, ink, url } = h;
-      return (
-        fill('M328 616Q374 575 473 639Q365 658 328 616Z', '#fff0cb') +
-        g(
+      const { part, vec } = h;
+      return sheet.poses
+        .map((pose, idx) =>
           part(
-            pupilPartName,
-            '<circle cx="405" cy="614" r="25" fill="var(--iris)" stroke="#100915" stroke-width="6"/>' +
-              '<circle cx="405" cy="613" r="14" class="core" fill="#100915"/>' +
-              '<circle cx="393" cy="614" r="6" fill="white"/>' +
-              hi('M413 628L424 624 416 633 402 636Z', 0.76)
-          ) + sh('M328 585L476 619 477 643 427 622 336 619Z', 0.28),
-          '',
-          `clip-path="${url('eyeclip')}"`
-        ) +
-        ink('M328 616Q374 575 473 639Q365 658 328 616Z', 5)
-      );
+            `socket0_p${idx}`,
+            vec(pose.left.shade, '#000000', 'shade', 0.56, 'overlay') +
+              vec(pose.left.shine, '#ffffff', 'shine', 0.62, 'overlay') +
+              vec(pose.left.ink, '#100b13', 'black')
+          )
+        )
+        .join('');
     },
-  },
-];
+    buildSocketRight(h) {
+      const { part, vec } = h;
+      return sheet.poses
+        .map((pose, idx) =>
+          part(
+            `socket1_p${idx}`,
+            vec(pose.right.shade, '#000000', 'shade', 0.56, 'overlay') +
+              vec(pose.right.shine, '#ffffff', 'shine', 0.62, 'overlay') +
+              vec(pose.right.ink, '#100b13', 'black')
+          )
+        )
+        .join('');
+    },
+    buildEye(h) {
+      const { part, vec, g, url } = h;
+      return sheet.poses
+        .map((pose, idx) => {
+          const { cx, cy, sclera, upperShadow } = pose.left;
+          return part(
+            `orb0_p${idx}`,
+            vec(sclera, '#fcf6ea', 'base') +
+              g(
+                buildIrisGroup(h, `pupil0_p${idx}`, cx, cy, 21) +
+                  vec(upperShadow, '#100b13', 'shade', 0.28),
+                '',
+                `clip-path="${url(`eyeclip_L_p${idx}`)}"`
+              )
+          );
+        })
+        .join('');
+    },
+    buildEyeRight(h) {
+      const { part, vec, g, url } = h;
+      return sheet.poses
+        .map((pose, idx) => {
+          const { cx, cy, sclera, upperShadow } = pose.right;
+          return part(
+            `orb1_p${idx}`,
+            vec(sclera, '#fcf6ea', 'base') +
+              g(
+                buildIrisGroup(h, `pupil1_p${idx}`, cx, cy, 21) +
+                  vec(upperShadow, '#100b13', 'shade', 0.28),
+                '',
+                `clip-path="${url(`eyeclip_R_p${idx}`)}"`
+              )
+          );
+        })
+        .join('');
+    },
+  };
+}
+
+export const eyes = [makeSheetEye(hqExpressiveData)];

@@ -1,5 +1,3 @@
-import type { Transport } from './studio/Transport';
-import {NameLibrary} from './NameLibrary';
 import { validPattern } from '../audio/fragments';
 import { useState } from 'react';
 import type seed from '../audio/cabin.json';
@@ -21,7 +19,7 @@ function download(data:Book, name:string) {
   a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href),10000);
 }
-export function WritingRoom({profiles,names,library,book,save,deck}:{book:Book; save:(book:Book)=>void; deck:Transport; profiles:boolean; library:boolean; names:Record<string,string>}) {
+export function WritingRoom({profiles,names,book,save}:{book:Book; save:(book:Book)=>void; profiles:boolean; names:Record<string,string>}) {
   const [cue,setCue]=useState('');
   const [filter,setFilter]=useState('');
   const approved=book.rows.filter(r=>r.status==='Aprovado');
@@ -38,7 +36,7 @@ export function WritingRoom({profiles,names,library,book,save,deck}:{book:Book; 
           <button className={button} disabled={!approved.length} onClick={()=>download({...book,rows:approved},'cabine-aprovados')}>Exportar aprovados</button>
         </div>
         <p className="text-zinc-400">Referências editoriais em português · A aprovação do texto não altera o áudio da corrida.</p>
-        {!library && !profiles && <div className="flex gap-2 items-center flex-wrap">
+        {!profiles && <div className="flex gap-2 items-center flex-wrap">
           <select aria-label="Evento" className={button} value={cue} onChange={e=>setCue(e.target.value)}>
             <option value="">Todos os eventos</option>
             {Object.entries(names).map(([k,v])=><option key={k} value={k}>{v}</option>)}
@@ -50,7 +48,7 @@ export function WritingRoom({profiles,names,library,book,save,deck}:{book:Book; 
           <span>{shown.length} roteiros · Editar devolve à revisão</span>
         </div>}
       </div>
-      {library ? <NameLibrary deck={deck} book={book} save={save}/> : profiles ? <>
+      {profiles ? <>
         <label className="block mt-5 text-amber-300">Universo e regras de escrita
           <textarea className={field} rows={6} value={book.rules} onChange={e=>save({...book,rules:e.target.value})}/>
         </label>
@@ -58,8 +56,10 @@ export function WritingRoom({profiles,names,library,book,save,deck}:{book:Book; 
           {roles.map(role=><section key={role} className="bg-zinc-900 rounded-lg p-4 space-y-3">
             <h3 className="text-amber-300 text-base">{role==='narrator'?'Narrador':'Comentarista'} · {book[role].voice}</h3>
             {(Object.keys(labels) as (keyof typeof labels)[]).map(k=><label key={k} className="block text-zinc-300">{labels[k]}
-              <textarea className={field} rows={k==='style'?5:['name','species','voice'].includes(k)?1:3}
-                value={book[role][k]} onChange={e=>save({...book,[role]:{...book[role],[k]:e.target.value}})}/>
+              {k==='voice'?<select className={field} value={book[role].voice} onChange={e=>save({...book,[role]:{...book[role],voice:e.target.value}})}>
+                <option>Fenrir</option><option>Algenib</option>
+              </select>:<textarea className={field} rows={k==='style'?5:['name','species','voice'].includes(k)?1:3}
+                value={book[role][k]} onChange={e=>save({...book,[role]:{...book[role],[k]:e.target.value}})}/> }
             </label>)}
           </section>)}
         </div>
@@ -82,7 +82,7 @@ export function WritingRoom({profiles,names,library,book,save,deck}:{book:Book; 
           {r.pattern&&!validPattern(r.pattern)&&<span className="text-red-400">Use uma única variável válida.</span>}
         </div>
       </section>)}
-      {!library&&!profiles&&!shown.length&&<p className="py-6">Nenhum roteiro neste filtro.</p>}
+      {!profiles&&!shown.length&&<p className="py-6">Nenhum roteiro neste filtro.</p>}
     </div>
   </div>
 }

@@ -1,0 +1,181 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1440" width="1080" height="1440">
+  <title>Mad Earth 2.4D — Template Guia de Recortes e Zonas Seguras (1080x1440)</title>
+  <desc>
+    Abra este arquivo no Illustrator, Inkscape, Figma ou Affinity Designer.
+    Desenhe suas peças dentro das camadas 01..16 (na ordem Z exata do motor 2.4D)
+    e esconda/delete a camada 99_GUIAS_NAO_EXPORTAR ao exportar.
+  </desc>
+
+  <!-- =========================================================================
+       CAMADAS DO MOTOR 2.4D (ORDEM Z DE BAIXO PARA CIMA — DESENHE AQUI DENTRO)
+       ========================================================================= -->
+  <g id="01_back">
+    <rect width="1080" height="1440" fill="#161321"/>
+    <circle cx="540" cy="531" r="525" fill="#231c36" opacity="0.65"/>
+  </g>
+
+  <!-- Cabelo ATRÁS DE TUDO (fica atrás do tronco, ombros, pescoço e cabeça) -->
+  <g id="02_hair_back"></g>
+
+  <!-- Tronco / ombros / parte traseira da gola (fica ATRÁS do pescoço) -->
+  <g id="03_torso_back"></g>
+
+  <!-- Pescoço separado (sobe atrás do queixo até y=930 e desce atrás da gola até y=1310) -->
+  <g id="04_neck"></g>
+
+  <!-- Lapela / gola frontal do macacão (passa NA FRENTE da base do pescoço) -->
+  <g id="05_torso_front"></g>
+
+  <!-- Orelhas livres ou arco traseiro do headset (atrás do contorno da cabeça) -->
+  <g id="06_headgear_back"></g>
+
+  <!-- Contorno fechado do rosto (também define a máscara de recorte #mask) -->
+  <g id="07_face_outline"></g>
+
+  <!-- Planos de sombra, hachuras e barba por fazer (recortados por 07_face_outline) -->
+  <g id="08_face_shading"></g>
+
+  <!-- Olhos: esclera, íris/pupila e órbita (pivôs em x=405/675, y=626) -->
+  <g id="09_eyes"></g>
+
+  <!-- Sobrancelhas (pivôs em x=395/685, y=565) -->
+  <g id="10_brows"></g>
+
+  <!-- Nariz -->
+  <g id="11_nose"></g>
+
+  <!-- Boca (fechada em y=876; expressões abertas até y=1030) -->
+  <g id="12_mouth"></g>
+
+  <!-- Bigode articulado (pivô raiz em x=540, y=838) -->
+  <g id="13_mustache"></g>
+
+  <!-- Cicatrizes, esparadrapo, brincos, pintura de guerra -->
+  <g id="14_marks"></g>
+
+  <!-- Cabelo da FRENTE (#crown — fica na frente da testa/crânio) -->
+  <g id="15_hair_front"></g>
+
+  <!-- Headset frontal / copos / microfone / óculos -->
+  <g id="16_headgear_front"></g>
+
+  <!-- =========================================================================
+       CAMADA GUIA — TRAVE NO EDITOR VETORIAL E DESLIGUE ANTES DE EXPORTAR
+       ========================================================================= -->
+  <g id="99_GUIAS_NAO_EXPORTAR" font-family="Consolas, monospace" font-weight="bold">
+    <defs>
+      <pattern id="guideGrid60" width="60" height="60" patternUnits="userSpaceOnUse">
+        <path d="M60 0H0V60" fill="none" stroke="#ffffff" stroke-opacity="0.06" stroke-width="1"/>
+      </pattern>
+      <pattern id="bleedHatch" width="16" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <line x1="0" y1="0" x2="0" y2="16" stroke="#ff9f1c" stroke-width="2" stroke-opacity="0.32"/>
+      </pattern>
+    </defs>
+
+    <!-- Grade auxiliar 60x60px -->
+    <rect width="1080" height="1440" fill="url(#guideGrid60)"/>
+
+    <!-- ZONA SEGURA DE PARALLAX (evita cortar cabelo/headset ao girar a cabeça) -->
+    <rect x="60" y="40" width="960" height="1380" fill="none" stroke="#00f5d4" stroke-width="2.5" stroke-dasharray="14 8" opacity="0.75"/>
+    <text x="74" y="64" fill="#00f5d4" font-size="16">ZONA SEGURA DE PARALLAX (x: 60..1020 | y: 40..1420) — margem p/ movimento 2.4D</text>
+
+    <!-- ZONA DO CABELO TRASEIRO (02_hair_back) -->
+    <rect x="110" y="120" width="860" height="1260" rx="220" fill="#a855f7" fill-opacity="0.06" stroke="#c084fc" stroke-width="2" stroke-dasharray="10 10"/>
+    <text x="130" y="150" fill="#d8b4fe" font-size="15">02_hair_back (atrás de TUDO: tronco, pescoço e cabeça — ideal p/ cabelo longo, afro, rabo)</text>
+
+    <!-- SILHUETA FANTASMA DE REFERÊNCIA: TRONCO + PESCOÇO + ORELHAS + CABEÇA -->
+    <!-- Tronco / Ombros -->
+    <path d="M-10 1245 L240 1145 Q310 1085 370 1070 H710 Q770 1085 840 1145 L1090 1245 V1450 H-10 Z"
+          fill="#38bdf8" fill-opacity="0.08" stroke="#38bdf8" stroke-width="2" stroke-dasharray="8 6"/>
+    <text x="82" y="1305" fill="#7dd3fc" font-size="15">03_torso_back / 05_torso_front</text>
+    <text x="82" y="1325" fill="#7dd3fc" font-size="13" opacity="0.85">(Ombros e macacão: y=1040..1460 | 03 atrás e 05 na frente da base do pescoço)</text>
+
+    <!-- Pescoço separado (04_neck) com sangrias (bleed) superior e inferior -->
+    <path d="M350 930 H730 L765 1310 H315 Z" fill="#facc15" fill-opacity="0.10" stroke="#facc15" stroke-width="2.5" stroke-dasharray="8 5"/>
+    <!-- Sangria Pescoço <-> Queixo -->
+    <rect x="360" y="945" width="360" height="165" fill="url(#bleedHatch)" stroke="#ff9f1c" stroke-width="1.5"/>
+    <text x="745" y="1010" fill="#ffd166" font-size="13">SANGRIA PESCOÇO↔QUEIXO</text>
+    <text x="745" y="1028" fill="#ffd166" font-size="12" opacity="0.85">Suba 04_neck até y=930 atrás</text>
+    <text x="745" y="1044" fill="#ffd166" font-size="12" opacity="0.85">do queixo (zero fresta ao olhar p/ cima)</text>
+    <!-- Sangria Pescoço <-> Gola/Tronco -->
+    <rect x="330" y="1145" width="420" height="160" fill="url(#bleedHatch)" stroke="#ff9f1c" stroke-width="1.5"/>
+    <text x="765" y="1205" fill="#ffd166" font-size="13">SANGRIA PESCOÇO↔TRONCO</text>
+    <text x="765" y="1223" fill="#ffd166" font-size="12" opacity="0.85">Desça 04_neck até y=1310 atrás</text>
+    <text x="765" y="1239" fill="#ffd166" font-size="12" opacity="0.85">de 05_torso_front (zero buraco)</text>
+
+    <!-- Faixa Orelhas / Headset -->
+    <rect x="135" y="540" width="115" height="310" rx="28" fill="#fb7185" fill-opacity="0.08" stroke="#fb7185" stroke-width="1.8" stroke-dasharray="6 6"/>
+    <rect x="830" y="540" width="115" height="310" rx="28" fill="#fb7185" fill-opacity="0.08" stroke="#fb7185" stroke-width="1.8" stroke-dasharray="6 6"/>
+    <text x="74" y="530" fill="#fda4af" font-size="13">ORELHAS / HEADSET</text>
+    <text x="74" y="546" fill="#fda4af" font-size="12" opacity="0.85">y: 540..850</text>
+
+    <!-- Silhueta da Cabeça (07_face_outline) — Base cheia vs. Nutrição 0% -->
+    <path d="M540 180 Q265 140 218 378 L232 682 L262 862 Q272 918 308 952 L442 1085 Q476 1116 540 1110 Q604 1116 638 1085 L772 952 Q808 918 818 862 L848 682 L862 378 Q815 140 540 180 Z"
+          fill="#ffffff" fill-opacity="0.05" stroke="#ffffff" stroke-width="3"/>
+    <!-- Referência tracejada de afundamento na nutrição 0% ("Chassi de grilo") -->
+    <path d="M232 682 Q336 780 315 862 Q325 918 345 952 L468 1085 Q504 1114 540 1110 Q576 1114 612 1085 L735 952 Q755 918 765 862 Q744 780 848 682"
+          fill="none" stroke="#f97316" stroke-width="2" stroke-dasharray="5 5" opacity="0.85"/>
+
+    <!-- ZONA DE TESTA LIVRE (não cobrir sobrancelha com franja) -->
+    <rect x="260" y="370" width="560" height="145" fill="#22c55e" fill-opacity="0.08" stroke="#4ade80" stroke-width="1.5" stroke-dasharray="6 4"/>
+    <text x="540" y="438" text-anchor="middle" fill="#86efac" font-size="14">TESTA LIVRE (y: 370..515)</text>
+    <text x="540" y="458" text-anchor="middle" fill="#86efac" font-size="12" opacity="0.9">Evite franja descendo abaixo de y=515 para as sobrancelhas subirem livremente</text>
+
+    <!-- FAIXA DAS SOBRANCELHAS (10_brows) -->
+    <rect x="275" y="528" width="238" height="76" fill="#38bdf8" fill-opacity="0.10" stroke="#38bdf8" stroke-width="1.5"/>
+    <rect x="567" y="528" width="238" height="76" fill="#38bdf8" fill-opacity="0.10" stroke="#38bdf8" stroke-width="1.5"/>
+    <!-- Pivôs das sobrancelhas (395, 565) e (685, 565) -->
+    <circle cx="395" cy="565" r="5" fill="#38bdf8"/>
+    <circle cx="685" cy="565" r="5" fill="#38bdf8"/>
+
+    <!-- LINHA DOS OLHOS (y=626) + PIVÔS (405, 626) e (675, 626) -->
+    <line x1="60" y1="626" x2="1020" y2="626" stroke="#00f5d4" stroke-width="2" stroke-dasharray="10 6"/>
+    <rect x="322" y="592" width="160" height="70" rx="18" fill="#00f5d4" fill-opacity="0.12" stroke="#00f5d4" stroke-width="2"/>
+    <rect x="598" y="592" width="160" height="70" rx="18" fill="#00f5d4" fill-opacity="0.12" stroke="#00f5d4" stroke-width="2"/>
+    <circle cx="405" cy="626" r="24" fill="none" stroke="#00f5d4" stroke-width="1.8"/>
+    <circle cx="405" cy="626" r="5" fill="#00f5d4"/>
+    <circle cx="675" cy="626" r="24" fill="none" stroke="#00f5d4" stroke-width="1.8"/>
+    <circle cx="675" cy="626" r="5" fill="#00f5d4"/>
+
+    <!-- CAIXA DO NARIZ (11_nose) -->
+    <rect x="454" y="600" width="172" height="236" rx="14" fill="#fbbf24" fill-opacity="0.08" stroke="#fbbf24" stroke-width="1.8" stroke-dasharray="6 4"/>
+    <text x="540" y="750" text-anchor="middle" fill="#fde68a" font-size="13">NARIZ</text>
+    <text x="540" y="766" text-anchor="middle" fill="#fde68a" font-size="11">y: 600..836</text>
+
+    <!-- PIVÔ DO BIGODE (540, 838) -->
+    <circle cx="540" cy="838" r="6" fill="#f472b6"/>
+
+    <!-- ZONA DA BOCA (12_mouth) — Linha fechada + zona de expressões abertas -->
+    <rect x="348" y="836" width="384" height="194" rx="18" fill="#f43f5e" fill-opacity="0.09" stroke="#fb7185" stroke-width="1.8" stroke-dasharray="6 5"/>
+    <line x1="220" y1="876" x2="860" y2="876" stroke="#fb7185" stroke-width="2" stroke-dasharray="8 5"/>
+    <text x="540" y="954" text-anchor="middle" fill="#fda4af" font-size="13">ZONA BOCA (expressões abertas até y=1030)</text>
+
+    <!-- LINHAS HORIZONTAIS DE REFERÊNCIA + COTAS NA BORDA DIREITA -->
+    <line x1="60" y1="180" x2="1020" y2="180" stroke="#ffffff" stroke-opacity="0.45" stroke-width="1.5" stroke-dasharray="6 6"/>
+    <line x1="60" y1="340" x2="1020" y2="340" stroke="#c084fc" stroke-opacity="0.55" stroke-width="1.5" stroke-dasharray="6 6"/>
+    <line x1="60" y1="565" x2="1020" y2="565" stroke="#38bdf8" stroke-opacity="0.55" stroke-width="1.5" stroke-dasharray="6 6"/>
+    <line x1="60" y1="862" x2="1020" y2="862" stroke="#f97316" stroke-opacity="0.65" stroke-width="1.5" stroke-dasharray="6 6"/>
+    <line x1="60" y1="1110" x2="1020" y2="1110" stroke="#ffffff" stroke-opacity="0.55" stroke-width="1.8" stroke-dasharray="8 6"/>
+
+    <!-- EIXO CENTRAL DE SIMETRIA (x = 540) -->
+    <line x1="540" y1="0" x2="540" y2="1440" stroke="#ff28b6" stroke-width="2" stroke-dasharray="12 6"/>
+    <rect x="462" y="8" width="156" height="24" rx="4" fill="#ff28b6"/>
+    <text x="540" y="25" text-anchor="middle" fill="#100b13" font-size="14">EIXO x = 540</text>
+
+    <!-- RÓTULOS DAS LINHAS HORIZONTAIS (COLUNA DIREITA) -->
+    <g font-size="13" text-anchor="end">
+      <text x="1010" y="174" fill="#ffffff">TOPO CRÂNIO · y=180</text>
+      <text x="1010" y="334" fill="#d8b4fe">LINHA CABELO · y=340</text>
+      <text x="1010" y="559" fill="#7dd3fc">SOBRANCELHAS · y=565</text>
+      <text x="1010" y="620" fill="#00f5d4">LINHA DOS OLHOS · y=626 (pivôs x=405/675)</text>
+      <text x="1010" y="856" fill="#fdba74">ÂNGULO MANDÍBULA · y=862</text>
+      <text x="1010" y="894" fill="#fda4af">BOCA FECHADA · y=876 (bigode pivô y=838)</text>
+      <text x="1010" y="1104" fill="#ffffff">BASE DO QUEIXO · y=1110 (F: ~1045..1090)</text>
+    </g>
+
+    <!-- LEGENDA DE ORDEM Z NO RODAPÉ -->
+    <rect x="60" y="1352" width="960" height="62" rx="8" fill="#090d14" fill-opacity="0.88" stroke="#39454a" stroke-width="1.5"/>
+    <text x="80" y="1377" fill="#ffb536" font-size="13">ORDEM Z (fundo → frente): 01_back → 02_hair_back → 03_torso_back → 04_neck → 05_torso_front → 06_headgear_back</text>
+    <text x="80" y="1400" fill="#cbd5e1" font-size="13">→ 07_face_outline (máscara) → 08_face_shading → 09_eyes → 10_brows → 11_nose → 12_mouth → 13_mustache → 14_marks → 15_hair_front → 16_headgear_front</text>
+  </g>
+</svg>

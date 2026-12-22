@@ -47,7 +47,7 @@ export function voiceTakes(environment, request = fetch, now = Date.now) {
           }
           const {text,style,voice}=input||{};
           if (![text,style].every(t=>typeof t==='string' && t.trim() && t.length<=800) ||
-              !['Fenrir','Algenib','Puck'].includes(voice))
+              !['Fenrir','Algenib'].includes(voice))
             return fail(400,'Revise voz, texto e direção.');
           acquired=busy=true;
           available=now()+12000;
