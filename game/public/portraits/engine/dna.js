@@ -1,3 +1,5 @@
+import { affinityFactor } from './affinity.js';
+import { chooseMaterials } from './materials.js';
 import { createRng } from './svgHelpers.js';
 import { catalog } from '../parts/index.js';
 
@@ -55,9 +57,10 @@ const FIRST_F = ['PIETRA', 'LUNA', 'LUCIA', 'KIRA', 'MAYA', 'NINA', 'TALIA', 'SO
 const LAST_NAMES = ['RIBEIRO', 'MOREIRA', 'CASTRO', 'NAKAMURA', 'FARIAS', 'ALMEIDA', 'SILVA', 'VARGAS', 'VOLKOV', 'MENDES'];
 const ORIGINS = ['Brasil', 'Japão', 'França', 'Chile', 'México', 'Polônia', 'Marrocos', 'Coreia', 'Itália'];
 
-function pickWeighted(rng, items, gender) {
-  const weighted = items.map((item) => {
-    let w = item.weight ?? 1;
+function pickWeighted(rng, items, gender, previous = []) {
+  const compatible = items.filter(item => item.gender === gender || item.gender === 'U');
+  const weighted = (compatible.length ? compatible : items).map((item) => {
+    let w = (item.weight ?? 1) * (item.frequency ?? 1) * affinityFactor(item.tags, previous);
     if (gender === 'M' || gender === 'F') {
       if (item.gender === gender) w *= 4.5;
       else if (item.gender === 'U') w *= 1.6;
@@ -75,7 +78,7 @@ function pickWeighted(rng, items, gender) {
 }
 
 export function normalizeDNA(input = {}) {
-  return {
+  const result = {
     version: 1,
     seed: input.seed ?? 1,
     gender: input.gender ?? 'M',
@@ -88,21 +91,17 @@ export function normalizeDNA(input = {}) {
       brows: 'hq_thick',
       nose: 'hq_broad',
       mouth: 'hq_expressive',
-      facialHair: 'none',
       headgear: 'brawler_ears',
       neck: 'brawler_neck',
       suit: 'brawler_torso',
       ...(input.parts || {}),
+      facialHair: 'none',
     },
-    marks: {
-      browScar: false,
-      noseTape: false,
-      cheekScar: false,
-      earrings: false,
-      warPaint: false,
-      ...(input.marks || {}),
-    },
+    marks: {},
+    materials: {},
     colors: {
+      secondary: '#dce3ea',
+      tertiary: '#b52142',
       skin: '#dc925f',
       hair: '#2a1d24',
       iris: '#7a4522',
@@ -110,11 +109,21 @@ export function normalizeDNA(input = {}) {
       gear: '#dc925f',
       rim: '#ff28b6',
       bg: '#1c1528',
-      sun: '#ef7a1a',
       lip: '',
       ...(input.colors || {}),
     },
   };
+  for (const [slot, group] of Object.entries({ face:'faces', hair:'hair', eyes:'eyes', brows:'brows', nose:'noses', mouth:'mouths', headgear:'headgear', neck:'necks', suit:'suits' })) {
+    const list = catalog[group];
+    const selected = list.find(p => p.id === result.parts[slot]);
+    if (!selected) {
+      result.parts[slot] = (list.find(p => p.gender === result.gender) || list.find(p => p.gender === 'U') || list[0]).id;
+    }
+    const part = selected || list.find(p => p.id === result.parts[slot]);
+    const choices = chooseMaterials(part?.model, result.seed, selected && input.materials?.[slot]);
+    if (Object.keys(choices).length) result.materials[slot] = choices;
+  }
+  return result;
 }
 
 export function generatePilotDNA(seed = 1, { gender = 'U', teamPrimary, teamAccent } = {}) {
@@ -123,15 +132,21 @@ export function generatePilotDNA(seed = 1, { gender = 'U', teamPrimary, teamAcce
   const resolvedGender = gender === 'M' || gender === 'F' ? gender : rng() < 0.5 ? 'M' : 'F';
   const pick = (arr) => arr[Math.floor(rng() * arr.length)];
 
-  const face = pickWeighted(rng, catalog.faces, resolvedGender);
-  const hair = pickWeighted(rng, catalog.hair, resolvedGender);
-  const eyes = pickWeighted(rng, catalog.eyes, resolvedGender);
-  const brows = pickWeighted(rng, catalog.brows, resolvedGender);
-  const nose = pickWeighted(rng, catalog.noses, resolvedGender);
-  const mouth = pickWeighted(rng, catalog.mouths, resolvedGender);
-  const headgear = pickWeighted(rng, catalog.headgear, resolvedGender);
-  const neck = pickWeighted(rng, catalog.necks, resolvedGender);
-  const suit = pickWeighted(rng, catalog.suits, resolvedGender);
+  const previous = [];
+  function choose(items) {
+    const part = pickWeighted(rng, items, resolvedGender, previous);
+    previous.push(part);
+    return part;
+  }
+  const face = choose(catalog.faces);
+  const hair = choose(catalog.hair);
+  const eyes = choose(catalog.eyes);
+  const brows = choose(catalog.brows);
+  const nose = choose(catalog.noses);
+  const mouth = choose(catalog.mouths);
+  const headgear = choose(catalog.headgear);
+  const neck = choose(catalog.necks);
+  const suit = choose(catalog.suits);
   const facialHair =
     resolvedGender === 'F'
       ? catalog.facialHair.find((x) => x.id === 'none') || catalog.facialHair[0]
@@ -159,13 +174,7 @@ export function generatePilotDNA(seed = 1, { gender = 'U', teamPrimary, teamAcce
       neck: neck.id,
       suit: suit.id,
     },
-    marks: {
-      browScar: rng() < 0.35,
-      noseTape: rng() < 0.35,
-      cheekScar: rng() < 0.2,
-      earrings: resolvedGender === 'F' ? rng() < 0.5 : rng() < 0.15,
-      warPaint: rng() < 0.15,
-    },
+    marks: {},
     colors: {
       skin: pick(SKIN_PALETTES),
       hair: pick(HAIR_PALETTES),
@@ -174,8 +183,10 @@ export function generatePilotDNA(seed = 1, { gender = 'U', teamPrimary, teamAcce
       gear: gearColor,
       rim: '#ff28b6',
       bg: '#291332',
-      sun: '#ff7512',
-      lip: resolvedGender === 'F' && rng() < 0.45 ? pick(LIP_PALETTES) : '',
+      // Mantém a frequência média anterior (45% de metade do elenco).
+      lip: rng() < 0.225 ? pick(LIP_PALETTES) : '',
+      secondary: pick(HAIR_PALETTES),
+      tertiary: pick(HAIR_PALETTES),
     },
   });
 }

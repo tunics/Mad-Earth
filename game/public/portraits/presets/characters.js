@@ -2,8 +2,47 @@ import { normalizeDNA } from '../engine/dna.js';
 
 export const characterPresets = [
   {
+    id: 'valkyrie_hq',
+    label: 'Valkyrie HQ (Feminino Vetorizado)',
+    dna: normalizeDNA({
+      seed: 2,
+      gender: 'F',
+      name: 'VALKYRIE HQ',
+      origin: '02 / Pipeline 2.4D Overlay',
+      parts: {
+        face: 'valkyrie_hq',
+        hair: 'bald',
+        eyes: 'hq_fem_expressive',
+        brows: 'fem_arched',
+        nose: 'hq_fem_delicate',
+        mouth: 'hq_fem_expressive',
+        facialHair: 'none',
+        headgear: 'valkyrie_ears',
+        neck: 'valkyrie_neck',
+        suit: 'valkyrie_torso',
+      },
+      marks: {
+        browScar: false,
+        noseTape: false,
+        cheekScar: false,
+        earrings: false,
+        warPaint: false,
+      },
+      colors: {
+        skin: '#dc925f',
+        hair: '#2a1d24',
+        iris: '#7a4522',
+        suit: '#dc925f',
+        gear: '#dc925f',
+        rim: '#ff28b6',
+        bg: '#1c1528',
+        lip: '',
+      },
+    }),
+  },
+  {
     id: 'brawler_hq',
-    label: 'Brawler HQ (Pipeline Vetorizado)',
+    label: 'Brawler HQ (Masculino Vetorizado)',
     dna: normalizeDNA({
       seed: 1,
       gender: 'M',
@@ -36,9 +75,20 @@ export const characterPresets = [
         gear: '#dc925f',
         rim: '#ff28b6',
         bg: '#1c1528',
-        sun: '#ef7a1a',
         lip: '',
       },
+    }),
+  },
+  {
+    id: 'nara_hq',
+    label: 'Nara HQ (Feminino)',
+    dna: normalizeDNA({
+      seed: 3, name: 'NARA HQ', gender: 'F', origin: '03 / Mad Earth',
+      parts: {
+        face:'nara_hq', headgear:'nara_ears', neck:'nara_neck', suit:'nara_torso',
+        eyes:'hq_fem_expressive', brows:'fem_soft_curve', nose:'hq_fem_soft', mouth:'hq_fem_expressive',
+      },
+      colors:{skin:'#da9665', iris:'#482b22', rim:'#ff4072'},
     }),
   },
 ];

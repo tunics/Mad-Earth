@@ -1,3 +1,4 @@
+// Referência histórica fora do catálogo ativo.
 function buildMarcoMustache(h) {
   const { bk, hi, marks } = h;
   return (
@@ -20,12 +21,5 @@ export const facialHair = [
     weight: 1.8,
     hasMustache: false,
   },
-  {
-    id: 'mustache_only',
-    label: 'Só Bigode',
-    gender: 'M',
-    weight: 1.2,
-    hasMustache: true,
-    buildMustache: buildMarcoMustache,
-  },
+
 ];

@@ -1,0 +1,58 @@
+{
+  "id": "coques_turquesa_01",
+  "version": 1,
+  "category": "hair",
+  "viewBox": [
+    0,
+    0,
+    1080,
+    1440
+  ],
+  "tags": [
+    "punk"
+  ],
+  "frequency": 1,
+  "allowed": {
+    "material1": [
+      "silver",
+      "steel",
+      "gold",
+      "bronze"
+    ]
+  },
+  "files": [
+    {
+      "path": "svg/back.svg",
+      "pose": "back",
+      "layers": [
+        "base",
+        "shade",
+        "shine",
+        "ink"
+      ],
+      "anchor": [
+        540,
+        180
+      ],
+      "qa": "aprovado"
+    },
+    {
+      "path": "svg/front.svg",
+      "pose": "front",
+      "layers": [
+        "base",
+        "secondary",
+        "material1",
+        "shade",
+        "shine",
+        "ink"
+      ],
+      "anchor": [
+        540,
+        180
+      ],
+      "qa": "aprovado"
+    }
+  ],
+  "preview": "preview.png"
+}

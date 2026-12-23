@@ -1,4 +1,5 @@
 import { browSheets } from '../assets/brows_sheet/browsData.js';
+import { femBrowSheets } from '../assets/brows_sheet/femBrowsData.js';
 
 function makeSheetBrow(sheet) {
   return {
@@ -27,4 +28,7 @@ export const brows = [
   makeSheetBrow(browSheets.hq_thick),
   makeSheetBrow(browSheets.cyber_razor),
   makeSheetBrow(browSheets.classic_curve),
+  makeSheetBrow(femBrowSheets.fem_arched),
+  makeSheetBrow(femBrowSheets.fem_thin),
+  makeSheetBrow(femBrowSheets.fem_soft_curve),
 ];

@@ -1,23 +1,12 @@
 import { mouthSheetData as hqExpressiveMouths } from '../assets/mouths_sheet/hq_expressive/mouthsData.js';
+import { femMouthSheetData as hqFemExpressiveMouths } from '../assets/mouths_sheet/hq_fem_expressive/mouthsData.js';
 
-// Mapeia as 9 bocas padrão do Lab (`closed`, `teeth`, `gasp`, `grin`, `smirk`, `fear`, `sad`, `pain`, `mania`)
-// para os índices da prancha 2x4 (0:Fechada, 1:Sorriso aberto, 2:Tristeza, 3:Medo, 4:Dentes cerrados, 5:Debochado, 6:Insanidade, 7:Surpresa)
-const LAB_TO_SHEET_INDEX = [
-  ['closed', 0],
-  ['teeth', 4],
-  ['gasp', 7],
-  ['grin', 1],
-  ['smirk', 5],
-  ['fear', 3],
-  ['sad', 2],
-  ['pain', 4],
-  ['mania', 6],
+// O rig conserva os índices antigos. Pranchas novas têm seis poses na ordem do Lab.
+const SIX_POSES = [
+  ['closed', 0], ['teeth', 3], ['gasp', 1], ['grin', 4],
+  ['smirk', 4], ['fear', 1], ['sad', 2], ['pain', 3], ['mania', 5],
 ];
 
-/**
- * Factory padrão da Pipeline de Bocas (2x4 = 8 expressões, sem cor de fundo da pele).
- * Novos modelos de boca vetorizados entram aqui com 1 linha (`makeSheetMouth(data)`).
- */
 export function makeSheetMouth(sheet) {
   return {
     id: sheet.id,
@@ -25,23 +14,22 @@ export function makeSheetMouth(sheet) {
     gender: sheet.gender,
     weight: 2.5,
     buildMouthList(h, { lipColor = null } = {}) {
-      const { vec, path } = h;
-      return LAB_TO_SHEET_INDEX.map(([key, sheetIdx]) => {
+      const { vec } = h;
+      const tint = typeof lipColor === 'string' && /^#[0-9a-f]{6}$/i.test(lipColor) ? lipColor : null;
+      return SIX_POSES.map(([key, sheetIdx]) => {
         const pose = sheet.poses[sheetIdx] || sheet.poses[0];
-        const lipTint =
-          lipColor && (key === 'closed' || key === 'smirk' || key === 'sad')
-            ? path(
-                'M428 878Q540 850 652 878Q596 908 540 910Q484 908 428 878Z',
-                lipColor,
-                'class="base" opacity="0.68" style="mix-blend-mode:multiply"'
-              )
-            : '';
+        // A máscara pertence à pose. Sem máscara, nenhuma tinta genérica.
+        const lipArt = tint || sheet.naturalLip
+          ? vec(pose.lip, tint || sheet.naturalLip, 'base lip', tint ? 0.72 : 0.36, 'multiply')
+          : '';
         const art =
-          lipTint +
+          lipArt +
           vec(pose.shade, '#000000', 'shade', 0.56, 'overlay') +
-          vec(pose.shine, '#ffffff', 'shine', 0.62, 'overlay') +
+          vec(pose.shine, '#ffffff', 'shine', sheet.naturalLip ? 0.68 : 0.62, 'overlay') +
+          vec(pose.cavity, '#421625', 'base') +
           vec(pose.teeth, '#fff2d6', 'base') +
           vec(pose.tongue, '#b5483d', 'base') +
+          vec(pose.hatch, '#100b13', 'hatch') +
           vec(pose.ink, '#100b13', 'black');
         return [key, art, pose.top, pose.leftCorner, pose.rightCorner];
       });
@@ -49,4 +37,7 @@ export function makeSheetMouth(sheet) {
   };
 }
 
-export const mouths = [makeSheetMouth(hqExpressiveMouths)];
+export const mouths = [
+  makeSheetMouth(hqExpressiveMouths),
+  makeSheetMouth({ ...hqFemExpressiveMouths, naturalLip: '#b85c4a' }),
+];

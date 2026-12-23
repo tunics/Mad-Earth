@@ -1,27 +1,20 @@
+import { naraData } from '../assets/nara_hq/partsData.js';
 import { brawlerData } from '../assets/brawler_hq/partsData.js';
+import { valkyrieData } from '../assets/valkyrie_hq/partsData.js';
+import { surface, rim } from './surface.js';
+
+function torso(id, label, gender, art) {
+  return {
+    id, label, gender, weight: 2.5,
+    buildBack: h => surface(h, art),
+    buildRimRight: h => rim(h, art),
+  };
+}
 
 export const suits = [
-  {
-    id: 'brawler_torso',
-    label: 'Ombros Nus HQ (Brawler)',
-    gender: 'M',
-    weight: 2.5,
-    buildBack(h) {
-      const { vec } = h;
-      return (
-        vec(brawlerData.torso.base, 'var(--skin)', 'base') +
-        vec(brawlerData.torso.shade, '#000000', 'shade', 0.56, 'overlay') +
-        vec(brawlerData.torso.shine, '#ffffff', 'shine', 0.62, 'overlay') +
-        vec(brawlerData.torso.ink, '#100b13', 'black')
-      );
-    },
-    buildFront() {
-      return '';
-    },
-    buildRimRight(h) {
-      return h.vec(brawlerData.torso.rim, 'var(--rim)', 'edge', 0.85, 'overlay');
-    },
-  },
+  torso('brawler_torso', 'Ombros Nus HQ (Brawler)', 'M', brawlerData.torso),
+  torso('valkyrie_torso', 'Ombros Nus HQ (Valkyrie)', 'F', valkyrieData.torso),
+  torso('nara_torso', 'Ombros Nara HQ', 'F', naraData.torso),
   {
     id: 'marco_collar',
     label: 'Macacão Clássico (Marco)',

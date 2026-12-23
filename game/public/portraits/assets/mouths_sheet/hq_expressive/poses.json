@@ -1,0 +1,80 @@
+[
+  {
+    "file": "mouth_0_fechada.svg",
+    "name": "Fechada",
+    "top": 866,
+    "leftCorner": [
+      408,
+      917
+    ],
+    "rightCorner": [
+      671,
+      914
+    ]
+  },
+  {
+    "file": "mouth_7_surpresa.svg",
+    "name": "Surpresa",
+    "top": 860,
+    "leftCorner": [
+      426,
+      925
+    ],
+    "rightCorner": [
+      653,
+      925
+    ]
+  },
+  {
+    "file": "mouth_2_tristeza.svg",
+    "name": "Tristeza",
+    "top": 864,
+    "leftCorner": [
+      408,
+      939
+    ],
+    "rightCorner": [
+      671,
+      941
+    ]
+  },
+  {
+    "file": "mouth_4_dentes_cerrados.svg",
+    "name": "Dentes_cerrados",
+    "top": 860,
+    "leftCorner": [
+      411,
+      926
+    ],
+    "rightCorner": [
+      669,
+      925
+    ]
+  },
+  {
+    "file": "mouth_1_sorriso_aberto.svg",
+    "name": "Sorriso_aberto",
+    "top": 858,
+    "leftCorner": [
+      409,
+      891
+    ],
+    "rightCorner": [
+      672,
+      889
+    ]
+  },
+  {
+    "file": "mouth_6_insanidade.svg",
+    "name": "Insanidade",
+    "top": 858,
+    "leftCorner": [
+      411,
+      894
+    ],
+    "rightCorner": [
+      670,
+      893
+    ]
+  }
+]

@@ -1,26 +1,18 @@
+import { naraData } from '../assets/nara_hq/partsData.js';
 import { brawlerData } from '../assets/brawler_hq/partsData.js';
+import { valkyrieData } from '../assets/valkyrie_hq/partsData.js';
+import { surface, rim } from './surface.js';
+
+function neck(id, label, gender, art) {
+  return {
+    id, label, gender, weight: 2.5,
+    buildNeck: h => surface(h, art),
+    buildRimRight: h => rim(h, art),
+  };
+}
 
 export const necks = [
-  {
-    id: 'brawler_neck',
-    label: 'Pescoço Forte (Brawler HQ)',
-    gender: 'M',
-    weight: 2.5,
-    buildNeck(h) {
-      const { vec, g } = h;
-      // Reduz levemente a largura do pescoço (84%) em torno do eixo x=540 para encaixar limpo sob a mandíbula
-      const inner =
-        vec(brawlerData.neck.base, 'var(--skin)', 'base') +
-        vec(brawlerData.neck.shade, '#000000', 'shade', 0.56, 'overlay') +
-        vec(brawlerData.neck.shine, '#ffffff', 'shine', 0.62, 'overlay') +
-        vec(brawlerData.neck.ink, '#100b13', 'black');
-      return g(inner, 'translate(540 0) scale(0.84 1) translate(-540 0)');
-    },
-    buildRimRight(h) {
-      return h.g(
-        h.vec(brawlerData.neck.rim, 'var(--rim)', 'edge', 0.85, 'overlay'),
-        'translate(540 0) scale(0.84 1) translate(-540 0)'
-      );
-    },
-  },
+  neck('brawler_neck', 'Pescoço Forte (Brawler HQ)', 'M', brawlerData.neck),
+  neck('valkyrie_neck', 'Pescoço Esguio (Valkyrie HQ)', 'F', valkyrieData.neck),
+  neck('nara_neck', 'Pescoço Nara HQ', 'F', naraData.neck),
 ];

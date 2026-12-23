@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "id": "hair_01_punk",
+  "category": "hair",
+  "viewBox": [
+    0,
+    0,
+    1080,
+    1440
+  ],
+  "preview": "preview.png",
+  "tags": [
+    "punk",
+    "spiky",
+    "assimetrico"
+  ],
+  "frequency": 1,
+  "files": [
+    {
+      "path": "svg/front.svg",
+      "pose": "front",
+      "anchor": [
+        540,
+        349
+      ],
+      "layers": [
+        "base",
+        "shade",
+        "shine",
+        "rim",
+        "ink"
+      ],
+      "qa": "revisar",
+      "notes": "Cabelo #1 (Linha 1, Coluna 1) — franja e topo espetado frontal. Aguardando revisão do autor."
+    },
+    {
+      "path": "svg/back.svg",
+      "pose": "back",
+      "anchor": [
+        540,
+        560
+      ],
+      "layers": [
+        "base",
+        "shade",
+        "rim",
+        "ink"
+      ],
+      "qa": "revisar",
+      "notes": "Volume traseiro sólido atrás do crânio e nuca para giro 2.5D sem fresta."
+    }
+  ]
+}

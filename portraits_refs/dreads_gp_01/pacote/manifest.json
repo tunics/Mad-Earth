@@ -1,0 +1,67 @@
+{
+  "id": "dreads_gp_01",
+  "version": 1,
+  "category": "hair",
+  "viewBox": [
+    0,
+    0,
+    1080,
+    1440
+  ],
+  "tags": [
+    "punk"
+  ],
+  "frequency": 1,
+  "allowed": {
+    "material2": [
+      "silver",
+      "steel",
+      "bronze",
+      "gold"
+    ],
+    "material1": [
+      "silver",
+      "steel",
+      "gold",
+      "bronze"
+    ]
+  },
+  "files": [
+    {
+      "path": "svg/back.svg",
+      "pose": "back",
+      "layers": [
+        "base",
+        "shade",
+        "shine",
+        "ink"
+      ],
+      "anchor": [
+        540,
+        180
+      ],
+      "qa": "aprovado",
+      "notes": "Cor secundária para lentes. Material 1 para anéis e material 2 para armação."
+    },
+    {
+      "path": "svg/front.svg",
+      "pose": "front",
+      "layers": [
+        "base",
+        "secondary",
+        "material2",
+        "material1",
+        "shade",
+        "shine",
+        "ink"
+      ],
+      "anchor": [
+        540,
+        180
+      ],
+      "qa": "aprovado",
+      "notes": "Cor secundária para lentes. Material 1 para anéis e material 2 para armação."
+    }
+  ],
+  "preview": "preview.png"
+}

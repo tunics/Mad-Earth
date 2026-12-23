@@ -1,3 +1,6 @@
+import { materialControls } from './pilot-materials.js';
+import { createLibrary } from './pilot-library.js';
+import { slots as SLOT_DEFS } from './pilot-library-model.js';
 import {
   createPortrait,
   palette,
@@ -5,13 +8,7 @@ import {
   effects,
   reacts,
   presets,
-  mouthLabels,
-  browPoseLabels,
-  presetBrowPose,
-  eyePoseLabels,
-  presetEyePose,
   catalog,
-  getPart,
   characterPresets,
   generatePilotDNA,
   serializeDNA,
@@ -48,13 +45,9 @@ check('flags', 'idle', 'Respirar');
 check('flags', 'blink', 'Piscar');
 check('flags', 'auto', 'Passeio', false);
 check('flags', 'sacc', 'Olhar vivo', false);
-slider('face', 'b1', 'Sobrancelha E · ângulo', -16, 12, 0);
-slider('face', 'b2', 'Sobrancelha D · ângulo', -16, 12, 0);
-slider('face', 'h1', 'Altura E', -16, 50, 0);
-slider('face', 'h2', 'Altura D', -16, 50, 0);
-slider('face', 'open', 'Abertura dos olhos', 0, 160, 100);
 
 for (const [id, [name, c]] of Object.entries(palette)) {
+  if (id === 'gear') continue;
   defaults[id] = c;
   $('colors').insertAdjacentHTML('beforeend', `<label><input type="color" value="${c}" id="${id}">${name}</label>`);
 }
@@ -66,39 +59,7 @@ slider('ink', 'gloss', 'Brilho', 0, 140, 90);
 
 for (const [key, title] of Object.entries(layers)) check('layers', key, title);
 check('bind', 'bindFx', 'Vincular à expressão');
-check('mustache', 'joint', 'Bigode articulado');
-check('mustache', 'visible', 'Exibir');
 for (const [k, name] of Object.entries(effects)) check('fx', k, name, false);
-for (const lbl of mouthLabels) {
-  const opt = document.createElement('option');
-  opt.textContent = lbl;
-  $('mouth').append(opt);
-}
-for (const lbl of browPoseLabels) {
-  const opt = document.createElement('option');
-  opt.textContent = lbl;
-  $('browPose').append(opt);
-}
-for (const lbl of eyePoseLabels) {
-  const opt = document.createElement('option');
-  opt.textContent = lbl;
-  $('eyePose').append(opt);
-}
-
-slider('food', 'nutrition', 'Reserva alimentar', 0, 100, 100);
-for (const [label, value] of [
-  ['Zerada', 0],
-  ['Metade', 50],
-  ['Cheia', 100],
-]) {
-  const b = document.createElement('button');
-  b.textContent = label;
-  b.onclick = () => {
-    $('nutrition').value = value;
-    refresh();
-  };
-  $('diets').append(b);
-}
 
 const lights = { Paris: '#ff28b6', Atacama: '#ff8624', Garagem: '#38eaff', Mercado: '#b0ff43' };
 for (const [name, c] of Object.entries(lights)) {
@@ -112,30 +73,66 @@ for (const [name, c] of Object.entries(lights)) {
   $('light').append(b);
 }
 
-// ==================== ABAS DA COLUNA ESQUERDA ====================
+const tabs = ['Builder', 'Pose', 'Inspect', 'Library'];
+const samples = [];
 function setTab(which) {
-  const isBuilder = which === 'builder';
-  $('tabBuilder').classList.toggle('on', isBuilder);
-  $('tabPose').classList.toggle('on', !isBuilder);
-  $('panelBuilder').classList.toggle('active', isBuilder);
-  $('panelPose').classList.toggle('active', !isBuilder);
+  for (const key of tabs) {
+    const active = key === which;
+    $('tab' + key).classList.toggle('on', active);
+    $('tab' + key).setAttribute('aria-pressed', active);
+    $('panel' + key).classList.toggle('active', active);
+    $('tools' + key)?.classList.toggle('active', active);
+  }
+  document.body.classList.toggle('library-mode', which === 'Library');
+  if (which === 'Library') openLibrary();
+  if (which !== 'Inspect') clearSamples();
+  else refresh();
 }
-$('tabBuilder').onclick = () => setTab('builder');
-$('tabPose').onclick = () => setTab('pose');
+for (const key of tabs) $('tab' + key).onclick = () => setTab(key);
+
+function clearSamples() {
+  for (const instance of samples) instance.destroy();
+  samples.length = 0;
+  $('sheet').replaceChildren();
+}
+
+function syncSamples(options) {
+  if (!$('toolsInspect').classList.contains('active')) return;
+  Object.entries(presets).forEach(([name, pose], i) => {
+    if (!samples[i]) {
+      const button = document.createElement('button');
+      const host = document.createElement('div');
+      button.append(host, name);
+      button.onclick = () => expression(i);
+      $('sheet').append(button);
+      samples.push(createPortrait(host, { dna: portrait.getDNA() }));
+    }
+    const active = activeExpr === i;
+    $('sheet').children[i].classList.toggle('on', active);
+    $('sheet').children[i].setAttribute('aria-pressed', active);
+    samples[i].configure({ ...options, ...pose, blink: false, idle: false, shake: false,
+      sweat: false, ash: false, vein: ck('bindFx') && Boolean(reacts[name]?.includes('vein')) });
+    samples[i].render(0);
+  });
+}
+
+function previewSize(width) {
+  for (const button of $('sizes').children) {
+    const on = Number(button.dataset.size) === width;
+    button.classList.toggle('on', on);
+    button.setAttribute('aria-pressed', on);
+  }
+  $('racePreview').firstElementChild.style.width = width + 'px';
+}
+for (const button of $('sizes').children) button.onclick = () => previewSize(Number(button.dataset.size));
 
 // ==================== MONTADOR DE PEÇAS & DNA ====================
-const SLOT_DEFS = [
-  ['face', 'Rosto', 'faces'],
-  ['hair', 'Cabelo', 'hair'],
-  ['eyes', 'Olhos', 'eyes'],
-  ['brows', 'Sobrancelhas', 'brows'],
-  ['nose', 'Nariz', 'noses'],
-  ['mouth', 'Boca (estilo)', 'mouths'],
-  ['facialHair', 'Barba / Bigode', 'facialHair'],
-  ['headgear', 'Headgear', 'headgear'],
-  ['neck', 'Pescoço', 'necks'],
-  ['suit', 'Uniforme / Tronco', 'suits'],
-];
+function applyPart(slot, id) {
+  $('charPreset').value = '__custom__';
+  delete currentDNA.materials[slot];
+  currentDNA.parts[slot] = id;
+  applyDNA(currentDNA, false);
+}
 
 for (const preset of characterPresets) {
   const opt = document.createElement('option');
@@ -161,35 +158,14 @@ for (const [slotKey, label, catKey] of SLOT_DEFS) {
     opt.textContent = item.label;
     sel.append(opt);
   }
-  sel.addEventListener('change', () => {
-    $('charPreset').value = '__custom__';
-    currentDNA.parts[slotKey] = sel.value;
-    if (slotKey === 'brows' && getPart('brows', sel.value)?.hasPoses) {
-      ['b1', 'b2', 'h1', 'h2'].forEach((id) => ($(id).value = 0));
-    }
-    if (slotKey === 'eyes' && getPart('eyes', sel.value)?.hasPoses) {
-      $('open').value = 100;
-    }
-    applyDNA(currentDNA, false);
-  });
+  sel.addEventListener('change', () => applyPart(slotKey, sel.value));
   row.append(span, sel);
   $('slotList').append(row);
 }
 
-for (const m of catalog.marks) {
-  $('marksGrid').insertAdjacentHTML(
-    'beforeend',
-    `<label><input type="checkbox" id="mark_${m.key}">${m.label}</label>`
-  );
-  $(`mark_${m.key}`).addEventListener('change', () => {
-    $('charPreset').value = '__custom__';
-    currentDNA.marks[m.key] = ck(`mark_${m.key}`);
-    applyDNA(currentDNA, false);
-  });
-}
 
 let activeGender = 'M';
-let currentDNA = structuredClone(characterPresets[0].dna);
+let currentDNA = parseDNA(characterPresets[0].dna);
 
 function setGenderUI(g) {
   activeGender = g;
@@ -203,15 +179,23 @@ function setGenderUI(g) {
 });
 
 // ==================== INSTÂNCIA PRINCIPAL 2.4D ====================
-const portrait = createPortrait($('stage'), { dna: currentDNA });
+const portrait = createPortrait($('artwork'), { dna: currentDNA });
 let scale = 1;
 
 function syncMiniUse() {
+  clearSamples();
   $('mini').innerHTML = `<svg viewBox="0 0 1080 1440"><use href="#${portrait.rootId}" width="1080" height="1440"/></svg>`;
+  $('racePreview').innerHTML = $('mini').innerHTML;
+  previewSize(Number($('sizes').querySelector('.on').dataset.size));
 }
 syncMiniUse();
 
 function syncBuilderUI(dna) {
+  materialControls(dna, (slot,key,id) => {
+    currentDNA.materials[slot][key] = id;
+    $('charPreset').value = '__custom__';
+    applyDNA(currentDNA, false);
+  });
   setGenderUI(dna.gender || 'U');
   $('seedInput').value = dna.seed || 1;
   $('pilotNameInput').value = dna.name || 'PILOTO';
@@ -221,20 +205,17 @@ function syncBuilderUI(dna) {
   for (const [slotKey] of SLOT_DEFS) {
     $(`slot_${slotKey}`).value = dna.parts[slotKey];
   }
-  for (const m of catalog.marks) {
-    $(`mark_${m.key}`).checked = Boolean(dna.marks[m.key]);
-  }
   $('lipEnabled').checked = Boolean(dna.colors.lip);
   if (dna.colors.lip) $('lipColor').value = dna.colors.lip;
   for (const k in palette) {
-    if (dna.colors[k]) $(k).value = dna.colors[k];
+    if ($(k) && dna.colors[k]) $(k).value = dna.colors[k];
   }
 }
 
 function applyDNA(dna, syncColors = true) {
-  currentDNA = structuredClone(dna);
+  currentDNA = parseDNA(dna);
   if (!syncColors) {
-    for (const k in palette) currentDNA.colors[k] = $(k).value;
+    for (const k in palette) if ($(k)) currentDNA.colors[k] = $(k).value;
     currentDNA.colors.lip = ck('lipEnabled') ? $('lipColor').value : '';
   }
   syncBuilderUI(currentDNA);
@@ -290,7 +271,7 @@ function toast(msg) {
 }
 
 $('copyDna').onclick = async () => {
-  const json = serializeDNA(portrait.getDNA());
+  const json = serializeDNA({ ...portrait.getDNA(), name: currentDNA.name, origin: currentDNA.origin, gender: currentDNA.gender });
   try {
     await navigator.clipboard.writeText(json);
     toast('DNA copiado para a área de transferência!');
@@ -320,13 +301,8 @@ $('clearFx').onclick = () => {
   setFx();
   refresh();
 };
-$('fx').addEventListener('input', (e) => {
-  if (e.target.checked && ['pin', 'dilate'].includes(e.target.id)) {
-    $(e.target.id === 'pin' ? 'dilate' : 'pin').checked = false;
-  }
-});
 
-let activeExpr = 4;
+let activeExpr = 0;
 $('bindFx').oninput = () => {
   if (ck('bindFx')) setFx(reacts[Object.keys(presets)[activeExpr]]);
 };
@@ -339,22 +315,6 @@ function expression(i) {
   activeExpr = i;
   const presetName = Object.keys(presets)[i];
   if (ck('bindFx')) setFx(reacts[presetName]);
-  const vals = Object.values(presets)[i];
-  $('mouth').selectedIndex = vals[0];
-  const activeBrowPart = getPart('brows', currentDNA.parts.brows);
-  const activeEyePart = getPart('eyes', currentDNA.parts.eyes);
-  const bp = presetBrowPose[presetName] ?? 0;
-  const ep = presetEyePose[presetName] ?? 0;
-  $('browPose').selectedIndex = bp;
-  $('eyePose').selectedIndex = ep;
-
-  if (activeBrowPart?.hasPoses) {
-    ['b1', 'b2', 'h1', 'h2'].forEach((id) => ($(id).value = 0));
-  } else {
-    ['b1', 'b2', 'h1', 'h2'].forEach((id, j) => ($(id).value = vals[j + 1]));
-  }
-  // Quando os olhos já têm as 8 expressões vetoriais desenhadas, mantém abertura 100% (sem esticar artificialmente!)
-  $('open').value = activeEyePart?.hasPoses ? 100 : vals[5];
   selectIn('presets', i);
   refresh();
 }
@@ -377,18 +337,13 @@ let prev = 0;
 
 function refresh() {
   for (const k in ranges) $(`${k}V`).textContent = val(k);
-  const n = val('nutrition');
-  $('nutritionV').textContent = `${n}%`;
-  $('condition').textContent = n <= 15 ? 'Chassi de grilo' : n < 40 ? 'Faminto' : n < 75 ? 'Com fome' : 'Alimentado';
-  selectIn('diets', [0, 50, 100].indexOf(n));
   const options = {
-    mouth: $('mouth').selectedIndex,
-    browPose: $('browPose').selectedIndex,
-    eyePose: $('eyePose').selectedIndex,
+    ...Object.values(presets)[activeExpr],
     side: $('side').selectedIndex,
   };
   for (const k in defaults) options[k] = typeof defaults[k] === 'boolean' ? ck(k) : $(k).value;
   portrait.configure(options);
+  syncSamples(options);
 }
 
 function aim(x, y) {
@@ -441,7 +396,11 @@ for (const el of [$('pad'), $('stage')]) {
 }
 
 window.onkeydown = (e) => {
-  if (e.target.matches('input,select')) return;
+  if (gridOpen) {
+    if (e.key === 'Escape') closeGridMode();
+    return;
+  }
+  if (e.target.matches('input,select,textarea') || document.querySelector('dialog[open]')) return;
   if (e.key === 'Home') center();
   if (!e.key.startsWith('Arrow')) return;
   e.preventDefault();
@@ -451,7 +410,7 @@ window.onkeydown = (e) => {
 
 function zoom(z) {
   scale = z;
-  if (portrait.svg) portrait.svg.style.transform = `scale(${z})`;
+  $('artwork').style.transform = `scale(${z})`;
   $('zoom').textContent = `${z}×`;
 }
 $('zoom').onclick = () => zoom(scale === 1 ? 1.5 : scale === 1.5 ? 2 : 1);
@@ -462,7 +421,7 @@ $('all').onclick = () => {
 };
 
 $('reset').onclick = () => {
-  for (const [k, v] of Object.entries(defaults)) $(k)[typeof v === 'boolean' ? 'checked' : 'value'] = v;
+  for (const [k, v] of Object.entries(defaults)) if ($(k)) $(k)[typeof v === 'boolean' ? 'checked' : 'value'] = v;
   $('spring').checked = false;
   $('side').selectedIndex = 0;
   $('charPreset').value = characterPresets[0].id;
@@ -470,12 +429,12 @@ $('reset').onclick = () => {
   zoom(1);
   center();
   applyDNA(characterPresets[0].dna, true);
-  expression(4);
+  if (document.body.classList.contains('library-mode')) openLibrary();
+  expression(0);
 };
 
 document.addEventListener('input', (e) => {
-  if (e.target.closest('#panelBuilder')) return;
-  if (e.target.closest('#face,#mouth,#browPose,#eyePose')) selectIn('presets', -1);
+  if (e.target.closest('#panelBuilder,#panelLibrary,dialog')) return;
   refresh();
 });
 
@@ -502,8 +461,7 @@ function destroyGrid() {
 function populateGrid(useMarcoBase = false) {
   destroyGrid();
   const trackRims = ['#ff28b6', '#ff8624', '#38eaff', '#b0ff43'];
-  const exprIndices = [4, 7, 11, 0];
-  const nutritions = [100, 70, 45, 10];
+  const expressions = ['Padrão', 'Furioso', 'Feliz', 'Insano'];
   const genders = ['M', 'F', 'F', 'M'];
 
   for (let i = 0; i < 4; i++) {
@@ -518,35 +476,23 @@ function populateGrid(useMarcoBase = false) {
     stage.className = 'grid-stage';
     const meta = document.createElement('div');
     meta.className = 'grid-meta';
-    meta.innerHTML = `<div><small>${dna.origin} · Nutrição ${nutritions[i]}%</small><br><b>${dna.name}</b></div><button class="small">Editar</button>`;
+    meta.innerHTML = `<div><small>${dna.origin} · ${expressions[i]}</small><br><b>${dna.name}</b></div><button class="small">Editar</button>`;
 
     card.append(stage, meta);
     $('grid4').append(card);
 
-    const exprName = Object.keys(presets)[exprIndices[i]];
-    const exprVals = Object.values(presets)[exprIndices[i]];
-    const hasBrowPoses = Boolean(getPart('brows', dna.parts.brows)?.hasPoses);
-    const hasEyePoses = Boolean(getPart('eyes', dna.parts.eyes)?.hasPoses);
     const inst = createPortrait(stage, {
       dna,
-      mouth: exprVals[0],
-      browPose: presetBrowPose[exprName] ?? 0,
-      eyePose: presetEyePose[exprName] ?? 0,
-      b1: hasBrowPoses ? 0 : exprVals[1],
-      b2: hasBrowPoses ? 0 : exprVals[2],
-      h1: hasBrowPoses ? 0 : exprVals[3],
-      h2: hasBrowPoses ? 0 : exprVals[4],
-      open: hasEyePoses ? 100 : exprVals[5],
-      nutrition: nutritions[i],
+      ...presets[expressions[i]],
+      vein: reacts[expressions[i]]?.includes("vein") ?? false,
       side: i % 2,
       back: i !== 3,
-      sweat: i === 3,
-      vein: i === 1,
     });
     gridInstances.push(inst);
 
     meta.querySelector('button').onclick = () => {
       closeGridMode();
+      setTab("Builder");
       $('charPreset').value = '__custom__';
       applyDNA(dna, true);
     };
@@ -585,6 +531,10 @@ function update(ms) {
   prev = ms;
   time += dt / 1000;
 
+  if ($('fitDialog').open) {
+    requestAnimationFrame(update);
+    return;
+  }
   if (gridOpen) {
     gridInstances.forEach((inst, idx) => {
       const gx = Math.max(-1, Math.min(1, gridPointer.x + Math.sin(time * 0.9 + idx) * 0.12));
@@ -601,6 +551,20 @@ function update(ms) {
   requestAnimationFrame(update);
 }
 
+const openLibrary = createLibrary({
+  getParts: () => currentDNA.parts,
+  getDNA: () => ({ ...portrait.getDNA(), name: currentDNA.name }),
+  applyPart,
+  refreshCatalog() {
+    for (const [slot,,group] of SLOT_DEFS) {
+      $('slot_'+slot).replaceChildren(...catalog[group].map(p => new Option(p.label,p.id)));
+    }
+    applyDNA(currentDNA,false);
+  },
+});
+$('libEdit').onclick = () => setTab('Builder');
+
+setTab('Builder');
 syncBuilderUI(currentDNA);
-expression(4);
+expression(0);
 requestAnimationFrame(update);

@@ -1,17 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1440" width="1080" height="1440">
-  <title>Mad Earth 2.4D — Template Guia de Recortes e Zonas Seguras (1080x1440)</title>
+  <title>Mad Earth 2.5D — Template Guia de Recortes e Zonas Seguras (1080x1440)</title>
   <desc>
     Abra este arquivo no Illustrator, Inkscape, Figma ou Affinity Designer.
-    Desenhe suas peças dentro das camadas 01..16 (na ordem Z exata do motor 2.4D)
+    Desenhe suas peças dentro das camadas 01..16 (na ordem Z exata do motor 2.5D)
     e esconda/delete a camada 99_GUIAS_NAO_EXPORTAR ao exportar.
   </desc>
 
   <!-- =========================================================================
-       CAMADAS DO MOTOR 2.4D (ORDEM Z DE BAIXO PARA CIMA — DESENHE AQUI DENTRO)
+       CAMADAS DO MOTOR 2.5D (ORDEM Z DE BAIXO PARA CIMA — DESENHE AQUI DENTRO)
        ========================================================================= -->
   <g id="01_back">
     <rect width="1080" height="1440" fill="#161321"/>
-    <circle cx="540" cy="531" r="525" fill="#231c36" opacity="0.65"/>
   </g>
 
   <!-- Cabelo ATRÁS DE TUDO (fica atrás do tronco, ombros, pescoço e cabeça) -->
@@ -20,7 +19,7 @@
   <!-- Tronco / ombros / parte traseira da gola (fica ATRÁS do pescoço) -->
   <g id="03_torso_back"></g>
 
-  <!-- Pescoço separado (sobe atrás do queixo até y=930 e desce atrás da gola até y=1310) -->
+  <!-- Pescoço separado (sobe atrás do queixo até y=810 e desce atrás da gola até y=1310) -->
   <g id="04_neck"></g>
 
   <!-- Lapela / gola frontal do macacão (passa NA FRENTE da base do pescoço) -->
@@ -45,7 +44,17 @@
   <g id="11_nose"></g>
 
   <!-- Boca (fechada em y=876; expressões abertas até y=1030) -->
-  <g id="12_mouth"></g>
+  <g id="12_mouth">
+    <!-- Duplique por pose. Exporte somente os grupos preenchidos. -->
+    <g id="lip"></g>
+    <g id="shade"></g>
+    <g id="shine"></g>
+    <g id="cavity"></g>
+    <g id="teeth"></g>
+    <g id="tongue"></g>
+    <g id="hatch"></g>
+    <g id="ink"></g>
+  </g>
 
   <!-- Bigode articulado (pivô raiz em x=540, y=838) -->
   <g id="13_mustache"></g>
@@ -77,7 +86,7 @@
 
     <!-- ZONA SEGURA DE PARALLAX (evita cortar cabelo/headset ao girar a cabeça) -->
     <rect x="60" y="40" width="960" height="1380" fill="none" stroke="#00f5d4" stroke-width="2.5" stroke-dasharray="14 8" opacity="0.75"/>
-    <text x="74" y="64" fill="#00f5d4" font-size="16">ZONA SEGURA DE PARALLAX (x: 60..1020 | y: 40..1420) — margem p/ movimento 2.4D</text>
+    <text x="74" y="64" fill="#00f5d4" font-size="16">ZONA SEGURA DE PARALLAX (x: 60..1020 | y: 40..1420) — margem p/ movimento 2.5D</text>
 
     <!-- ZONA DO CABELO TRASEIRO (02_hair_back) -->
     <rect x="110" y="120" width="860" height="1260" rx="220" fill="#a855f7" fill-opacity="0.06" stroke="#c084fc" stroke-width="2" stroke-dasharray="10 10"/>
@@ -91,11 +100,11 @@
     <text x="82" y="1325" fill="#7dd3fc" font-size="13" opacity="0.85">(Ombros e macacão: y=1040..1460 | 03 atrás e 05 na frente da base do pescoço)</text>
 
     <!-- Pescoço separado (04_neck) com sangrias (bleed) superior e inferior -->
-    <path d="M350 930 H730 L765 1310 H315 Z" fill="#facc15" fill-opacity="0.10" stroke="#facc15" stroke-width="2.5" stroke-dasharray="8 5"/>
+    <path d="M350 810 H730 L765 1310 H315 Z" fill="#facc15" fill-opacity="0.10" stroke="#facc15" stroke-width="2.5" stroke-dasharray="8 5"/>
     <!-- Sangria Pescoço <-> Queixo -->
-    <rect x="360" y="945" width="360" height="165" fill="url(#bleedHatch)" stroke="#ff9f1c" stroke-width="1.5"/>
+    <rect x="360" y="810" width="360" height="300" fill="url(#bleedHatch)" stroke="#ff9f1c" stroke-width="1.5"/>
     <text x="745" y="1010" fill="#ffd166" font-size="13">SANGRIA PESCOÇO↔QUEIXO</text>
-    <text x="745" y="1028" fill="#ffd166" font-size="12" opacity="0.85">Suba 04_neck até y=930 atrás</text>
+    <text x="745" y="1028" fill="#ffd166" font-size="12" opacity="0.85">Suba 04_neck até y=810 atrás</text>
     <text x="745" y="1044" fill="#ffd166" font-size="12" opacity="0.85">do queixo (zero fresta ao olhar p/ cima)</text>
     <!-- Sangria Pescoço <-> Gola/Tronco -->
     <rect x="330" y="1145" width="420" height="160" fill="url(#bleedHatch)" stroke="#ff9f1c" stroke-width="1.5"/>
@@ -109,12 +118,9 @@
     <text x="74" y="530" fill="#fda4af" font-size="13">ORELHAS / HEADSET</text>
     <text x="74" y="546" fill="#fda4af" font-size="12" opacity="0.85">y: 540..850</text>
 
-    <!-- Silhueta da Cabeça (07_face_outline) — Base cheia vs. Nutrição 0% -->
+    <!-- Silhueta da Cabeça (07_face_outline) — Referência neutra -->
     <path d="M540 180 Q265 140 218 378 L232 682 L262 862 Q272 918 308 952 L442 1085 Q476 1116 540 1110 Q604 1116 638 1085 L772 952 Q808 918 818 862 L848 682 L862 378 Q815 140 540 180 Z"
           fill="#ffffff" fill-opacity="0.05" stroke="#ffffff" stroke-width="3"/>
-    <!-- Referência tracejada de afundamento na nutrição 0% ("Chassi de grilo") -->
-    <path d="M232 682 Q336 780 315 862 Q325 918 345 952 L468 1085 Q504 1114 540 1110 Q576 1114 612 1085 L735 952 Q755 918 765 862 Q744 780 848 682"
-          fill="none" stroke="#f97316" stroke-width="2" stroke-dasharray="5 5" opacity="0.85"/>
 
     <!-- ZONA DE TESTA LIVRE (não cobrir sobrancelha com franja) -->
     <rect x="260" y="370" width="560" height="145" fill="#22c55e" fill-opacity="0.08" stroke="#4ade80" stroke-width="1.5" stroke-dasharray="6 4"/>

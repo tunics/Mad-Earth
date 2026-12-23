@@ -1,0 +1,64 @@
+{
+  "id": "longo_trancas_01",
+  "version": 1,
+  "category": "hair",
+  "viewBox": [
+    0,
+    0,
+    1080,
+    1440
+  ],
+  "tags": [
+    "punk"
+  ],
+  "frequency": 1,
+  "allowed": {
+    "material2": [
+      "silver",
+      "gold",
+      "steel",
+      "bronze"
+    ],
+    "material1": [
+      "silver",
+      "steel",
+      "gold",
+      "bronze"
+    ]
+  },
+  "files": [
+    {
+      "path": "svg/back.svg",
+      "pose": "back",
+      "layers": [
+        "base",
+        "material2",
+        "material1",
+        "shade",
+        "shine",
+        "ink"
+      ],
+      "anchor": [
+        540,
+        180
+      ],
+      "qa": "aprovado"
+    },
+    {
+      "path": "svg/front.svg",
+      "pose": "front",
+      "layers": [
+        "base",
+        "shade",
+        "shine",
+        "ink"
+      ],
+      "anchor": [
+        540,
+        180
+      ],
+      "qa": "aprovado"
+    }
+  ],
+  "preview": "preview.png"
+}

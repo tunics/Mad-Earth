@@ -1,4 +1,5 @@
 import { eyeSheetData as hqExpressiveData } from '../assets/eyes_sheet/hq_expressive/eyesData.js';
+import { femEyeSheetData as hqFemExpressiveData } from '../assets/eyes_sheet/hq_fem_expressive/eyesData.js';
 
 function buildIrisGroup(h, pupilPartName, cx, cy, r = 21) {
   const { part, hi } = h;
@@ -17,9 +18,11 @@ function buildIrisGroup(h, pupilPartName, cx, cy, r = 21) {
 /**
  * Factory padrão da Pipeline de Olhos (Eye Expression Sheets 2x4 — 8 expressões).
  * Cada modelo novo vetorizado entra aqui com 1 linha (`makeSheetEye(data)`).
+ * Suporta poses fechadas (ex.: Alegria sorrindo com `sclera = []`) omitindo íris/pupila.
  */
 export function makeSheetEye(sheet) {
   const nPoses = sheet.poses.length;
+  const irisR = sheet.irisRadius || 21;
   return {
     id: sheet.id,
     label: sheet.label,
@@ -73,11 +76,12 @@ export function makeSheetEye(sheet) {
       return sheet.poses
         .map((pose, idx) => {
           const { cx, cy, sclera, upperShadow } = pose.left;
+          if (!sclera?.length) return part(`orb0_p${idx}`, '');
           return part(
             `orb0_p${idx}`,
             vec(sclera, '#fcf6ea', 'base') +
               g(
-                buildIrisGroup(h, `pupil0_p${idx}`, cx, cy, 21) +
+                buildIrisGroup(h, `pupil0_p${idx}`, cx, cy, irisR) +
                   vec(upperShadow, '#100b13', 'shade', 0.28),
                 '',
                 `clip-path="${url(`eyeclip_L_p${idx}`)}"`
@@ -91,11 +95,12 @@ export function makeSheetEye(sheet) {
       return sheet.poses
         .map((pose, idx) => {
           const { cx, cy, sclera, upperShadow } = pose.right;
+          if (!sclera?.length) return part(`orb1_p${idx}`, '');
           return part(
             `orb1_p${idx}`,
             vec(sclera, '#fcf6ea', 'base') +
               g(
-                buildIrisGroup(h, `pupil1_p${idx}`, cx, cy, 21) +
+                buildIrisGroup(h, `pupil1_p${idx}`, cx, cy, irisR) +
                   vec(upperShadow, '#100b13', 'shade', 0.28),
                 '',
                 `clip-path="${url(`eyeclip_R_p${idx}`)}"`
@@ -107,4 +112,7 @@ export function makeSheetEye(sheet) {
   };
 }
 
-export const eyes = [makeSheetEye(hqExpressiveData)];
+export const eyes = [
+  makeSheetEye(hqExpressiveData),
+  makeSheetEye(hqFemExpressiveData),
+];
