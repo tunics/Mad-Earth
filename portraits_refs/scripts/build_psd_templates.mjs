@@ -174,9 +174,11 @@ async function main() {
     },
     {
       file: '03_macacao.psd',
+      // Unificado Pescoço + Ombros + Macacão (com malha 2.5D de torção no pescoço!):
+      // base = pele do pescoço, secondary = cor principal do macacão, tertiary = faixas/detalhes do macacão!
       children: [
         makeGuidesFolder(true),
-        ...standardLayers('', ['base', 'secondary', 'material1', 'material2', 'shade', 'shine', 'rim', 'ink']),
+        ...standardLayers('', ['base', 'secondary', 'tertiary', 'material1', 'material2', 'shade', 'shine', 'rim', 'ink']),
       ],
     },
     {

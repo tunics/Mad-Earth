@@ -640,9 +640,12 @@ export async function packParsedPsd(parsed, { id, label, group, gender, maskMode
   }
   const packed = await packAndEncodePiece(maskMap, `assets/${group}/${id}`, CANONICAL_MASK_ORDER);
   if (!packed) throw new Error('Nenhuma camada com desenho encontrada no PSD.');
+  const extraSuit = group === 'suits' && Boolean(maskMap.base && maskMap.secondary)
+    ? { includesNeck: true }
+    : {};
   return {
     group,
-    item: { id, label, gender, tags: [], frequency: 1, fit: { x: 0, y: 0, scale: 1 }, svgRefBytes: 0, ...packed.pieceData },
+    item: { id, label, gender, tags: [], frequency: 1, fit: { x: 0, y: 0, scale: 1 }, svgRefBytes: 0, ...extraSuit, ...packed.pieceData },
     filesMap: packed.filesMap,
   };
 }

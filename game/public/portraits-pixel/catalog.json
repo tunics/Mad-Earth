@@ -535,6 +535,80 @@
   ],
   "suits": [
     {
+      "id": "macacao_gp_01",
+      "label": "Macacão GP Mad Earth (c/ Pescoço)",
+      "gender": "U",
+      "includesNeck": true,
+      "neckBand": [
+        445,
+        585
+      ],
+      "tags": [
+        "racer"
+      ],
+      "frequency": 1.5,
+      "allowed": {
+        "material1": [
+          "silver",
+          "steel",
+          "gold",
+          "white",
+          "neon"
+        ]
+      },
+      "fit": {
+        "x": 0,
+        "y": 0,
+        "scale": 1
+      },
+      "svgRefBytes": 0,
+      "rect": [
+        0,
+        428,
+        540,
+        292
+      ],
+      "layers": [
+        "base",
+        "secondary",
+        "tertiary",
+        "material1",
+        "shade",
+        "shine",
+        "rim",
+        "ink"
+      ],
+      "packs": [
+        {
+          "f": "assets/suits/macacao_gp_01.p0.webp",
+          "rgb": [
+            "base",
+            "secondary",
+            "tertiary"
+          ],
+          "bytes": 3258
+        },
+        {
+          "f": "assets/suits/macacao_gp_01.p1.webp",
+          "rgb": [
+            "material1",
+            "shade",
+            "shine"
+          ],
+          "bytes": 24434
+        },
+        {
+          "f": "assets/suits/macacao_gp_01.p2.webp",
+          "rgb": [
+            "rim",
+            "ink",
+            null
+          ],
+          "bytes": 10638
+        }
+      ]
+    },
+    {
       "id": "brawler_torso",
       "label": "Ombros Brawler HQ (M)",
       "gender": "M",

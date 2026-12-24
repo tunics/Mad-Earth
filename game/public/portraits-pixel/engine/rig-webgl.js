@@ -12,6 +12,7 @@
 import { finishes } from '../../portraits/engine/materials.js';
 import { CANVAS_W, CANVAS_H } from './packer.js';
 import {
+  smoothstep,
   buildPieceMesh,
   createSpringBank,
   stepRigSpring,
@@ -44,7 +45,7 @@ export const DEFAULT_STATE = {
   mouth: 'hq_fem_expressive',
   ears: 'valkyrie_ears',
   neck: 'valkyrie_neck',
-  suit: 'valkyrie_torso',
+  suit: 'macacao_gp_01',
 
   // Cores exatas (hex) + acabamentos oficiais (materials.js)
   skin: '#dc925f',
@@ -778,6 +779,73 @@ export function createWebGLStage(canvas, catalog, baseUrl = '../portraits-pixel/
     return m;
   }
 
+  // Malha 6×10 leve para peças unificadas Pescoço+Macacão (`includesNeck: true`) com torção suave no pescoço!
+  const torsoMeshCache = new Map();
+  function getOrBuildTorsoMesh(suit) {
+    const sig = suit.id + '/' + suit.rect.join(',');
+    let m = torsoMeshCache.get(sig);
+    if (m) return m;
+    const [rx, ry, rw, rh] = suit.rect;
+    const cols = 6, rows = 10;
+    const vertCount = (cols + 1) * (rows + 1);
+    const restPos = new Float32Array(vertCount * 2);
+    const restUv  = new Float32Array(vertCount * 2);
+    const gpuVerts = new Float32Array(vertCount * 4);
+    let vi = 0;
+    for (let r = 0; r <= rows; r++) {
+      const v = r / rows, py = ry + v * rh;
+      for (let c = 0; c <= cols; c++) {
+        const u = c / cols, px = rx + u * rw;
+        restPos[vi * 2] = px; restPos[vi * 2 + 1] = py;
+        restUv[vi * 2] = u;   restUv[vi * 2 + 1] = v;
+        gpuVerts[vi * 4] = px; gpuVerts[vi * 4 + 1] = py;
+        gpuVerts[vi * 4 + 2] = u; gpuVerts[vi * 4 + 3] = v;
+        vi++;
+      }
+    }
+    const triIndices = new Uint16Array(cols * rows * 6);
+    const wireList = [];
+    let ti = 0;
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const a = r * (cols + 1) + c, b = a + 1, d = a + (cols + 1), e = d + 1;
+        triIndices[ti++] = a; triIndices[ti++] = b; triIndices[ti++] = d;
+        triIndices[ti++] = b; triIndices[ti++] = e; triIndices[ti++] = d;
+      }
+    }
+    for (let r = 0; r <= rows; r++) {
+      for (let c = 0; c <= cols; c++) {
+        const a = r * (cols + 1) + c;
+        if (c < cols) wireList.push(a, a + 1);
+        if (r < rows) wireList.push(a, a + (cols + 1));
+      }
+    }
+    m = { vertCount, restPos, restUv, gpuVerts, triIndices, wireIndices: new Uint16Array(wireList), deformedSpines: [] };
+    torsoMeshCache.set(sig, m);
+    return m;
+  }
+
+  function deformTorsoNeckMesh(mesh, suit, x, y, breath) {
+    const [rx, ry, rw, rh] = suit.rect;
+    const neckTopY  = suit.neckBand?.[0] ?? (ry + rh * 0.08);
+    const shoulderY = suit.neckBand?.[1] ?? (ry + rh * 0.56);
+    const { vertCount, restPos, restUv, gpuVerts } = mesh;
+    for (let i = 0; i < vertCount; i++) {
+      const px = restPos[i * 2];
+      const py = restPos[i * 2 + 1];
+      const wY = smoothstep(shoulderY, neckTopY, py);
+      const dxC = (px - 270) / 160;
+      const wX = 0.35 + 0.65 * Math.exp(-dxC * dxC);
+      const w = wY * wX;
+      const dyAbove = Math.max(0, shoulderY - py);
+      gpuVerts[i * 4]     = px + w * (4.6 * x - 0.045 * x * dyAbove);
+      gpuVerts[i * 4 + 1] = py + w * (1.8 * y - 0.6 * breath);
+      gpuVerts[i * 4 + 2] = restUv[i * 2];
+      gpuVerts[i * 4 + 3] = restUv[i * 2 + 1];
+    }
+    return mesh;
+  }
+
   // Cache de texturas GPU (suporta URL de catálogo e ObjectURL/ImageBitmap de rascunhos locais!)
   const texCache = new Map();
   let gpuTexBytes = 0;
@@ -1243,25 +1311,43 @@ export function createWebGLStage(canvas, catalog, baseUrl = '../portraits-pixel/
       ? { ...common, baseRgb: bodySkinRgb, showShade: false, showShine: false, showRim: false, inspectChannel: null }
       : { ...common, baseRgb: bodySkinRgb, inspectChannel: null };
 
-    // 3. Pescoço + Ombros nus (pele contínua por baixo do macacão!)
-    if (neck?.packs) {
+    // 3. Pescoço separado (pulado automaticamente quando o Macacão já inclui pescoço unificado!)
+    const suitIncludesNeck = Boolean(suit?.includesNeck);
+    if (!suitIncludesNeck && neck?.packs) {
       let neckM = matMul(matTranslate(2 * h, 2.25 * breath + y), matAround(270, 620, matSkewX(-2.8 * x)));
       const nf = matFit(neck.fit, 270, 560);
       if (nf) neckM = matMul(neckM, nf);
       drawPackedRigid(neck, neckM, 1.0, bodyOpts);
     }
 
-    // 4. Macacão / Uniforme da equipe (POR CIMA do pescoço/ombros nus!)
-    // Mantém cor de pele apenas nos ombros nus legados (`*_torso`) até serem substituídos pelos macacões.
+    // 4. Macacão / Uniforme da equipe (com malha 2.5D de torção no pescoço quando `includesNeck: true`!)
     if (suit?.packs) {
       let torsoM = matTranslate(1.5 * h, 3 * breath);
       const tf = matFit(suit.fit, 270, 620);
       if (tf) torsoM = matMul(torsoM, tf);
       const isLegacySkinTorso = String(suit.id || '').endsWith('_torso');
-      const suitOpts = isLegacySkinTorso
-        ? bodyOpts
-        : { ...bodyOpts, baseRgb: isDummy ? bodySkinRgb : suitRgb, secRgb: isDummy ? bodySkinRgb : suitSecRgb };
-      drawPackedRigid(suit, torsoM, 1.0, suitOpts);
+      let suitOpts;
+      if (isLegacySkinTorso) {
+        suitOpts = bodyOpts;
+      } else if (suitIncludesNeck) {
+        // Unificado: `base` = pele do pescoço, `secondary` = macacão principal, `tertiary` = faixa do macacão!
+        suitOpts = {
+          ...bodyOpts,
+          baseRgb: isDummy ? bodySkinRgb : skinRgb,
+          secRgb:  isDummy ? bodySkinRgb : suitRgb,
+          tertRgb: isDummy ? bodySkinRgb : suitSecRgb,
+        };
+      } else {
+        suitOpts = { ...bodyOpts, baseRgb: isDummy ? bodySkinRgb : suitRgb, secRgb: isDummy ? bodySkinRgb : suitSecRgb };
+      }
+
+      if (suitIncludesNeck) {
+        const tMesh = deformTorsoNeckMesh(getOrBuildTorsoMesh(suit), suit, x, y, breath);
+        drawPackedRigid(suit, torsoM, 1.0, suitOpts, tMesh);
+        if (st.showMeshDebug) debugQueue.push({ mesh: tMesh, mat: torsoM });
+      } else {
+        drawPackedRigid(suit, torsoM, 1.0, suitOpts);
+      }
     }
 
     // 5. Orelhas atrás da face (1 draw call cada!)
@@ -1579,7 +1665,7 @@ export function createWebGLStage(canvas, catalog, baseUrl = '../portraits-pixel/
     getPilots: () => pilots,
     renderGrid,
     releaseTexture,
-    clearMeshCache: () => meshCache.clear(),
+    clearMeshCache: () => { meshCache.clear(); torsoMeshCache.clear(); },
     getStats,
     destroy,
   };
