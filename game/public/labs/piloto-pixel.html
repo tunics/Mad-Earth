@@ -1,0 +1,522 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mad Earth • Laboratório de Pilotos WebGL 2.5D</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 40% 20%,#1a3034,transparent 65%),#090f13;color:#f2eee1;font:14px Bahnschrift,Arial,sans-serif;--a:#ffb536;--l:#39454a;--p:#11191d;--ok:#7ee787;--warn:#ffd166;--bad:#ff6b6b;color-scheme:dark}
+button,input,select{font:inherit;accent-color:var(--a);cursor:pointer}
+button,select,input[type=number],input[type=text],input[type=search]{background:linear-gradient(#283136,#192125);border:1px solid #445257;border-radius:5px;color:inherit;padding:6px 9px;box-shadow:0 2px 1px #05090a}
+input[type=number],input[type=text],input[type=search]{cursor:text}
+button:hover,button:focus-visible,select:hover{border-color:var(--a)}
+button:active{transform:translateY(1px)}
+button:disabled{opacity:.45;cursor:not-allowed}
+.lit,button.on{background:var(--a);color:#18130d;border-color:#ffe192;font-weight:bold}
+.danger{border-color:#7d333b;color:#ff9aa2}
+.danger:hover{border-color:#ff6b6b;background:#3a161b}
+a.nav-btn{display:inline-flex;align-items:center;gap:6px;text-decoration:none;background:linear-gradient(#283136,#192125);border:1px solid #445257;border-radius:5px;color:#f2eee1;padding:6px 10px;font-size:12.5px}
+a.nav-btn:hover{border-color:var(--a);color:var(--a)}
+header,main,footer{max-width:1460px;margin:auto;padding:12px 20px}
+header,footer,.row,h2,label{display:flex;align-items:center;justify-content:space-between;gap:8px}
+header{border-bottom:1px solid var(--l);flex-wrap:wrap;gap:10px}
+.brand{font:italic 400 25px Impact,'Arial Black',sans-serif;color:var(--a);letter-spacing:-1px}
+.tag,small,h2,footer{font:bold 11px Consolas,monospace;letter-spacing:1.3px;text-transform:uppercase;color:#a3b7b8}
+.tag{border-left:1px solid #536369;padding-left:12px;margin-left:4px}
+.tabs{display:inline-flex;gap:5px;background:#0b1216;padding:3px;border-radius:7px;border:1px solid #35454b}
+.tabs button{border:none;box-shadow:none;background:transparent;padding:7px 12px;font-size:12px;text-transform:uppercase;letter-spacing:.7px;border-radius:5px}
+.tabs button.on{background:var(--a);color:#18130d}
+.pill{display:inline-block;padding:3px 7px;border-radius:4px;font:bold 10px Consolas,monospace;letter-spacing:.8px;text-transform:uppercase;background:#16292d;border:1px solid #3d6268;color:#7ee787}
+.pill.warn{background:#2c2211;border-color:#7d6229;color:#ffd166}
+.pill.svg{background:#231b2e;border-color:#68488a;color:#d6a8ff}
+main{display:grid;grid-template-columns:minmax(295px,345px) minmax(340px,1fr) minmax(305px,365px);gap:14px;align-items:start;padding:14px 20px}
+section,article{border-radius:11px;padding:14px;background:linear-gradient(145deg,#1e2b30,#10181c 60%);box-shadow:inset 0 0 0 1px #39474d,0 6px 15px #0005;min-width:0}
+article{padding:11px;background:linear-gradient(125deg,#426063,#121d22 50%,#2d4748);position:sticky;top:10px}
+h2{margin:0 0 9px;color:#ffbe51;font-size:12px}
+hr{border:0;border-top:1px solid var(--l);margin:12px 0}
+.tab-pane{display:none}.tab-pane.active{display:block}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.grid label{justify-content:start;gap:6px;min-height:24px}
+label{font-size:12.5px;color:#d4dede}
+input[type=range]{display:block;width:100%;height:14px;margin:3px 0 8px}
+output{color:var(--a);font:12px Consolas,monospace}
+input[type=checkbox]{margin:0;width:15px;height:15px}
+input[type=color]{width:30px;height:24px;border:none;background:none;padding:0;flex:none}
+.color-grid label{padding:4px 6px;border:1px solid #364348;border-radius:5px;justify-content:space-between;background:#0d1519}
+.slot-list{display:flex;flex-direction:column;gap:6px}
+.slot-list .row select{width:62%;max-width:62%;padding:5px 7px;font-size:12.5px}
+.slot-list .row span{font-size:12.5px;color:#c7d4d6}
+.stage-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;margin-bottom:8px}
+.seg{display:inline-flex;background:#0b1216;border:1px solid #39484e;border-radius:6px;padding:2px;gap:2px}
+.seg button{border:none;box-shadow:none;background:transparent;padding:4px 8px;font-size:11.5px;border-radius:4px}
+.seg button.on{background:var(--a);color:#18130d}
+#stageWrap{position:relative;overflow:hidden;border-radius:7px;outline:3px solid #090c10;cursor:grab;touch-action:none;max-width:520px;margin:0 auto;background:#090c10}
+#stageWrap.zoom2 #stageInner{transform:scale(1.85);transform-origin:50% 34%}
+#stageInner{position:relative;transition:transform .16s ease}
+#guideOverlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:5}
+#guideOverlay.interactive{pointer-events:auto;cursor:crosshair}
+#stageWrap:after{position:absolute;inset:0;box-shadow:inset 0 0 24px #05010888;pointer-events:none;content:""}
+#stressGrid{display:none;width:100%}
+.cell-tag{position:absolute;left:5px;bottom:5px;background:#080d10cc;border:1px solid #44555b;padding:2px 5px;border-radius:3px;font:10px Consolas,monospace;color:#e5ecec;pointer-events:none}
+.stage-meta{margin-top:8px;padding:4px 4px 0;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.stage-meta b{font-style:italic;font-size:17px}
+#inspectBar{margin-top:8px;padding:8px;border-radius:7px;background:#0a1216;border:1px solid #2f4046;display:none;flex-direction:column;gap:6px}
+#inspectBar.show{display:flex}
+#pad{width:min(136px,86%);aspect-ratio:1;position:relative;touch-action:none;margin:8px auto 11px;border:2px solid #536469;border-radius:50%;background:linear-gradient(transparent 49.6%,#73929466 50%,transparent 50.5%),linear-gradient(90deg,transparent 49.6%,#73929466 50%,transparent 50.5%),repeating-radial-gradient(circle,#0d1519 0 18%,#293739 19% 19.5%,#0d1519 20%);box-shadow:inset 0 3px 9px black,0 2px 1px #526169;cursor:crosshair}
+#knob{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:24%;height:24%;border-radius:50%;border:3px solid #22170e;background:radial-gradient(circle at 40% 30%,#ffd068,#ff9c18 60%,#925107 65%);box-shadow:0 5px 9px black,0 0 10px #ffa41255}
+.small{font:11.5px Consolas,monospace;padding:5px 8px}
+p{font-size:12px;color:#adbdc0;line-height:1.4;margin:6px 0}
+.kpi-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:9px}
+.kpi{background:#0b1317;border:1px solid #2f4046;border-radius:7px;padding:8px 10px}
+.kpi .k-lbl{font:bold 10px Consolas,monospace;color:#8fa6a8;text-transform:uppercase;letter-spacing:1px}
+.kpi .k-val{font:bold 19px Consolas,monospace;color:var(--a);margin-top:2px}
+.kpi .k-sub{font:11px Consolas,monospace;color:#9eb3b5;margin-top:2px}
+.kpi .k-val.ok{color:var(--ok)}.kpi .k-val.warn{color:var(--warn)}.kpi .k-val.bad{color:var(--bad)}
+.bar-wrap{background:#0b1317;border:1px solid #2f4046;border-radius:7px;padding:9px 10px;margin-bottom:9px}
+.bar-row{display:flex;justify-content:space-between;font:11.5px Consolas,monospace;margin-bottom:4px}
+.bar-track{height:7px;background:#1c292e;border-radius:4px;overflow:hidden;margin-bottom:7px}
+.bar-fill{height:100%;border-radius:4px;transition:width .25s ease}
+.bar-fill.webp{background:linear-gradient(90deg,#39d98a,#7ee787)}
+.bar-fill.svg{background:linear-gradient(90deg,#a86bff,#e09dff)}
+.breakdown{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;font:11px Consolas,monospace;color:#b8c8ca}
+.breakdown div{display:flex;justify-content:space-between;border-bottom:1px dashed #243338;padding:2px 0}
+.breakdown b{font-style:normal;font-size:11px;color:#f2eee1}
+.preset-list{display:flex;flex-direction:column;gap:5px}
+.preset-list button{text-align:left;font-size:12.5px;padding:6px 9px;display:flex;justify-content:space-between;align-items:center}
+.preset-list button span.badge{font:bold 9.5px Consolas,monospace;padding:2px 5px;border-radius:3px;background:#0b1518;color:#7ee787;border:1px solid #2f5c44}
+.preset-list button.on span.badge{background:#1d160c;color:#ffd068;border-color:#75531a}
+/* Biblioteca */
+.cat-chips{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0}
+.cat-chips button{padding:4px 7px;font-size:11px}
+.lib-list{display:flex;flex-direction:column;gap:6px;max-height:540px;overflow:auto;padding-right:3px}
+.lib-card{text-align:left;padding:8px 9px;border-radius:6px;background:#0c1418;border:1px solid #2e3e44;display:flex;flex-direction:column;gap:3px}
+.lib-card:hover{border-color:var(--a)}
+.lib-card.on{border-color:var(--a);background:#1a241d;box-shadow:inset 0 0 0 1px var(--a)}
+.lib-card .top{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.lib-card .top strong{font-size:13px;color:#f5f0e2}
+.lib-card .sub{font:10.5px Consolas,monospace;color:#93a8aa;display:flex;justify-content:space-between;gap:6px}
+.field-row{display:flex;flex-direction:column;gap:4px;margin-bottom:8px}
+.field-row input,.field-row select{width:100%}
+.fit-grid{display:grid;grid-template-columns:1fr 64px;gap:6px;align-items:center}
+.fit-grid input[type=number]{padding:4px 6px;font:12px Consolas,monospace;text-align:right}
+.status-msg{font:11.5px Consolas,monospace;min-height:16px;color:var(--ok);margin-top:6px}
+.status-msg.err{color:var(--bad)}
+/* Dialog de Importação */
+dialog{background:#121b20;color:#f2eee1;border:1px solid #4b5d64;border-radius:11px;max-width:560px;width:92vw;padding:16px;box-shadow:0 18px 45px #000b}
+dialog::backdrop{background:rgba(4,9,12,0.78);backdrop-filter:blur(3px)}
+.drop-zone{border:2px dashed #4a6269;border-radius:8px;padding:18px;text-align:center;background:#0b1317;margin:10px 0;transition:border-color .15s}
+.drop-zone.over{border-color:var(--a);background:#172227}
+.imp-file-list{display:flex;flex-direction:column;gap:5px;max-height:190px;overflow:auto;margin:8px 0}
+.imp-file-row{display:grid;grid-template-columns:1fr 86px 104px;gap:6px;align-items:center;padding:5px 7px;border-radius:5px;background:#0c1418;border:1px solid #2b3b40;font-size:12px}
+footer{border-top:1px solid var(--l);font-size:10px;margin-top:8px}
+@media(max-width:1100px){main{grid-template-columns:1fr 1fr}article{grid-column:1/3;position:static}}
+@media(max-width:700px){main{display:flex;flex-direction:column}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="row">
+    <span class="brand">MAD EARTH</span>
+    <span class="tag">Lab WebGL 2.5D · 540×720</span>
+  </div>
+  <nav class="tabs" aria-label="Abas do Laboratório">
+    <button id="tabChar" class="on">Personagem</button>
+    <button id="tabAnim">Animação</button>
+    <button id="tabLib">Biblioteca &amp; Peças</button>
+    <button id="tabBench">Benchmark</button>
+  </nav>
+  <div class="row">
+    <span id="storeStatusPill" class="pill warn">Verificando…</span>
+    <a class="nav-btn" href="./piloto.html">← Lab SVG</a>
+    <button id="rollBtn" class="lit">🎲 Sortear</button>
+    <button id="resetBtn">Restaurar</button>
+  </div>
+</header>
+
+<!-- MODAL IMPORTADOR ZIP / PNG / WEBP -->
+<dialog id="importDialog" aria-labelledby="importTitle">
+  <div class="row">
+    <h2 id="importTitle" style="margin:0">Importar Asset Pixel (PSD · ZIP · PNG · WebP)</h2>
+    <button id="impClose" class="small">×</button>
+  </div>
+  <p>Aceita <b>.PSD direto do Affinity/Photoshop</b> (ignora <code>_GUIAS_NAO_EXPORTAR</code> automaticamente!), <b>*.pixel.zip</b> ou <b>PNG/WebP</b> em 540×720 ou 1080×1440.</p>
+
+  <div id="impDrop" class="drop-zone">
+    <strong>Arraste seu arquivo .PSD aqui (ou ZIP / PNGs / WebPs)</strong>
+    <p style="margin:4px 0 10px">Sem macro! Pinte nos templates PSD e arraste o <code>.psd</code> direto para empacotar em WebP lossless RGB.</p>
+    <input type="file" id="impFiles" accept=".psd,.zip,.png,.webp" multiple hidden>
+    <button id="impChoose" class="lit">Escolher arquivos</button>
+  </div>
+
+  <div id="impConfig" hidden>
+    <div class="grid" style="margin-bottom:8px">
+      <div class="field-row" style="margin:0"><label>ID (minúsculas/_)</label><input type="text" id="impId" maxlength="64" spellcheck="false"></div>
+      <div class="field-row" style="margin:0"><label>Nome de exibição</label><input type="text" id="impName" maxlength="64"></div>
+    </div>
+    <div class="grid3" style="margin-bottom:8px">
+      <div class="field-row" style="margin:0">
+        <label>Categoria</label>
+        <select id="impGroup">
+          <option value="hair">Cabelo</option>
+          <option value="faces">Rosto</option>
+          <option value="suits">Macacão / Uniforme</option>
+          <option value="necks">Pescoço</option>
+          <option value="ears">Orelhas (left / right)</option>
+          <option value="noses">Nariz</option>
+          <option value="eyes">Olhos (4 poses)</option>
+          <option value="brows">Sobrancelhas (4 poses)</option>
+          <option value="mouths">Boca (6 poses)</option>
+        </select>
+      </div>
+      <div class="field-row" style="margin:0">
+        <label>Gênero</label>
+        <select id="impGender"><option value="U">Unissex</option><option value="F">Feminino</option><option value="M">Masculino</option></select>
+      </div>
+      <div class="field-row" style="margin:0">
+        <label>Leitura de máscara</label>
+        <select id="impMaskMode"><option value="alpha">Opacidade (Alpha)</option><option value="luma">Luminância (Cinza)</option></select>
+      </div>
+    </div>
+    <div id="impFileRows" class="imp-file-list"></div>
+  </div>
+
+  <div id="impStatus" class="status-msg"></div>
+  <div class="row" style="margin-top:10px">
+    <small id="impTargetHint">Destino: catálogo do projeto</small>
+    <button id="impCommit" class="lit" disabled>Empacotar e Salvar</button>
+  </div>
+</dialog>
+
+<main>
+  <!-- ==================== COLUNA ESQUERDA ==================== -->
+  <section>
+    <!-- ABA: PERSONAGEM -->
+    <div id="leftChar" class="tab-pane active">
+      <h2>Presets de Teste</h2>
+      <div id="charPresets" class="preset-list"></div>
+      <hr>
+      <h2>Peças Modulares <button id="jumpEditHair" class="small">Editar cabelo →</button></h2>
+      <div id="slotList" class="slot-list"></div>
+    </div>
+
+    <!-- ABA: ANIMAÇÃO -->
+    <div id="leftAnim" class="tab-pane">
+      <h2>Expressão (6 Poses)</h2>
+      <div id="exprGrid" class="grid3"></div>
+      <hr>
+      <h2>Direção 2.5D <output id="xyOut">0, 0</output></h2>
+      <div class="grid" style="margin-bottom:6px">
+        <button id="aimHead" class="on small">Cabeça + olhar</button>
+        <button id="aimEyes" class="small">Só os olhos</button>
+      </div>
+      <div id="pad" tabindex="0" role="group" aria-label="Joystick 2.5D"><div id="knob"></div></div>
+      <div class="row">
+        <button id="homeBtn" class="small">Centralizar</button>
+        <label style="font-size:12px"><input type="checkbox" id="springCk"> Voltar ao soltar</label>
+      </div>
+    </div>
+
+    <!-- ABA: BIBLIOTECA & PEÇAS -->
+    <div id="leftLib" class="tab-pane">
+      <div class="row" style="margin-bottom:8px">
+        <h2 style="margin:0">Biblioteca <output id="libCountOut"></output></h2>
+        <button id="openImportBtn" class="lit small">＋ Importar</button>
+      </div>
+      <input type="search" id="libSearch" placeholder="Buscar por nome, ID ou tag…" style="width:100%">
+      <div id="libCatChips" class="cat-chips"></div>
+      <div id="libList" class="lib-list"></div>
+    </div>
+
+    <!-- ABA: BENCHMARK -->
+    <div id="leftBench" class="tab-pane">
+      <h2>Teste de Carga WebGL</h2>
+      <p>Renderiza múltiplos pilotos simultâneos no <b>mesmo contexto WebGL</b> via <code>gl.viewport</code> + 1 draw call por peça empacotada.</p>
+      <div class="grid" style="margin:10px 0">
+        <button id="stress1" class="on">1× Retrato</button>
+        <button id="stress2">2× Corrida</button>
+        <button id="stress4">4× Grid</button>
+        <button id="stress12">12× Stress</button>
+      </div>
+      <hr>
+      <h2>Opções do Stress Test</h2>
+      <div class="slot-list">
+        <label><input type="checkbox" id="benchAutoTurn"> Giro automático sincronizado</label>
+        <label><input type="checkbox" id="benchDynRim"> Luz de pista dinâmica (Neon)</label>
+        <label><input type="checkbox" id="benchHairPhys" checked> Física de malha nos cabelos</label>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== COLUNA CENTRAL (PALCO WEBGL) ==================== -->
+  <article>
+    <div class="stage-bar">
+      <span class="pill" style="font-size:10.5px;padding:4px 8px">WEBGL GPU · 540×720 · PACK RGB</span>
+      <div class="row" style="gap:6px">
+        <button id="quickTurnBtn" class="small" title="Alternar giro automático">↻ Giro</button>
+        <button id="zoomBtn" class="small" title="Zoom 1.85× no rosto">Zoom 1×</button>
+      </div>
+    </div>
+
+    <div id="stageWrap">
+      <div id="stageInner">
+        <div id="stageHost"></div>
+        <svg id="guideOverlay" viewBox="0 0 540 720" preserveAspectRatio="none"></svg>
+      </div>
+    </div>
+    <div id="stressGrid"></div>
+
+    <!-- Barra de inspeção (visível na aba Biblioteca & Peças) -->
+    <div id="inspectBar">
+      <div class="row" style="flex-wrap:wrap">
+        <div class="seg" id="viewModeSeg" title="Vistas de inspeção">
+          <button data-v="full" class="on">Completo</button>
+          <button data-v="front">Front</button>
+          <button data-v="back">Back</button>
+          <button data-v="dummy">Dummy</button>
+        </div>
+        <div class="seg" id="bgModeSeg" title="Fundo de contraste">
+          <button data-b="normal" class="on">Padrão</button>
+          <button data-b="dark">Escuro</button>
+          <button data-b="light">Claro</button>
+          <button data-b="checker">Quad.</button>
+        </div>
+      </div>
+      <div class="row">
+        <span style="font-size:11.5px;color:#9eb3b5">Inspecionar canal RGB:</span>
+        <select id="inspectChanSel" style="padding:4px 7px;font-size:12px">
+          <option value="">Composição normal</option>
+          <option value="base">base (cor principal)</option>
+          <option value="secondary">secondary (mecha 2ª cor)</option>
+          <option value="tertiary">tertiary (3ª cor)</option>
+          <option value="material1">material1 (presilha / anel)</option>
+          <option value="material2">material2 (armação / metal 2)</option>
+          <option value="shade">shade (sombra)</option>
+          <option value="shine">shine (brilho)</option>
+          <option value="rim">rim (luz lateral)</option>
+          <option value="ink">ink (traço preto)</option>
+          <option value="hatch">hatch (hachuras)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="stage-meta">
+      <div>
+        <small id="pilotSubtitle">VALKYRIE HQ · 540×720</small><br>
+        <b id="pilotTitle">Desfiado Duas Cores</b>
+      </div>
+      <span id="hairSourcePill" class="pill">PIXELS PUROS</span>
+    </div>
+  </article>
+
+  <!-- ==================== COLUNA DIREITA ==================== -->
+  <section>
+    <!-- ABA: PERSONAGEM -> PALETA, MATERIAIS E LUZ -->
+    <div id="rightChar" class="tab-pane active">
+      <h2>Paleta &amp; Materiais Oficiais</h2>
+      <div class="grid color-grid">
+        <label><span>Pele</span><input type="color" id="col_skin" value="#dc925f"></label>
+        <label><span>Cabelo (1ª)</span><input type="color" id="col_hairColor" value="#5c3324"></label>
+        <label><span>Mecha (2ª)</span><input type="color" id="col_secondary" value="#f2dec0"></label>
+        <label><span>Cabelo 3</span><input type="color" id="col_tertiary" value="#b52142"></label>
+        <label><span>Íris</span><input type="color" id="col_iris" value="#8a4a24"></label>
+        <label><span>Macacão</span><input type="color" id="col_suitColor" value="#ffae0e"></label>
+        <label><span>Faixa Mac.</span><input type="color" id="col_suitSecondary" value="#231f28"></label>
+        <label><span>Recorte</span><input type="color" id="col_rim" value="#ff28b6"></label>
+        <label><span>Fundo</span><input type="color" id="col_bg" value="#291332"></label>
+        <label><span>Batom</span><input type="color" id="col_lipColor" value="#c81d4e"></label>
+      </div>
+      <div class="row" style="margin-top:7px">
+        <label><input type="checkbox" id="lipEnabled"> Aplicar batom</label>
+      </div>
+      <div class="slot-list" style="margin-top:8px">
+        <div class="row"><span>Material 1</span><select id="mat1Sel"></select></div>
+        <div class="row"><span>Material 2</span><select id="mat2Sel"></select></div>
+        <div class="row"><span>Material 3</span><select id="mat3Sel"></select></div>
+      </div>
+      <hr>
+      <h2>Luz Ambiental &amp; Recorte</h2>
+      <div class="grid" id="lightPresets" style="margin-bottom:8px"></div>
+      <div class="row" style="margin-bottom:8px">
+        <span>Lado da luz</span>
+        <select id="sideSel"><option value="0">Direita</option><option value="1">Esquerda</option></select>
+      </div>
+      <label>Sombras (Overlay) <output id="out_contrast">100%</output></label>
+      <input type="range" id="rng_contrast" min="0" max="150" value="100">
+      <label>Brilhos (Overlay) <output id="out_gloss">90%</output></label>
+      <input type="range" id="rng_gloss" min="0" max="150" value="90">
+      <label>Luz lateral (Rim) <output id="out_power">95%</output></label>
+      <input type="range" id="rng_power" min="0" max="150" value="95">
+    </div>
+
+    <!-- ABA: ANIMAÇÃO -> MOVIMENTO, FÍSICA E CAMADAS -->
+    <div id="rightAnim" class="tab-pane">
+      <h2>Física &amp; Movimento</h2>
+      <div class="grid">
+        <label><input type="checkbox" id="idleCk" checked> Respirar</label>
+        <label><input type="checkbox" id="blinkCk" checked> Piscar</label>
+        <label><input type="checkbox" id="autoTurnCk"> Giro automático</label>
+        <label><input type="checkbox" id="saccCk" checked> Micro-olhar</label>
+        <label style="color:#7ee787"><input type="checkbox" id="hairPhysicsCk" checked> Malha flexível</label>
+        <label style="color:#7dd3fc"><input type="checkbox" id="meshDebugCk"> Ver malha/guias</label>
+      </div>
+      <label style="margin-top:10px;color:#7ee787"><input type="checkbox" id="dynRimCk"> Luz de pista dinâmica (Neon ao vivo)</label>
+      <hr>
+      <label>Amplitude 2.5D <output id="out_amp">88%</output></label>
+      <input type="range" id="rng_amp" min="0" max="125" value="88">
+      <hr>
+      <h2>Visibilidade de Camadas</h2>
+      <div class="grid">
+        <label><input type="checkbox" id="vis_showBg" checked> Fundo</label>
+        <label><input type="checkbox" id="vis_showShade" checked> Sombras</label>
+        <label><input type="checkbox" id="vis_showShine" checked> Brilhos</label>
+        <label><input type="checkbox" id="vis_showRim" checked> Luz lateral</label>
+        <label><input type="checkbox" id="vis_showInk" checked> Traço (Ink)</label>
+      </div>
+    </div>
+
+    <!-- ABA: BIBLIOTECA -> EDITOR DE PEÇA PUBLICADA (SEMPRE EDITÁVEL!) -->
+    <div id="rightLib" class="tab-pane">
+      <div class="row" style="margin-bottom:6px">
+        <h2 style="margin:0">Editor de Peça</h2>
+        <span id="edIdBadge" class="pill">--</span>
+      </div>
+      <div id="edEmpty"><p>Selecione uma peça na lista à esquerda para editar nome, posição X/Y, escala, camadas ou guias de movimento.</p></div>
+
+      <div id="edBody" hidden>
+        <div class="field-row">
+          <label>Nome (editável sem quebrar o ID)</label>
+          <input type="text" id="edName" maxlength="64">
+        </div>
+        <div class="grid">
+          <div class="field-row">
+            <label>Gênero</label>
+            <select id="edGender"><option value="U">Unissex</option><option value="F">Feminino</option><option value="M">Masculino</option></select>
+          </div>
+          <div class="field-row">
+            <label>Peso (0.1–5)</label>
+            <input type="number" id="edFreq" min="0.1" max="5" step="0.1" value="1">
+          </div>
+        </div>
+        <div class="field-row">
+          <label>Tags de afinidade (vírgula)</label>
+          <input type="text" id="edTags" placeholder="punk, racer, cyber">
+        </div>
+
+        <hr>
+        <div class="row" style="margin-bottom:6px">
+          <h2 style="margin:0">Reposicionamento (540×720)</h2>
+          <button id="edFitReset" class="small">Zerar</button>
+        </div>
+        <div class="field-row" id="edFitTargetRow" hidden>
+          <label>Alvo do encaixe</label>
+          <select id="edFitTarget"></select>
+        </div>
+        <label>Offset X <output id="edFitXOut">0 px</output></label>
+        <div class="fit-grid">
+          <input type="range" id="edFitX" min="-80" max="80" step="0.5" value="0">
+          <input type="number" id="edFitXNum" min="-80" max="80" step="0.5" value="0">
+        </div>
+        <label>Offset Y <output id="edFitYOut">0 px</output></label>
+        <div class="fit-grid">
+          <input type="range" id="edFitY" min="-80" max="80" step="0.5" value="0">
+          <input type="number" id="edFitYNum" min="-80" max="80" step="0.5" value="0">
+        </div>
+        <label>Escala <output id="edFitSOut">1.00×</output></label>
+        <div class="fit-grid">
+          <input type="range" id="edFitS" min="0.75" max="1.30" step="0.01" value="1">
+          <input type="number" id="edFitSNum" min="0.75" max="1.30" step="0.01" value="1">
+        </div>
+
+        <!-- SUBSTITUIR 1 CAMADA ISOLADA -->
+        <div id="edReplaceBox">
+          <hr>
+          <h2>Substituir 1 Camada (PNG / WebP)</h2>
+          <div class="grid" style="margin-bottom:6px">
+            <select id="edRepPiece"></select>
+            <select id="edRepLayer"></select>
+          </div>
+          <input type="file" id="edRepFile" accept=".png,.webp" hidden>
+          <button id="edRepBtn" class="small" style="width:100%">↑ Trocar imagem desta camada</button>
+        </div>
+
+        <!-- EDITOR VISUAL DE GUIAS DE MOVIMENTO (CABELOS) -->
+        <div id="edMotionBox" hidden>
+          <hr>
+          <div class="row" style="margin-bottom:6px">
+            <h2 style="margin:0">Guias de Malha (motion)</h2>
+            <button id="edAddRig" class="small">＋ Guia</button>
+          </div>
+          <label style="margin-bottom:6px;color:#7dd3fc"><input type="checkbox" id="edDragGuides"> Arrastar pontos da guia no palco</label>
+          <div id="edRigControls" hidden>
+            <div class="row" style="margin-bottom:6px">
+              <select id="edRigSel" style="flex:1"></select>
+              <button id="edDelRig" class="small danger">Remover</button>
+            </div>
+            <div class="grid" style="margin-bottom:6px">
+              <select id="edRigPiece"></select>
+              <select id="edRigType">
+                <option value="grid">Grade (massa)</option>
+                <option value="strand">Faixa (trança/dread)</option>
+              </select>
+            </div>
+            <label>Raiz fixa (pin) <output id="edRigPinOut">30%</output></label>
+            <input type="range" id="edRigPin" min="0" max="0.85" step="0.02" value="0.3">
+            <label>Balanço (reach) <output id="edRigReachOut">14 px</output></label>
+            <input type="range" id="edRigReach" min="0" max="36" step="1" value="14">
+            <label>Velocidade (Hz) <output id="edRigHzOut">2.5 Hz</output></label>
+            <input type="range" id="edRigHz" min="0.8" max="6.0" step="0.1" value="2.5">
+            <label>Amortecimento <output id="edRigDampOut">0.80</output></label>
+            <input type="range" id="edRigDamp" min="0.3" max="1.4" step="0.02" value="0.8">
+          </div>
+        </div>
+
+        <hr>
+        <div class="grid">
+          <button id="edSaveBtn" class="lit">💾 Salvar no Projeto</button>
+          <button id="edUndoBtn">Desfazer</button>
+        </div>
+        <div style="margin-top:6px">
+          <button id="edDeleteBtn" class="small danger" style="width:100%">Excluir peça do catálogo</button>
+        </div>
+        <div id="edStatus" class="status-msg"></div>
+      </div>
+    </div>
+
+    <!-- ABA: BENCHMARK -> KPIS AO VIVO -->
+    <div id="rightBench" class="tab-pane">
+      <h2>Benchmark WebGL <output id="benchModeOut">WEBGL · 1×</output></h2>
+      <div class="kpi-grid">
+        <div class="kpi">
+          <div class="k-lbl">Taxa de quadros</div>
+          <div class="k-val ok" id="fpsVal">-- FPS</div>
+          <div class="k-sub" id="frameMsVal">-- ms/frame</div>
+        </div>
+        <div class="kpi">
+          <div class="k-lbl">VRAM GPU</div>
+          <div class="k-val" id="vramVal">-- MB</div>
+          <div class="k-sub" id="cacheGlobalVal">GPU: -- texturas</div>
+        </div>
+      </div>
+      <div class="bar-wrap">
+        <div class="bar-row"><span>WebP RGB empacotado</span><b id="webpTotalOut">-- KB</b></div>
+        <div class="bar-track"><div class="bar-fill webp" id="webpBar" style="width:30%"></div></div>
+        <div class="bar-row"><span>Equivalente SVG (ref.)</span><b id="svgTotalOut">-- KB</b></div>
+        <div class="bar-track"><div class="bar-fill svg" id="svgBar" style="width:60%"></div></div>
+        <div id="deltaOut" style="font:bold 11px Consolas,monospace;color:#7ee787;margin-bottom:7px"></div>
+        <div class="breakdown" id="catBreakdown"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <span>MAD EARTH • LABORATÓRIO WEBGL 2.5D (540×720 · RGB LOSSLESS A=255)</span>
+  <span id="footerInfo">Carregando catálogo...</span>
+</footer>
+
+<script type="module" src="./piloto-pixel.js"></script>
+</body>
+</html>

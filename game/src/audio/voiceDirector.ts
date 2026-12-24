@@ -53,7 +53,7 @@ export class VoiceDirector {
   private ended = false;
   private started = false;
   private leader = '';
-  private nextIdle = 11;
+  private nextIdle = 30;
   private nextAside = 27;
   private counts = new Map<Cue,number>();
   private shots = new Map<string,number>();
@@ -249,12 +249,17 @@ export class VoiceDirector {
       }
     }
     const quiet=this.now-this.lastSpeech;
-    if(!this.busy && !this.reply && !this.last && quiet>=[7,4,2][settings.frequency]){
-      if(this.now>=this.nextIdle && this.available('idle') && !this.weapons)
-        this.offer('idle',this.context(s,leader),1.9);
+    if (events.some(e => e.kind !== 'race' && e.kind !== 'camarote'))
+      this.nextIdle = Math.max(this.nextIdle, this.now + 6);
+    if(!this.busy && !this.reply && !this.last && !s.finished && quiet>=[7,4,2][settings.frequency]){
+      // World conversations only fill a lull. Never replace a pending race call.
+      const canChat = this.now >= this.nextIdle && quiet >= 6 && this.now - this.lastKill >= 10 &&
+        this.available('idle') && !this.queue.some(c => c.expires > this.now);
+      if(canChat && !this.weapons)
+        this.offer('idle',this.context(s,leader),1.05);
       else if(this.now>=this.nextAside && this.available('aside'))
         this.offer('aside',this.context(s,leader),this.weapons?1.3:1.8);
-      else if(this.now>=this.nextIdle && this.available('idle') && this.weapons && quiet>6)
+      else if(canChat && this.weapons)
         this.offer('idle',this.context(s,leader),1.05);
     }
   }
@@ -341,8 +346,14 @@ export class VoiceDirector {
       return;
     }
     this.counts.set(call.cue,(this.counts.get(call.cue)??0)+1);
-    if(call.cue==='idle')this.nextIdle=this.now+45;
-    if(call.cue==='aside')this.nextAside=this.now+40;
+    if(call.cue==='idle'){
+      this.nextIdle=this.now+90;
+      this.nextAside=Math.max(this.nextAside,this.now+30);
+    }
+    if(call.cue==='aside'){
+      this.nextAside=this.now+40;
+      this.nextIdle=Math.max(this.nextIdle,this.now+30);
+    }
     if(['gun','rear','evade','mine','doubleMine','selfMine'].includes(call.cue))this.nextCombat=this.now+10;
     history.set(key, line.id);
     const response =

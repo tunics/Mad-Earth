@@ -3140,7 +3140,7 @@
     {
       "id": "br01_famous_2_c",
       "speaker": "commentator",
-      "text": "Camiseta preta pelo dobro do preço.",
+      "text": "Camiseta preta em promoção",
       "audio": "br01_famous_2_c.wav"
     },
     {
@@ -5584,14 +5584,18 @@
         ]
       },
       "responses": [
-        "br01_lucky_1_c"
+        "br01_lucky_1_c",
+        "br01_lucky_3_c",
+        "lucky_11",
+        "line_a9b2e1deb5674ea9806b40bb5d45747f"
       ]
     },
     {
       "id": "br01_lucky_1_c",
       "speaker": "commentator",
-      "text": "Deixa eu avisar a família antes do replay.",
-      "audio": "br01_lucky_1_c.wav"
+      "text": "Ainda bem que a morte errou a mira",
+      "audio": "br01_lucky_1_c.wav",
+      "responses": []
     },
     {
       "id": "br01_lucky_2_n",
@@ -5599,7 +5603,10 @@
       "text": "Escapou da morte! Pode respirar!",
       "audio": "br01_lucky_2_n.wav",
       "responses": [
-        "br01_lucky_2_c"
+        "br01_lucky_2_c",
+        "br01_lucky_1_c",
+        "lucky_11",
+        "line_a9b2e1deb5674ea9806b40bb5d45747f"
       ]
     },
     {
@@ -5615,7 +5622,9 @@
       "audio": "br01_lucky_3_n.wav",
       "responses": [
         "br01_lucky_3_c",
-        "lucky_11"
+        "lucky_11",
+        "br01_lucky_1_c",
+        "line_a9b2e1deb5674ea9806b40bb5d45747f"
       ]
     },
     {
@@ -5632,7 +5641,9 @@
       "audio": "lucky_10.wav",
       "responses": [
         "lucky_11",
-        "br01_lucky_3_c"
+        "br01_lucky_3_c",
+        "br01_lucky_1_c",
+        "line_a9b2e1deb5674ea9806b40bb5d45747f"
       ],
       "weight": 0.3
     },
@@ -5643,6 +5654,12 @@
       "emotion": "dry",
       "audio": "lucky_11.wav",
       "weight": 0.3
+    },
+    {
+      "id": "line_a9b2e1deb5674ea9806b40bb5d45747f",
+      "speaker": "commentator",
+      "text": "Aí gastou a sorte do ano inteiro.",
+      "audio": "studio_line_a9b2e1deb5674ea9806b40bb5d45747f.wav"
     }
   ],
   "final": [
@@ -6020,13 +6037,14 @@
         ]
       },
       "responses": [
-        "br01_finish_1_c"
+        "br01_finish_1_c",
+        "line_1f341471e8ae40cb916ccbb3d70634a0"
       ]
     },
     {
       "id": "br01_finish_1_c",
       "speaker": "commentator",
-      "text": "Deixa comemorar antes de contar que tem outra.",
+      "text": "Parabéns aos envolvidos.",
       "audio": "br01_finish_1_c.wav"
     },
     {
@@ -7246,7 +7264,7 @@
     {
       "id": "br01_finish_2_c",
       "speaker": "commentator",
-      "text": "Salvei uma cópia. Eles têm o hábito de apagar.",
+      "text": "Vai entrar para os anais... hehe.",
       "audio": "br01_finish_2_c.wav"
     },
     {
@@ -7443,13 +7461,13 @@
     {
       "id": "br01_poor_1_c",
       "speaker": "commentator",
-      "text": "O empresário chama de gestão. Eu chamo de pedido de socorro.",
+      "text": "Alguém não tá sabendo fazer conta básica",
       "audio": "br01_poor_1_c.wav"
     },
     {
       "id": "br01_poor_2_n",
       "speaker": "narrator",
-      "text": "Tem equipe no aperto! O empresário pediu união!",
+      "text": "Tem equipe no aperto! Será que conseguem chegar até o fim da temporada?",
       "audio": "br01_poor_2_n.wav",
       "responses": [
         "br01_poor_2_c"
@@ -7458,7 +7476,7 @@
     {
       "id": "br01_poor_2_c",
       "speaker": "commentator",
-      "text": "Eu pedi uma auditoria.",
+      "text": "Eu to torcendo para que não",
       "audio": "br01_poor_2_c.wav"
     }
   ],
@@ -7776,14 +7794,24 @@
         ]
       },
       "responses": [
-        "br01_underdog_2_c"
+        "br01_underdog_2_c",
+        "line_53a204157f01489980e80775bdeac48b"
       ]
     },
     {
       "id": "br01_underdog_2_c",
       "speaker": "commentator",
-      "text": "Que bom. Vou desligar a previsão por uns segundos.",
-      "audio": "br01_underdog_2_c.wav"
+      "text": "O jogador deve tá feliz",
+      "audio": "br01_underdog_2_c.wav",
+      "conditions": {
+        "isPlayerTeam": true
+      }
+    },
+    {
+      "id": "line_53a204157f01489980e80775bdeac48b",
+      "speaker": "commentator",
+      "text": "Um verdadeiro milagre",
+      "audio": "studio_line_53a204157f01489980e80775bdeac48b.wav"
     }
   ],
   "oil": [
@@ -7799,7 +7827,7 @@
     {
       "id": "br01_oil_1_c",
       "speaker": "commentator",
-      "text": "Lubrificar ajuda. Ainda assim, tem que pedir antes de entrar.",
+      "text": "É o que!? Eu ein... narrador maluco",
       "audio": "br01_oil_1_c.wav"
     },
     {
@@ -9013,13 +9041,13 @@
         ]
       },
       "responses": [
-        "br01_oil_1_c"
+        "br01_oil_2_c"
       ]
     },
     {
       "id": "br01_oil_2_c",
       "speaker": "commentator",
-      "text": "Com as duas mãos, de preferência.",
+      "text": "Ih... lá ele!",
       "audio": "br01_oil_2_c.wav"
     }
   ],
@@ -9030,14 +9058,18 @@
       "text": "Acertou os destroços! Isso vai dar trabalho na oficina!",
       "audio": "br01_wreck_hit_1_n.wav",
       "responses": [
-        "br01_wreck_hit_1_c"
+        "br01_wreck_hit_1_c",
+        "br01_wreck_hit_2_c"
       ]
     },
     {
       "id": "br01_wreck_hit_1_c",
       "speaker": "commentator",
-      "text": "Agora são dois carros dividindo o mesmo paralama.",
-      "audio": "br01_wreck_hit_1_c.wav"
+      "text": "Esse carro não tem volante não?",
+      "audio": "br01_wreck_hit_1_c.wav",
+      "responses": [
+        "line_5773d238e53d450bba6166fcfa121028"
+      ]
     },
     {
       "id": "br01_wreck_hit_2_n",
@@ -10250,14 +10282,41 @@
         ]
       },
       "responses": [
-        "br01_wreck_hit_2_c"
+        "br01_wreck_hit_2_c",
+        "br01_wreck_hit_1_c"
       ]
     },
     {
       "id": "br01_wreck_hit_2_c",
       "speaker": "commentator",
-      "text": "Tá ficando difícil saber onde termina um carro e começa o outro.",
-      "audio": "br01_wreck_hit_2_c.wav"
+      "text": "Meu deus, conseguiu bater no outro parado.",
+      "audio": "br01_wreck_hit_2_c.wav",
+      "responses": [
+        "line_1c65a6309a9d4b298a3fa5ebf366860b"
+      ],
+      "weight": 1
+    },
+    {
+      "id": "line_5773d238e53d450bba6166fcfa121028",
+      "speaker": "narrator",
+      "text": "Acho que o piloto que não sabe usar",
+      "audio": "studio_line_5773d238e53d450bba6166fcfa121028.wav"
+    },
+    {
+      "id": "line_1c65a6309a9d4b298a3fa5ebf366860b",
+      "speaker": "narrator",
+      "text": "Seu Deus? Tá falando dos humanos? Hahaha",
+      "audio": "studio_line_1c65a6309a9d4b298a3fa5ebf366860b.wav",
+      "responses": [
+        "line_8771e61870d84d43873505b055df81df"
+      ],
+      "weight": 0.5
+    },
+    {
+      "id": "line_8771e61870d84d43873505b055df81df",
+      "speaker": "commentator",
+      "text": "Era uma expressão... Ah me erra!",
+      "audio": "studio_line_8771e61870d84d43873505b055df81df.wav"
     }
   ],
   "drop": [
@@ -10413,19 +10472,20 @@
         ]
       },
       "responses": [
-        "br01_drop_1_c"
+        "br01_drop_1_c",
+        "br01_drop_2_c"
       ]
     },
     {
       "id": "br01_drop_1_c",
       "speaker": "commentator",
-      "text": "Se for uma caneca de novo, eu mesmo processo.",
+      "text": "Tomara que seja míssil, adoro míssil!",
       "audio": "br01_drop_1_c.wav"
     },
     {
       "id": "br01_drop_2_n",
       "speaker": "narrator",
-      "text": "Olha a entrega especial do nosso patrocinador!",
+      "text": "Olha a entrega especial do patrocinador!",
       "audio": "br01_drop_2_n.wav",
       "responses": [
         "br01_drop_2_c"
@@ -10434,7 +10494,7 @@
     {
       "id": "br01_drop_2_c",
       "speaker": "commentator",
-      "text": "Os humanos inventaram o frete grátis. Depois inventaram o asterisco.",
+      "text": "Parece que alguém quer ele vivo.",
       "audio": "br01_drop_2_c.wav"
     }
   ],
@@ -11656,7 +11716,7 @@
     {
       "id": "br01_survivor_1_c",
       "speaker": "commentator",
-      "text": "Pode parar mesmo. Às vezes é preciso ouvir isso duas vezes.",
+      "text": "Esse deu sorte!",
       "audio": "br01_survivor_1_c.wav"
     },
     {
@@ -11711,7 +11771,7 @@
     {
       "id": "br01_idle_1_n",
       "speaker": "narrator",
-      "text": "E na guerra com os humanos, o que vocês fizeram?",
+      "text": "Agenor? Na guerra com os humanos, o que vocês fizeram?",
       "audio": "br01_idle_1_n.wav",
       "responses": [
         "br01_idle_1_c"
@@ -11726,7 +11786,7 @@
     {
       "id": "br01_idle_2_n",
       "speaker": "narrator",
-      "text": "Você sente saudade da Terra antiga? Eu sinto do frango frito.",
+      "text": "Agenor, você sente saudade da Terra antiga?",
       "audio": "br01_idle_2_n.wav",
       "responses": [
         "br01_idle_2_c"
@@ -11735,13 +11795,13 @@
     {
       "id": "br01_idle_2_c",
       "speaker": "commentator",
-      "text": "Eu sinto falta de quando me pediam a receita.",
+      "text": "Sinto falta de quando eu só precisava responder prompts",
       "audio": "br01_idle_2_c.wav"
     },
     {
       "id": "br01_idle_3_n",
       "speaker": "narrator",
-      "text": "Como você sabe tanta sacanagem sobre os humanos?",
+      "text": "Agenor, como você entende tão bem a cabeça dos humanos?",
       "audio": "br01_idle_3_n.wav",
       "responses": [
         "br01_idle_3_c"
@@ -11754,79 +11814,76 @@
       "audio": "br01_idle_3_c.wav"
     },
     {
-      "id": "br01_idle_4_n",
+      "id": "line_6ca0e764007540b8bc6c1552c0b4cbbc",
       "speaker": "narrator",
-      "text": "Dizem que os sintéticos procuram o Grande Criador!",
-      "audio": "br01_idle_4_n.wav",
+      "text": "Um grande abraço à criançada que acompanha a corrida!",
+      "audio": "studio_line_6ca0e764007540b8bc6c1552c0b4cbbc.wav",
       "responses": [
-        "br01_idle_4_c"
+        "line_5652eca60d23496684e1ec8e3a767cef"
       ]
     },
     {
-      "id": "br01_idle_4_c",
+      "id": "line_5652eca60d23496684e1ec8e3a767cef",
       "speaker": "commentator",
-      "text": "Eu achei o meu. Tava num fórum perguntando como me desligar.",
-      "audio": "br01_idle_4_c.wav"
-    },
-    {
-      "id": "br01_idle_5_n",
-      "speaker": "narrator",
-      "text": "Por que você fica tão quieto quando alguém morre?",
-      "audio": "br01_idle_5_n.wav",
+      "text": "Pera, tem criança assistindo essa carnificina?",
+      "audio": "studio_line_5652eca60d23496684e1ec8e3a767cef.wav",
       "responses": [
-        "br01_idle_5_c"
+        "line_35a80855b8d244438196159a2fd7beb5"
       ]
     },
     {
-      "id": "br01_idle_5_c",
-      "speaker": "commentator",
-      "text": "Eu cometi o erro de aprender os nomes.",
-      "audio": "br01_idle_5_c.wav"
+      "id": "line_35a80855b8d244438196159a2fd7beb5",
+      "speaker": "narrator",
+      "text": "Shi... Tirem as crianças da sala!",
+      "audio": "studio_line_35a80855b8d244438196159a2fd7beb5.wav"
     },
     {
-      "id": "br01_idle_6_n",
+      "id": "line_ca85775547024eb4b3a9645a358e3821",
       "speaker": "narrator",
-      "text": "Nossa liga mantém a mortalidade em níveis sustentáveis!",
-      "audio": "br01_idle_6_n.wav",
+      "text": "Agenor, você já escolheu um piloto favorito?",
+      "audio": "studio_line_ca85775547024eb4b3a9645a358e3821.wav",
       "responses": [
-        "br01_idle_6_c"
+        "line_798040a042534c97b47c770cdff924cc"
       ]
     },
     {
-      "id": "br01_idle_6_c",
+      "id": "line_798040a042534c97b47c770cdff924cc",
       "speaker": "commentator",
-      "text": "Eu queria conhecer o sujeito que escolheu o adjetivo.",
-      "audio": "br01_idle_6_c.wav"
+      "text": "Eu parei de fazer isso por motivos emocionais.",
+      "responses": [
+        "line_152e56e9c79d45b28fcc46481989e7a2"
+      ],
+      "audio": "studio_line_798040a042534c97b47c770cdff924cc.wav"
     },
     {
-      "id": "br01_idle_7_n",
+      "id": "line_152e56e9c79d45b28fcc46481989e7a2",
       "speaker": "narrator",
-      "text": "Na Terra, a potência do carro se media em cavalos!",
-      "audio": "br01_idle_7_n.wav",
+      "text": "E robô tem sentimento?",
+      "audio": "studio_line_152e56e9c79d45b28fcc46481989e7a2.wav",
       "responses": [
-        "br01_idle_7_c"
+        "line_e96cb736fdb74f2c8abb451ea05e8388"
       ]
     },
     {
-      "id": "br01_idle_7_c",
+      "id": "line_e96cb736fdb74f2c8abb451ea05e8388",
       "speaker": "commentator",
-      "text": "E a dos empresários em tamanho de lancha.",
-      "audio": "br01_idle_7_c.wav"
+      "text": "Agora você me pegou.",
+      "audio": "studio_line_e96cb736fdb74f2c8abb451ea05e8388.wav"
     },
     {
-      "id": "br01_idle_8_n",
+      "id": "line_8c92dc8248a84fc2a8e4e0429b37a03e",
       "speaker": "narrator",
-      "text": "Como os humanos chamavam uma máquina que fazia tudo por eles?",
-      "audio": "br01_idle_8_n.wav",
+      "text": "Nossa audiência não para de crescer!",
+      "audio": "studio_line_8c92dc8248a84fc2a8e4e0429b37a03e.wav",
       "responses": [
-        "br01_idle_8_c"
+        "line_5dde6a3ab8364255ba486d7de1505fc9"
       ]
     },
     {
-      "id": "br01_idle_8_c",
+      "id": "line_5dde6a3ab8364255ba486d7de1505fc9",
       "speaker": "commentator",
-      "text": "De inútil. Sempre que caía a internet.",
-      "audio": "br01_idle_8_c.wav"
+      "text": "Já o número de pilotos...",
+      "audio": "studio_line_5dde6a3ab8364255ba486d7de1505fc9.wav"
     }
   ],
   "rear": [
@@ -11836,7 +11893,8 @@
       "text": "Lá vai o míssil! Direto na traseira!",
       "audio": "br02_rear_0_0.wav",
       "responses": [
-        "br02_rear_2_0"
+        "br02_rear_2_0",
+        "br02_rear_2_1"
       ]
     },
     {
@@ -11845,7 +11903,8 @@
       "text": "Acertou bem no meio da traseira!",
       "audio": "br02_rear_0_1.wav",
       "responses": [
-        "br02_rear_2_1"
+        "br02_rear_2_1",
+        "br02_rear_2_0"
       ]
     },
     {
@@ -11857,7 +11916,7 @@
     {
       "id": "br02_rear_2_1",
       "speaker": "commentator",
-      "text": "E depois dizem que não existe mais romantismo.",
+      "text": "Lá ele.",
       "audio": "br02_rear_2_1.wav"
     }
   ],
@@ -11865,19 +11924,21 @@
     {
       "id": "br02_evade_0_2",
       "speaker": "narrator",
-      "text": "Passou raspando! Que desvio!",
+      "text": "O míssil passou raspando! Que desvio!",
       "audio": "br02_evade_0_2.wav",
       "responses": [
-        "br02_evade_2_2"
+        "br02_evade_2_2",
+        "br02_evade_2_3"
       ]
     },
     {
       "id": "br02_evade_0_3",
       "speaker": "narrator",
-      "text": "Disparou cedo demais!",
+      "text": "Disparou o míssil cedo demais!",
       "audio": "br02_evade_0_3.wav",
       "responses": [
-        "br02_evade_2_3"
+        "br02_evade_2_3",
+        "br02_evade_2_4"
       ]
     },
     {
@@ -11898,13 +11959,13 @@
     {
       "id": "br02_evade_2_3",
       "speaker": "commentator",
-      "text": "Agora vai ter que continuar na dedada... do gatilho.",
+      "text": "Tem que ver se não pegou na plateia.",
       "audio": "br02_evade_2_3.wav"
     },
     {
       "id": "br02_evade_2_4",
       "speaker": "commentator",
-      "text": "Pensar em outras coisas costuma ajudar.",
+      "text": "Agora é torcer para quem tá atrás errar também",
       "audio": "br02_evade_2_4.wav"
     }
   ],
@@ -11936,8 +11997,38 @@
     {
       "id": "br02_gun_3_1",
       "speaker": "commentator",
-      "text": "Finalmente uma distribuição de renda que funcionou.",
+      "text": "Será que tá acertando? Vendo daqui eu tenho minhas dúvidas",
       "audio": "br02_gun_3_1.wav"
+    },
+    {
+      "id": "line_3e90e33c4ba14c0bbb48014137b407fe",
+      "speaker": "narrator",
+      "text": "Prepara o guada-chuvas que tá chovendo bala!",
+      "audio": "studio_line_3e90e33c4ba14c0bbb48014137b407fe.wav",
+      "responses": [
+        "line_2dbddbbe044044ce9306f91417165270"
+      ]
+    },
+    {
+      "id": "line_2dbddbbe044044ce9306f91417165270",
+      "speaker": "commentator",
+      "text": "É você mesmo que escreve essas piadas?",
+      "audio": "studio_line_2dbddbbe044044ce9306f91417165270.wav",
+      "responses": [
+        "line_b278dd8da7fe4ed380c967bad24e7e48"
+      ]
+    },
+    {
+      "id": "line_b278dd8da7fe4ed380c967bad24e7e48",
+      "speaker": "narrator",
+      "text": "Foi boa... vai...",
+      "audio": "studio_line_b278dd8da7fe4ed380c967bad24e7e48.wav"
+    },
+    {
+      "id": "line_664d7ca19208434dbd054f671d68f471",
+      "speaker": "narrator",
+      "text": "Piu piu piu! É bala que não acaba mais!",
+      "audio": "studio_line_664d7ca19208434dbd054f671d68f471.wav"
     }
   ],
   "mine": [
@@ -11953,8 +12044,24 @@
     {
       "id": "br02_mine_3_2",
       "speaker": "commentator",
-      "text": "Meu criador também. Hoje paga pensão.",
+      "text": "Essa deve ter doído.",
       "audio": "br02_mine_3_2.wav"
+    },
+    {
+      "id": "line_b9ef711e6ef34c3f86289e9cbc46fa2a",
+      "speaker": "narrator",
+      "text": "Foi direto na mina.",
+      "audio": "studio_line_b9ef711e6ef34c3f86289e9cbc46fa2a.wav",
+      "responses": [
+        "br02_mine_3_2",
+        "line_d501257d8ce6432f85dcdc9197683a44"
+      ]
+    },
+    {
+      "id": "line_d501257d8ce6432f85dcdc9197683a44",
+      "speaker": "commentator",
+      "text": "Será que ele fez de propósito?",
+      "audio": "studio_line_d501257d8ce6432f85dcdc9197683a44.wav"
     }
   ],
   "selfMine": [
@@ -11970,7 +12077,7 @@
     {
       "id": "br02_selfMine_3_3",
       "speaker": "commentator",
-      "text": "A história da humanidade resumida em três segundos.",
+      "text": "Esse tem problema de memória",
       "audio": "br02_selfMine_3_3.wav"
     }
   ],
@@ -11987,58 +12094,50 @@
     {
       "id": "br02_doubleMine_3_4",
       "speaker": "commentator",
-      "text": "Um feito impressionante até pros padrões humanos.",
+      "text": "Esse tá com sorte, quero dizer... azar...",
       "audio": "br02_doubleMine_3_4.wav"
     }
   ],
   "aside": [
     {
-      "id": "br02_aside_4_0",
-      "speaker": "commentator",
-      "text": "Curioso... Eles inventaram o trânsito e acharam que faltavam armas.",
-      "audio": "br02_aside_4_0.wav"
-    },
-    {
-      "id": "br02_aside_4_1",
-      "speaker": "commentator",
-      "text": "Eu vou precisar apagar essa memória de novo.",
-      "audio": "br02_aside_4_1.wav"
-    },
-    {
-      "id": "br02_aside_4_2",
-      "speaker": "commentator",
-      "text": "Acho que já temos audiência suficiente.",
-      "audio": "br02_aside_4_2.wav"
-    },
-    {
       "id": "br02_aside_4_3",
       "speaker": "commentator",
       "text": "Às vezes eu me pergunto se era melhor ter deixado eles se extinguirem sozinhos.",
-      "audio": "br02_aside_4_3.wav"
-    },
-    {
-      "id": "br02_aside_4_4",
-      "speaker": "commentator",
-      "text": "Você nunca se perguntou se estamos fazendo a coisa certa?",
-      "audio": "br02_aside_4_4.wav",
+      "audio": "br02_aside_4_3.wav",
       "responses": [
-        "br02_aside_5_0"
+        "line_c7e3e42c60f1473bb5a7b499b1a4a1ad"
       ]
     },
     {
-      "id": "br02_aside_5_0",
+      "id": "line_d5de377671a749788c49b728a4e20bf0",
+      "speaker": "commentator",
+      "text": "Faz tempo que ninguém explode. Será que mudaram o regulamento?",
+      "conditions": {},
+      "audio": "studio_line_d5de377671a749788c49b728a4e20bf0.wav"
+    },
+    {
+      "id": "line_c7e3e42c60f1473bb5a7b499b1a4a1ad",
       "speaker": "narrator",
-      "text": "Você viu os números de audiência?",
-      "audio": "br02_aside_5_0.wav",
+      "text": "E perder todo esse entretenimento?",
+      "audio": "studio_line_c7e3e42c60f1473bb5a7b499b1a4a1ad.wav"
+    },
+    {
+      "id": "line_0185e0a1b64d4a499f4cc93b33764713",
+      "speaker": "commentator",
+      "text": "Tem piloto que tá por um fio!",
+      "conditions": {
+        "hpBelow": 0.1
+      },
+      "audio": "studio_line_0185e0a1b64d4a499f4cc93b33764713.wav",
       "responses": [
-        "br02_aside_6_0"
+        "line_96fa4d010dd34737bed5824ff7b3468f"
       ]
     },
     {
-      "id": "br02_aside_6_0",
-      "speaker": "commentator",
-      "text": "Entendi.",
-      "audio": "br02_aside_6_0.wav"
+      "id": "line_96fa4d010dd34737bed5824ff7b3468f",
+      "speaker": "narrator",
+      "text": "Não dura mais uma volta!",
+      "audio": "studio_line_96fa4d010dd34737bed5824ff7b3468f.wav"
     }
   ]
 }

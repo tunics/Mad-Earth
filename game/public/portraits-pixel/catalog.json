@@ -1,0 +1,3932 @@
+{
+  "version": 2,
+  "canvas": [
+    540,
+    720
+  ],
+  "packing": "rgb-lossless-webp-a255",
+  "faces": [
+    {
+      "id": "brawler_hq",
+      "label": "Brawler HQ (M)",
+      "gender": "M",
+      "tags": [],
+      "frequency": 1,
+      "fit": {
+        "x": 0,
+        "y": 0,
+        "scale": 1
+      },
+      "svgRefBytes": 84693,
+      "rect": [
+        116,
+        86,
+        307,
+        465
+      ],
+      "layers": [
+        "base",
+        "shade",
+        "shine",
+        "rim",
+        "ink"
+      ],
+      "packs": [
+        {
+          "f": "assets/faces/brawler_hq.p0.webp",
+          "rgb": [
+            "base",
+            "shade",
+            "shine"
+          ],
+          "bytes": 9750
+        },
+        {
+          "f": "assets/faces/brawler_hq.p1.webp",
+          "rgb": [
+            "rim",
+            "ink",
+            null
+          ],
+          "bytes": 6508
+        }
+      ]
+    },
+    {
+      "id": "valkyrie_hq",
+      "label": "Valkyrie HQ (F)",
+      "gender": "F",
+      "tags": [],
+      "frequency": 1,
+      "fit": {
+        "x": 0,
+        "y": 0,
+        "scale": 1
+      },
+      "svgRefBytes": 68989,
+      "rect": [
+        116,
+        87,
+        307,
+        449
+      ],
+      "layers": [
+        "base",
+        "shade",
+        "shine",
+        "rim",
+        "ink"
+      ],
+      "packs": [
+        {
+          "f": "assets/faces/valkyrie_hq.p0.webp",
+          "rgb": [
+            "base",
+            "shade",
+            "shine"
+          ],
+          "bytes": 9524
+        },
+        {
+          "f": "assets/faces/valkyrie_hq.p1.webp",
+          "rgb": [
+            "rim",
+            "ink",
+            null
+          ],
+          "bytes": 6956
+        }
+      ]
+    },
+    {
+      "id": "nara_hq",
+      "label": "Nara HQ (F)",
+      "gender": "F",
+      "tags": [],
+      "frequency": 1,
+      "fit": {
+        "x": 0,
+        "y": 0,
+        "scale": 1
+      },
+      "svgRefBytes": 7998,
+      "rect": [
+        106,
+        82,
+        338,
+        452
+      ],
+      "layers": [
+        "base",
+        "shade",
+        "shine",
+        "rim",
+        "ink"
+      ],
+      "packs": [
+        {
+          "f": "assets/faces/nara_hq.p0.webp",
+          "rgb": [
+            "base",
+            "shade",
+            "shine"
+          ],
+          "bytes": 7246
+        },
+        {
+          "f": "assets/faces/nara_hq.p1.webp",
+          "rgb": [
+            "rim",
+            "ink",
+            null
+          ],
+          "bytes": 8890
+        }
+      ]
+    }
+  ],
+  "ears": [
+    {
+      "id": "brawler_ears",
+      "label": "Orelhas Brawler HQ (M)",
+      "gender": "M",
+      "tags": [],
+      "frequency": 1,
+      "fit": {
+        "x": 0,
+        "y": 0,
+        "scale": 1
+      },
+      "svgRefBytes": 32193,
+      "left": {
+        "rect": [
+          92,
+          283,
+          60,
+          126
+        ],
+        "layers": [
+          "base",
+          "shade",
+          "shine",
+          "ink"
+        ],
+        "packs": [
+          {
+            "f": "assets/ears/brawler_hq_L.p0.webp",
+            "rgb": [
+              "base",
+              "shade",
+              "shine"
+            ],
+            "bytes": 1140
+          },
+          {
+            "f": "assets/ears/brawler_hq_L.p1.webp",
+            "rgb": [
+              "ink",
+              null,
+              null
+            ],
+            "bytes": 1146
+          }
+        ]
+      },
+      "right": {
+        "rect": [
+          390,
+          283,
+          56,
+          126
+        ],
+        "layers": [
+          "base",
+          "shade",
+          "shine",
+          "rim",
+          "ink"
+        ],
+        "packs": [
+          {
+            "f": "assets/ears/brawler_hq_R.p0.webp",
+            "rgb": [
+              "base",
+              "shade",
+              "shine"
+            ],
+            "bytes": 1284
+          },
+          {
+            "f": "assets/ears/brawler_hq_R.p1.webp",
+            "rgb": [
+              "rim",
+              "ink",
+              null
+            ],
+            "bytes": 1308
+          }
+        ]
+      }
+    },
+    {
+      "id": "valkyrie_ears",
+      "label": "Orelhas Valkyrie HQ (F)",
+      "gender": "F",
+      "tags": [],
+      "frequency": 1,
+      "fit": {
+        "x": 0,
+        "y": 0,
+        "scale": 1
+      },
+      "svgRefBytes": 22424,
+      "left": {
+        "rect": [
+          103,
+          285,
+          55,
+          117
+        ],
+        "layers": [
+          "base",
+          "shade",
+          "shine",
+          "ink"
+        ],
+        "packs": [
+          {
+            "f": "assets/ears/valkyrie_hq_L.p0.webp",
+            "rgb": [
+              "base",
+              "shade",
+              "shine"
+            ],
+            "bytes": 918
+          },
+          {
+            "f": "assets/ears/valkyrie_hq_L.p1.webp",
+            "rgb": [
+              "ink",
+              null,
+              null
+            ],
+            "bytes": 974
+          }
+        ]
+      },
+      "right": {
+        "rect": [
+          382,
+          285,
+          55,
+          117
+        ],
+        "layers": [
+          "base",
+          "shade",
+          "shine",
+          "rim",
+          "ink"
+        ],
+        "packs": [
+          {
+            "f": "assets/ears/valkyrie_hq_R.p0.webp",
+            "rgb": [
+              "base",
+              "shade",
+              "shine"
+            ],
+            "bytes": 1180
+          },
+          {
+            "f": "assets/ears/valkyrie_hq_R.p1.webp",
+            "rgb": [
+              "rim",
+              "ink",
+              null
+            ],
+            "bytes": 1306
+          }
+        ]
+      }
+    },
+    {
+      "id": "nara_ears",
+      "label": "Orelhas Nara HQ (F)",
+      "gender": "F",
+      "tags": [],
+      "frequency": 1,
+      "fit": {
+        "x": 0,
+        "y": 0,
+        "scale": 1
+      },
+      "svgRefBytes": 3278,
+      "left": {
+        "rect": [
+          79,
+          283,
+          60,
+          121
+        ],
+        "layers": [
+          "base",
+          "shade",
+          "shine",
+          "ink"
+        ],
+        "packs": [
+          {
+            "f": "assets/ears/nara_hq_L.p0.webp",
+            "rgb": [
+              "base",
+              "shade",
+              "shine"
+            ],
+            "bytes": 1254
+          },
+          {
+            "f": "assets/ears/nara_hq_L.p1.webp",
+            "rgb": [
+              "ink",
+              null,
+              null
+            ],
+            "bytes": 1074
+          }
+        ]
+      },
+      "right": {
+        "rect": [
+          401,
+          283,
+          60,
+          121
+        ],
+        "layers": [
+          "base",
+          "shade",
+          "shine",
+          "rim",
+          "ink"
+        ],
+        "packs": [
+          {
+            "f": "assets/ears/nara_hq_R.p0.webp",
+            "rgb": [
+              "base",
+              "shade",
+              "shine"
+            ],
+            "bytes": 1360
+          },
+          {
+            "f": "assets/ears/nara_hq_R.p1.webp",
+            "rgb": [
+              "rim",
+              "ink",
+              null
+            ],
+            "bytes": 1470
+          }
+        ]
+      }
+    }
+  ],
+  "necks": [
+    {
+      "id": "brawler_neck",
+      "label": "Pescoço Brawler HQ (M)",
+      "gender": "M",
+      "tags": [],
+      "frequency": 1,
+      "fit": {
+        "x": 0,
+        "y": 0,
+        "scale": 1
+      },
+      "svgRefBytes": 84701,
+      "rect": [
+        157,
+        408,
+        227,
+        301
+      ],
+      "layers": [
+        "base",
+        "shade",
+        "shine",
+        "rim",
+        "ink"
+      ],
+      "packs": [
+        {
+          "f": "assets/necks/brawler_hq.p0.webp",
+          "rgb": [
+            "base",
+            "shade",
+            "shine"
+          ],
+          "bytes": 8066
+        },
+        {
+          "f": "assets/necks/brawler_hq.p1.webp",
+          "rgb": [
+            "rim",
+            "ink",
+            null
+          ],
+          "bytes": 7012
+        }
+      ]
+    },
+    {
+      "id": "valkyrie_neck",
+      "label": "Pescoço Valkyrie HQ (F)",
+      "gender": "F",
+      "tags": [],
+      "frequency": 1,
+      "fit": {
+        "x": 0,
+        "y": 0,
+        "scale": 1
+      },
+      "svgRefBytes": 8370,
+      "rect": [
+        184,
+        395,
+        173,
+        220
+      ],
+      "layers": [
+        "base",
+        "shade",
+        "shine",
+        "rim",
+        "ink"
+      ],
+      "packs": [
+        {
+          "f": "assets/necks/valkyrie_hq.p0.webp",
+          "rgb": [
+            "base",
+            "shade",
+            "shine"
+          ],
+          "bytes": 2426
+        },
+        {
+          "f": "assets/necks/valkyrie_hq.p1.webp",
+          "rgb": [
+            "rim",
+            "ink",
+            null
+          ],
+          "bytes": 1030
+        }
+      ]
+    },
+    {
+      "id": "nara_neck",
+      "label": "Pescoço Nara HQ (F)",
+      "gender": "F",
+      "tags": [],
+      "frequency": 1,
+      "fit": {
+        "x": 0,
+        "y": 0,
+        "scale": 1
+      },
+      "svgRefBytes": 4252,
+      "rect": [
+        167,
+        457,
+        207,
+        222
+      ],
+      "layers": [
+        "base",
+        "shade",
+        "shine",
+        "rim",
+        "ink"
+      ],
+      "packs": [
+        {
+          "f": "assets/necks/nara_hq.p0.webp",
+          "rgb": [
+            "base",
+            "shade",
+            "shine"
+          ],
+          "bytes": 2904
+        },
+        {
+          "f": "assets/necks/nara_hq.p1.webp",
+          "rgb": [
+            "rim",
+            "ink",
+            null
+          ],
+          "bytes": 4622
+        }
+      ]
+    }
+  ],
+  "suits": [
+    {
+      "id": "brawler_torso",
+      "label": "Ombros Brawler HQ (M)",
+      "gender": "M",
+      "tags": [],
+      "frequency": 1,
+      "fit": {
+        "x": 0,
+        "y": 0,
+        "scale": 1
+      },
+      "svgRefBytes": 26708,
+      "rect": [
+        0,
+        503,
+        540,
+        217
+      ],
+      "layers": [
+        "base",
+        "shade",
+        "shine",
+        "rim",
+        "ink"
+      ],
+      "packs": [
+        {
+          "f": "assets/suits/brawler_hq.p0.webp",
+          "rgb": [
+            "base",
+            "shade",
+            "shine"
+          ],
+          "bytes": 5560
+        },
+        {
+          "f": "assets/suits/brawler_hq.p1.webp",
+          "rgb": [
+            "rim",
+            "ink",
+            null
+          ],
+          "bytes": 4002
+        }
+      ]
+    },
+    {
+      "id": "valkyrie_torso",
+      "label": "Ombros Valkyrie HQ (F)",
+      "gender": "F",
+      "tags": [],
+      "frequency": 1,
+      "fit": {
+        "x": 0,
+        "y": 0,
+        "scale": 1
+      },
+      "svgRefBytes": 21054,
+      "rect": [
+        0,
+        477,
+        540,
+        243
+      ],
+      "layers": [
+        "base",
+        "shade",
+        "shine",
+        "rim",
+        "ink"
+      ],
+      "packs": [
+        {
+          "f": "assets/suits/valkyrie_hq.p0.webp",
+          "rgb": [
+            "base",
+            "shade",
+            "shine"
+          ],
+          "bytes": 5610
+        },
+        {
+          "f": "assets/suits/valkyrie_hq.p1.webp",
+          "rgb": [
+            "rim",
+            "ink",
+            null
+          ],
+          "bytes": 2900
+        }
+      ]
+    },
+    {
+      "id": "nara_torso",
+      "label": "Ombros Nara HQ (F)",
+      "gender": "F",
+      "tags": [],
+      "frequency": 1,
+      "fit": {
+        "x": 0,
+        "y": 0,
+        "scale": 1
+      },
+      "svgRefBytes": 2904,
+      "rect": [
+        0,
+        535,
+        540,
+        185
+      ],
+      "layers": [
+        "base",
+        "shade",
+        "shine",
+        "rim",
+        "ink"
+      ],
+      "packs": [
+        {
+          "f": "assets/suits/nara_hq.p0.webp",
+          "rgb": [
+            "base",
+            "shade",
+            "shine"
+          ],
+          "bytes": 3326
+        },
+        {
+          "f": "assets/suits/nara_hq.p1.webp",
+          "rgb": [
+            "rim",
+            "ink",
+            null
+          ],
+          "bytes": 3116
+        }
+      ]
+    }
+  ],
+  "eyes": [
+    {
+      "id": "hq_expressive",
+      "label": "Olhos HQ Expressivos (8 expr)",
+      "gender": "M",
+      "tags": [],
+      "frequency": 1,
+      "fit": {
+        "x": 0,
+        "y": 0,
+        "scale": 1
+      },
+      "irisRadius": 10.5,
+      "leftCenter": [
+        201.15,
+        313.2
+      ],
+      "rightCenter": [
+        339.15,
+        313
+      ],
+      "svgRefBytes": 261835,
+      "poses": {
+        "open": {
+          "left": {
+            "cx": 201.15,
+            "cy": 313.2,
+            "rect": [
+              138,
+              255,
+              134,
+              97
+            ],
+            "layers": [
+              "sclera",
+              "upperShadow",
+              "shade",
+              "shine",
+              "ink"
+            ],
+            "packs": [
+              {
+                "f": "assets/eyes/hq_expressive/open_L.p0.webp",
+                "rgb": [
+                  "sclera",
+                  "upperShadow",
+                  "shade"
+                ],
+                "bytes": 1596
+              },
+              {
+                "f": "assets/eyes/hq_expressive/open_L.p1.webp",
+                "rgb": [
+                  "shine",
+                  "ink",
+                  null
+                ],
+                "bytes": 1210
+              }
+            ]
+          },
+          "right": {
+            "cx": 339.15,
+            "cy": 313,
+            "rect": [
+              268,
+              255,
+              139,
+              100
+            ],
+            "layers": [
+              "sclera",
+              "upperShadow",
+              "shade",
+              "shine",
+              "ink"
+            ],
+            "packs": [
+              {
+                "f": "assets/eyes/hq_expressive/open_R.p0.webp",
+                "rgb": [
+                  "sclera",
+                  "upperShadow",
+                  "shade"
+                ],
+                "bytes": 2522
+              },
+              {
+                "f": "assets/eyes/hq_expressive/open_R.p1.webp",
+                "rgb": [
+                  "shine",
+                  "ink",
+                  null
+                ],
+                "bytes": 1822
+              }
+            ]
+          }
+        },
+        "narrow": {
+          "left": {
+            "cx": 200.85,
+            "cy": 314.6,
+            "rect": [
+              130,
+              250,
+              142,
+              102
+            ],
+            "layers": [
+              "sclera",
+              "upperShadow",
+              "shade",
+              "shine",
+              "ink"
+            ],
+            "packs": [
+              {
+                "f": "assets/eyes/hq_expressive/narrow_L.p0.webp",
+                "rgb": [
+                  "sclera",
+                  "upperShadow",
+                  "shade"
+                ],
+                "bytes": 1762
+              },
+              {
+                "f": "assets/eyes/hq_expressive/narrow_L.p1.webp",
+                "rgb": [
+                  "shine",
+                  "ink",
+                  null
+                ],
+                "bytes": 1246
+              }
+            ]
+          },
+          "right": {
+            "cx": 338.65,
+            "cy": 311.3,
+            "rect": [
+              268,
+              248,
+              135,
+              108
+            ],
+            "layers": [
+              "sclera",
+              "upperShadow",
+              "shade",
+              "shine",
+              "ink"
+            ],
+            "packs": [
+              {
+                "f": "assets/eyes/hq_expressive/narrow_R.p0.webp",
+                "rgb": [
+                  "sclera",
+                  "upperShadow",
+                  "shade"
+                ],
+                "bytes": 2324
+              },
+              {
+                "f": "assets/eyes/hq_expressive/narrow_R.p1.webp",
+                "rgb": [
+                  "shine",
+                  "ink",
+                  null
+                ],
+                "bytes": 1984
+              }
+            ]
+          }
+        },
+        "wide": {
+          "left": {
+            "cx": 201.35,
+            "cy": 312.85,
+            "rect": [
+              138,
+              255,
+              130,
+              100
+            ],
+            "layers": [
+              "sclera",
+              "upperShadow",
+              "shade",
+              "shine",
+              "ink"
+            ],
+            "packs": [
+              {
+                "f": "assets/eyes/hq_expressive/wide_L.p0.webp",
+                "rgb": [
+                  "sclera",
+                  "upperShadow",
+                  "shade"
+                ],
+                "bytes": 1808
+              },
+              {
+                "f": "assets/eyes/hq_expressive/wide_L.p1.webp",
+                "rgb": [
+                  "shine",
+                  "ink",
+                  null
+                ],
+                "bytes": 1386
+              }
+            ]
+          },
+          "right": {
+            "cx": 338.45,
+            "cy": 312.9,
+            "rect": [
+              280,
+              255,
+              129,
+              103
+            ],
+            "layers": [
+              "sclera",
+              "upperShadow",
+              "shade",
+              "shine",
+              "ink"
+            ],
+            "packs": [
+              {
+                "f": "assets/eyes/hq_expressive/wide_R.p0.webp",
+                "rgb": [
+                  "sclera",
+                  "upperShadow",
+                  "shade"
+                ],
+                "bytes": 2574
+              },
+              {
+                "f": "assets/eyes/hq_expressive/wide_R.p1.webp",
+                "rgb": [
+                  "shine",
+                  "ink",
+                  null
+                ],
+                "bytes": 1902
+              }
+            ]
+          }
+        },
+        "blink": {
+          "left": {
+            "cx": 201.15,
+            "cy": 313.2,
+            "rect": [
+              150,
+              302,
+              96,
+              19
+            ],
+            "layers": [
+              "ink"
+            ],
+            "packs": [
+              {
+                "f": "assets/eyes/hq_expressive/blink_L.p0.webp",
+                "rgb": [
+                  "ink",
+                  null,
+                  null
+                ],
+                "bytes": 248
+              }
+            ]
+          },
+          "right": {
+            "cx": 339.15,
+            "cy": 313,
+            "rect": [
+              294,
+              302,
+              97,
+              19
+            ],
+            "layers": [
+              "ink"
+            ],
+            "packs": [
+              {
+                "f": "assets/eyes/hq_expressive/blink_R.p0.webp",
+                "rgb": [
+                  "ink",
+                  null,
+                  null
+                ],
+                "bytes": 230
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "hq_fem_expressive",
+      "label": "Olhos Femininos HQ (8 expr)",
+      "gender": "F",
+      "tags": [],
+      "frequency": 1,
+      "fit": {
+        "x": 0,
+        "y": 0,
+        "scale": 1
+      },
+      "irisRadius": 9.5,
+      "leftCenter": [
+        210.5,
+        321
+      ],
+      "rightCenter": [
+        331,
+        320.5
+      ],
+      "svgRefBytes": 58403,
+      "poses": {
+        "open": {
+          "left": {
+            "cx": 210.5,
+            "cy": 321,
+            "rect": [
+              145,
+              296,
+              112,
+              35
+            ],
+            "layers": [
+              "sclera",
+              "upperShadow",
+              "shade",
+              "ink"
+            ],
+            "packs": [
+              {
+                "f": "assets/eyes/hq_fem_expressive/open_L.p0.webp",
+                "rgb": [
+                  "sclera",
+                  "upperShadow",
+                  "shade"
+                ],
+                "bytes": 846
+              },
+              {
+                "f": "assets/eyes/hq_fem_expressive/open_L.p1.webp",
+                "rgb": [
+                  "ink",
+                  null,
+                  null
+                ],
+                "bytes": 522
+              }
+            ]
+          },
+          "right": {
+            "cx": 331,
+            "cy": 320.5,
+            "rect": [
+              282,
+              295,
+              113,
+              36
+            ],
+            "layers": [
+              "sclera",
+              "upperShadow",
+              "shade",
+              "ink"
+            ],
+            "packs": [
+              {
+                "f": "assets/eyes/hq_fem_expressive/open_R.p0.webp",
+                "rgb": [
+                  "sclera",
+                  "upperShadow",
+                  "shade"
+                ],
+                "bytes": 828
+              },
+              {
+                "f": "assets/eyes/hq_fem_expressive/open_R.p1.webp",
+                "rgb": [
+                  "ink",
+                  null,
+                  null
+                ],
+                "bytes": 570
+              }
+            ]
+          }
+        },
+        "narrow": {
+          "left": {
+            "cx": 208,
+            "cy": 318.5,
+            "rect": [
+              146,
+              297,
+              102,
+              31
+            ],
+            "layers": [
+              "sclera",
+              "upperShadow",
+              "shade",
+              "ink"
+            ],
+            "packs": [
+              {
+                "f": "assets/eyes/hq_fem_expressive/narrow_L.p0.webp",
+                "rgb": [
+                  "sclera",
+                  "upperShadow",
+                  "shade"
+                ],
+                "bytes": 666
+              },
+              {
+                "f": "assets/eyes/hq_fem_expressive/narrow_L.p1.webp",
+                "rgb": [
+                  "ink",
+                  null,
+                  null
+                ],
+                "bytes": 444
+              }
+            ]
+          },
+          "right": {
+            "cx": 333,
+            "cy": 318.5,
+            "rect": [
+              294,
+              298,
+              101,
+              30
+            ],
+            "layers": [
+              "sclera",
+              "upperShadow",
+              "shade",
+              "ink"
+            ],
+            "packs": [
+              {
+                "f": "assets/eyes/hq_fem_expressive/narrow_R.p0.webp",
+                "rgb": [
+                  "sclera",
+                  "upperShadow",
+                  "shade"
+                ],
+                "bytes": 600
+              },
+              {
+                "f": "assets/eyes/hq_fem_expressive/narrow_R.p1.webp",
+                "rgb": [
+                  "ink",
+                  null,
+                  null
+                ],
+                "bytes": 456
+              }
+            ]
+          }
+        },
+        "wide": {
+          "left": {
+            "cx": 203,
+            "cy": 316.5,
+            "rect": [
+              145,
+              293,
+              98,
+              40
+            ],
+            "layers": [
+              "sclera",
+              "upperShadow",
+              "shade",
+              "ink"
+            ],
+            "packs": [
+              {
+                "f": "assets/eyes/hq_fem_expressive/wide_L.p0.webp",
+                "rgb": [
+                  "sclera",
+                  "upperShadow",
+                  "shade"
+                ],
+                "bytes": 880
+              },
+              {
+                "f": "assets/eyes/hq_fem_expressive/wide_L.p1.webp",
+                "rgb": [
+                  "ink",
+                  null,
+                  null
+                ],
+                "bytes": 532
+              }
+            ]
+          },
+          "right": {
+            "cx": 336.5,
+            "cy": 316.5,
+            "rect": [
+              297,
+              293,
+              99,
+              40
+            ],
+            "layers": [
+              "sclera",
+              "upperShadow",
+              "shade",
+              "ink"
+            ],
+            "packs": [
+              {
+                "f": "assets/eyes/hq_fem_expressive/wide_R.p0.webp",
+                "rgb": [
+                  "sclera",
+                  "upperShadow",
+                  "shade"
+                ],
+                "bytes": 898
+              },
+              {
+                "f": "assets/eyes/hq_fem_expressive/wide_R.p1.webp",
+                "rgb": [
+                  "ink",
+                  null,
+                  null
+                ],
+                "bytes": 542
+              }
+            ]
+          }
+        },
+        "blink": {
+          "left": {
+            "cx": 210.5,
+            "cy": 321,
+            "rect": [
+              151,
+              305,
+              105,
+              24
+            ],
+            "layers": [
+              "ink"
+            ],
+            "packs": [
+              {
+                "f": "assets/eyes/hq_fem_expressive/blink_L.p0.webp",
+                "rgb": [
+                  "ink",
+                  null,
+                  null
+                ],
+                "bytes": 308
+              }
+            ]
+          },
+          "right": {
+            "cx": 331,
+            "cy": 320.5,
+            "rect": [
+              286,
+              304,
+              105,
+              25
+            ],
+            "layers": [
+              "ink"
+            ],
+            "packs": [
+              {
+                "f": "assets/eyes/hq_fem_expressive/blink_R.p0.webp",
+                "rgb": [
+                  "ink",
+                  null,
+                  null
+                ],
+                "bytes": 308
+              }
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "brows": [
+    {
+      "id": "hq_thick",
+      "label": "Grossa Angular (HQ · 7 expr)",
+      "gender": "M",
+      "tags": [],
+      "frequency": 1,
+      "fit": {
+        "x": 0,
+        "y": 0,
+        "scale": 1
+      },
+      "svgRefBytes": 12053,
+      "poses": {
+        "neutral": {
+          "left": {
+            "rect": [
+              144,
+              262,
+              119,
+              42
+            ],
+            "layers": [
+              "ink"
+            ],
+            "packs": [
+              {
+                "f": "assets/brows/hq_thick/neutral_L.p0.webp",
+                "rgb": [
+                  "ink",
+                  null,
+                  null
+                ],
+                "bytes": 424
+              }
+            ]
+          },
+          "right": {
+            "rect": [
+              282,
+              262,
+              114,
+              42
+            ],
+            "layers": [
+              "ink"
+            ],
+            "packs": [
+              {
+                "f": "assets/brows/hq_thick/neutral_R.p0.webp",
+                "rgb": [
+                  "ink",
+                  null,
+                  null
+                ],
+                "bytes": 392
+              }
+            ]
+          }
+        },
+        "sad": {
+          "left": {
+            "rect": [
+              141,
+              261,
+              116,
+              44
+            ],
+            "layers": [
+              "ink"
+            ],
+            "packs": [
+              {
+                "f": "assets/brows/hq_thick/sad_L.p0.webp",
+                "rgb": [
+                  "ink",
+                  null,
+                  null
+                ],
+                "bytes": 360
+              }
+            ]
+          },
+          "right": {
+            "rect": [
+              285,
+              262,
+              111,
+              45
+            ],
+            "layers": [
+              "ink"
+            ],
+            "packs": [
+              {
+                "f": "assets/brows/hq_thick/sad_R.p0.webp",
+                "rgb": [
+                  "ink",
+                  null,
+                  null
+                ],
+                "bytes": 410
+              }
+            ]
+          }
+        },
+        "angry": {
+          "left": {
+            "rect": [
+              141,
+              255,
+              121,
+              49
+            ],
+            "layers": [
+              "ink"
+            ],
+            "packs": [
+              {
+                "f": "assets/brows/hq_thick/angry_L.p0.webp",
+                "rgb": [
+                  "ink",
+                  null,
+                  null
+                ],
+                "bytes": 432
+              }
+            ]
+          },
+          "right": {
+            "rect": [
+              278,
+              255,
+              118,
+              50
+            ],
+            "layers": [
+              "ink"
+            ],
+            "packs": [
+              {
+                "f": "assets/brows/hq_thick/angry_R.p0.webp",
+                "rgb": [
+                  "ink",
+                  null,
+                  null
+                ],
+                "bytes": 380
+              }
+            ]
+          }
+        },
+        "raised": {
+          "left": {
+            "rect": [
+              143,
+              251,
+              112,
+              48
+            ],
+            "layers": [
+              "ink"
+            ],
+            "packs": [
+              {
+                "f": "assets/brows/hq_thick/raised_L.p0.webp",
+                "rgb": [
+                  "ink",
+                  null,
+                  null
+                ],
+                "bytes": 410
+              }
+            ]
+          },
+          "right": {
+            "rect": [
+              283,
+              251,
+              112,
+              48
+            ],
+            "layers": [
+              "ink"
+            ],
+            "packs": [
+              {
+                "f": "assets/brows/hq_thick/raised_R.p0.webp",
+                "rgb": [
+                  "ink",
+                  null,
+                  null
+                ],
+                "bytes": 422
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "cyber_razor",
+      "label": "Afiada Navalha (Cyber · 7 expr)",
+      "gender": "F",
+      "tags": [],
+      "frequency": 1,
+      "fit": {
+        "x": 0,
+        "y": 0,
+        "scale": 1
+      },
+      "svgRefBytes": 10151,
+      "poses": {
+        "neutral": {
+          "left": {
+            "rect": [
+              147,
+              257,
+              110,
+              48
+            ],
+            "layers": [
+              "ink"
+            ],
+            "packs": [
+              {
+                "f": "assets/brows/cyber_razor/neutral_L.p0.webp",
+                "rgb": [
+                  "ink",
+                  null,
+                  null
+                ],
+                "bytes": 422
+              }
+            ]
+          },
+          "right": {
+            "rect": [
+              281,
+              259,
+              110,
+              46
+            ],
+            "layers": [
+              "ink"
+            ],
+            "packs": [
+              {
+                "f": "assets/brows/cyber_razor/neutral_R.p0.webp",
+                "rgb": [
+                  "ink",
+                  null,
+                  null
+                ],
+                "bytes": 380
+              }
+            ]
+          }
+        },
+        "sad": {
+          "left": {
+            "rect": [
+              147,
+              257,
+              104,
+              45
+            ],
+            "layers": [
+              "ink"
+            ],
+            "packs": [
+              {
+                "f": "assets/brows/cyber_razor/sad_L.p0.webp",
+                "rgb": [
+                  "ink",
+                  null,
+                  null
+                ],
+                "bytes": 324
+              }
+            ]
+          },
+          "right": {
+            "rect": [
+              288,
+              257,
+              103,
+              46
+            ],
+            "layers": [
+              "ink"
+            ],
+            "packs": [
+              {
+                "f": "assets/brows/cyber_razor/sad_R.p0.webp",
+                "rgb": [
+                  "ink",
+                  null,
+                  null
+                ],
+                "bytes": 396
+              }
+            ]
+          }
+        },
+        "angry": {
+          "left": {
+            "rect": [
+              147,
+              254,
+              112,
+              53
+            ],
+            "layers": [
+              "ink"
+            ],
+            "packs": [
+              {
+                "f": "assets/brows/cyber_razor/angry_L.p0.webp",
+                "rgb": [
+                  "ink",
+                  null,
+                  null
+                ],
+                "bytes": 312
+              }
+            ]
+          },
+          "right": {
+            "rect": [
+              280,
+              253,
+              111,
+              54
+            ],
+            "layers": [
+              "ink"
+            ],
+            "packs": [
+              {
+                "f": "assets/brows/cyber_razor/angry_R.p0.webp",
+                "rgb": [
+                  "ink",
+                  null,
+                  null
+                ],
+                "bytes": 312
+              }
+            ]
+          }
+        },
+        "raised": {
+          "left": {
+            "rect": [
+              147,
+              257,
+              111,
+              46
+            ],
+            "layers": [
+              "ink"
+            ],
+            "packs": [
+              {
+                "f": "assets/brows/cyber_razor/raised_L.p0.webp",
+                "rgb": [
+                  "ink",
+                  null,
+                  null
+                ],
+                "bytes": 392
+              }
+            ]
+          },
+          "right": {
+            "rect": [
+              281,
+              258,
+              110,
+              45
+            ],
+            "layers": [
+              "ink"
+            ],
+            "packs": [
+              {
+                "f": "assets/brows/cyber_razor/raised_R.p0.webp",
+                "rgb": [
+                  "ink",
+                  null,
+                  null
+                ],
+                "bytes": 402
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "classic_curve",
+      "label": "Curva Expressiva (Clássica · 7 expr)",
+      "gender": "U",
+      "tags": [],
+      "frequency": 1,
+      "fit": {
+        "x": 0,
+        "y": 0,
+        "scale": 1
+      },
+      "svgRefBytes": 8273,
+      "poses": {
+        "neutral": {
+          "left": {
+            "rect": [
+              144,
+              267,
+              113,
+              40
+            ],
+            "layers": [
+              "ink"
+            ],
+            "packs": [
+              {
+                "f": "assets/brows/classic_curve/neutral_L.p0.webp",
+                "rgb": [
+                  "ink",
+                  null,
+                  null
+                ],
+                "bytes": 386
+              }
+            ]
+          },
+          "right": {
+            "rect": [
+              279,
+              268,
+              114,
+              39
+            ],
+            "layers": [
+              "ink"
+            ],
+            "packs": [
+              {
+                "f": "assets/brows/classic_curve/neutral_R.p0.webp",
+                "rgb": [
+                  "ink",
+                  null,
+                  null
+                ],
+                "bytes": 382
+              }
+            ]
+          }
+        },
+        "sad": {
+          "left": {
+            "rect": [
+              146,
+              259,
+              106,
+              45
+            ],
+            "layers": [
+              "ink"
+            ],
+            "packs": [
+              {
+                "f": "assets/brows/classic_curve/sad_L.p0.webp",
+                "rgb": [
+                  "ink",
+                  null,
+                  null
+                ],
+                "bytes": 362
+              }
+            ]
+          },
+          "right": {
+            "rect": [
+              285,
+              260,
+              105,
+              44
+            ],
+            "layers": [
+              "ink"
+            ],
+            "packs": [
+              {
+                "f": "assets/brows/classic_curve/sad_R.p0.webp",
+                "rgb": [
+                  "ink",
+                  null,
+                  null
+                ],
+                "bytes": 340
+              }
+            ]
+          }
+        },
+        "angry": {
+          "left": {
+            "rect": [
+              143,
+              259,
+              117,
+              45
+            ],
+            "layers": [
+              "ink"
+            ],
+            "packs": [
+              {
+                "f": "assets/brows/classic_curve/angry_L.p0.webp",
+                "rgb": [
+                  "ink",
+                  null,
+                  null
+                ],
+                "bytes": 354
+              }
+            ]
+          },
+          "right": {
+            "rect": [
+              280,
+              259,
+              115,
+              45
+            ],
+            "layers": [
+              "ink"
+            ],
+            "packs": [
+              {
+                "f": "assets/brows/classic_curve/angry_R.p0.webp",
+                "rgb": [
+                  "ink",
+                  null,
+                  null
+                ],
+                "bytes": 370
+              }
+            ]
+          }
+        },
+        "raised": {
+          "left": {
+            "rect": [
+              146,
+              256,
+              116,
+              45
+            ],
+            "layers": [
+              "ink"
+            ],
+            "packs": [
+              {
+                "f": "assets/brows/classic_curve/raised_L.p0.webp",
+                "rgb": [
+                  "ink",
+                  null,
+                  null
+                ],
+                "bytes": 442
+              }
+            ]
+          },
+          "right": {
+            "rect": [
+              281,
+              256,
+              112,
+              45
+            ],
+            "layers": [
+              "ink"
+            ],
+            "packs": [
+              {
+                "f": "assets/brows/classic_curve/raised_R.p0.webp",
+                "rgb": [
+                  "ink",
+                  null,
+                  null
+                ],
+                "bytes": 436
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "fem_arched",
+      "label": "Arqueada Marcada (Fem · 7 expr)",
+      "gender": "F",
+      "tags": [],
+      "frequency": 1,
+      "fit": {
+        "x": 0,
+        "y": 0,
+        "scale": 1
+      },
+      "svgRefBytes": 10335,
+      "poses": {
+        "neutral": {
+          "left": {
+            "rect": [
+              150,
+              269,
+              110,
+              36
+            ],
+            "layers": [
+              "ink"
+            ],
+            "packs": [
+              {
+                "f": "assets/brows/fem_arched/neutral_L.p0.webp",
+                "rgb": [
+                  "ink",
+                  null,
+                  null
+                ],
+                "bytes": 348
+              }
+            ]
+          },
+          "right": {
+            "rect": [
+              284,
+              269,
+              107,
+              36
+            ],
+            "layers": [
+              "ink"
+            ],
+            "packs": [
+              {
+                "f": "assets/brows/fem_arched/neutral_R.p0.webp",
+                "rgb": [
+                  "ink",
+                  null,
+                  null
+                ],
+                "bytes": 358
+              }
+            ]
+          }
+        },
+        "sad": {
+          "left": {
+            "rect": [
+              153,
+              259,
+              103,
+              44
+            ],
+            "layers": [
+              "ink"
+            ],
+            "packs": [
+              {
+                "f": "assets/brows/fem_arched/sad_L.p0.webp",
+                "rgb": [
+                  "ink",
+                  null,
+                  null
+                ],
+                "bytes": 352
+              }
+            ]
+          },
+          "right": {
+            "rect": [
+              285,
+              259,
+              101,
+              43
+            ],
+            "layers": [
+              "ink"
+            ],
+            "packs": [
+              {
+                "f": "assets/brows/fem_arched/sad_R.p0.webp",
+                "rgb": [
+                  "ink",
+                  null,
+                  null
+                ],
+                "bytes": 330
+              }
+            ]
+          }
+        },
+        "angry": {
+          "left": {
+            "rect": [
+              149,
+              259,
+              113,
+              47
+            ],
+            "layers": [
+              "ink"
+            ],
+            "packs": [
+              {
+                "f": "assets/brows/fem_arched/angry_L.p0.webp",
+                "rgb": [
+                  "ink",
+                  null,
+                  null
+                ],
+                "bytes": 364
+              }
+            ]
+          },
+          "right": {
+            "rect": [
+              279,
+              260,
+              112,
+              45
+            ],
+            "layers": [
+              "ink"
+            ],
+            "packs": [
+              {
+                "f": "assets/brows/fem_arched/angry_R.p0.webp",
+                "rgb": [
+                  "ink",
+                  null,
+                  null
+                ],
+                "bytes": 342
+              }
+            ]
+          }
+        },
+        "raised": {
+          "left": {
+            "rect": [
+              149,
+              255,
+              109,
+              44
+            ],
+            "layers": [
+              "ink"
+            ],
+            "packs": [
+              {
+                "f": "assets/brows/fem_arched/raised_L.p0.webp",
+                "rgb": [
+                  "ink",
+                  null,
+                  null
+                ],
+                "bytes": 412
+              }
+            ]
+          },
+          "right": {
+            "rect": [
+              282,
+              254,
+              109,
+              45
+            ],
+            "layers": [
+              "ink"
+            ],
+            "packs": [
+              {
+                "f": "assets/brows/fem_arched/raised_R.p0.webp",
+                "rgb": [
+                  "ink",
+                  null,
+                  null
+                ],
+                "bytes": 402
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "fem_thin",
+      "label": "Fina Elegante (Fem · 7 expr)",
+      "gender": "F",
+      "tags": [],
+      "frequency": 1,
+      "fit": {
+        "x": 0,
+        "y": 0,
+        "scale": 1
+      },
+      "svgRefBytes": 7261,
+      "poses": {
+        "neutral": {
+          "left": {
+            "rect": [
+              153,
+              277,
+              104,
+              29
+            ],
+            "layers": [
+              "ink"
+            ],
+            "packs": [
+              {
+                "f": "assets/brows/fem_thin/neutral_L.p0.webp",
+                "rgb": [
+                  "ink",
+                  null,
+                  null
+                ],
+                "bytes": 288
+              }
+            ]
+          },
+          "right": {
+            "rect": [
+              289,
+              276,
+              100,
+              30
+            ],
+            "layers": [
+              "ink"
+            ],
+            "packs": [
+              {
+                "f": "assets/brows/fem_thin/neutral_R.p0.webp",
+                "rgb": [
+                  "ink",
+                  null,
+                  null
+                ],
+                "bytes": 296
+              }
+            ]
+          }
+        },
+        "sad": {
+          "left": {
+            "rect": [
+              153,
+              261,
+              104,
+              41
+            ],
+            "layers": [
+              "ink"
+            ],
+            "packs": [
+              {
+                "f": "assets/brows/fem_thin/sad_L.p0.webp",
+                "rgb": [
+                  "ink",
+                  null,
+                  null
+                ],
+                "bytes": 336
+              }
+            ]
+          },
+          "right": {
+            "rect": [
+              287,
+              260,
+              102,
+              40
+            ],
+            "layers": [
+              "ink"
+            ],
+            "packs": [
+              {
+                "f": "assets/brows/fem_thin/sad_R.p0.webp",
+                "rgb": [
+                  "ink",
+                  null,
+                  null
+                ],
+                "bytes": 308
+              }
+            ]
+          }
+        },
+        "angry": {
+          "left": {
+            "rect": [
+              153,
+              259,
+              107,
+              50
+            ],
+            "layers": [
+              "ink"
+            ],
+            "packs": [
+              {
+                "f": "assets/brows/fem_thin/angry_L.p0.webp",
+                "rgb": [
+                  "ink",
+                  null,
+                  null
+                ],
+                "bytes": 360
+              }
+            ]
+          },
+          "right": {
+            "rect": [
+              282,
+              257,
+              106,
+              53
+            ],
+            "layers": [
+              "ink"
+            ],
+            "packs": [
+              {
+                "f": "assets/brows/fem_thin/angry_R.p0.webp",
+                "rgb": [
+                  "ink",
+                  null,
+                  null
+                ],
+                "bytes": 406
+              }
+            ]
+          }
+        },
+        "raised": {
+          "left": {
+            "rect": [
+              153,
+              265,
+              106,
+              40
+            ],
+            "layers": [
+              "ink"
+            ],
+            "packs": [
+              {
+                "f": "assets/brows/fem_thin/raised_L.p0.webp",
+                "rgb": [
+                  "ink",
+                  null,
+                  null
+                ],
+                "bytes": 370
+              }
+            ]
+          },
+          "right": {
+            "rect": [
+              284,
+              265,
+              105,
+              40
+            ],
+            "layers": [
+              "ink"
+            ],
+            "packs": [
+              {
+                "f": "assets/brows/fem_thin/raised_R.p0.webp",
+                "rgb": [
+                  "ink",
+                  null,
+                  null
+                ],
+                "bytes": 372
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "fem_soft_curve",
+      "label": "Curva Suave (Fem · 7 expr)",
+      "gender": "F",
+      "tags": [],
+      "frequency": 1,
+      "fit": {
+        "x": 0,
+        "y": 0,
+        "scale": 1
+      },
+      "svgRefBytes": 6273,
+      "poses": {
+        "neutral": {
+          "left": {
+            "rect": [
+              150,
+              272,
+              111,
+              35
+            ],
+            "layers": [
+              "ink"
+            ],
+            "packs": [
+              {
+                "f": "assets/brows/fem_soft_curve/neutral_L.p0.webp",
+                "rgb": [
+                  "ink",
+                  null,
+                  null
+                ],
+                "bytes": 372
+              }
+            ]
+          },
+          "right": {
+            "rect": [
+              281,
+              271,
+              108,
+              36
+            ],
+            "layers": [
+              "ink"
+            ],
+            "packs": [
+              {
+                "f": "assets/brows/fem_soft_curve/neutral_R.p0.webp",
+                "rgb": [
+                  "ink",
+                  null,
+                  null
+                ],
+                "bytes": 364
+              }
+            ]
+          }
+        },
+        "sad": {
+          "left": {
+            "rect": [
+              157,
+              258,
+              97,
+              42
+            ],
+            "layers": [
+              "ink"
+            ],
+            "packs": [
+              {
+                "f": "assets/brows/fem_soft_curve/sad_L.p0.webp",
+                "rgb": [
+                  "ink",
+                  null,
+                  null
+                ],
+                "bytes": 338
+              }
+            ]
+          },
+          "right": {
+            "rect": [
+              285,
+              258,
+              95,
+              42
+            ],
+            "layers": [
+              "ink"
+            ],
+            "packs": [
+              {
+                "f": "assets/brows/fem_soft_curve/sad_R.p0.webp",
+                "rgb": [
+                  "ink",
+                  null,
+                  null
+                ],
+                "bytes": 324
+              }
+            ]
+          }
+        },
+        "angry": {
+          "left": {
+            "rect": [
+              148,
+              263,
+              115,
+              43
+            ],
+            "layers": [
+              "ink"
+            ],
+            "packs": [
+              {
+                "f": "assets/brows/fem_soft_curve/angry_L.p0.webp",
+                "rgb": [
+                  "ink",
+                  null,
+                  null
+                ],
+                "bytes": 368
+              }
+            ]
+          },
+          "right": {
+            "rect": [
+              281,
+              263,
+              111,
+              43
+            ],
+            "layers": [
+              "ink"
+            ],
+            "packs": [
+              {
+                "f": "assets/brows/fem_soft_curve/angry_R.p0.webp",
+                "rgb": [
+                  "ink",
+                  null,
+                  null
+                ],
+                "bytes": 362
+              }
+            ]
+          }
+        },
+        "raised": {
+          "left": {
+            "rect": [
+              149,
+              258,
+              111,
+              42
+            ],
+            "layers": [
+              "ink"
+            ],
+            "packs": [
+              {
+                "f": "assets/brows/fem_soft_curve/raised_L.p0.webp",
+                "rgb": [
+                  "ink",
+                  null,
+                  null
+                ],
+                "bytes": 416
+              }
+            ]
+          },
+          "right": {
+            "rect": [
+              282,
+              258,
+              110,
+              42
+            ],
+            "layers": [
+              "ink"
+            ],
+            "packs": [
+              {
+                "f": "assets/brows/fem_soft_curve/raised_R.p0.webp",
+                "rgb": [
+                  "ink",
+                  null,
+                  null
+                ],
+                "bytes": 420
+              }
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "noses": [
+    {
+      "id": "hq_narrow",
+      "label": "Fino Reto (HQ)",
+      "gender": "F",
+      "tags": [],
+      "frequency": 1,
+      "fit": {
+        "x": 0,
+        "y": 0,
+        "scale": 1
+      },
+      "svgRefBytes": 14619,
+      "rect": [
+        236,
+        304,
+        68,
+        122
+      ],
+      "layers": [
+        "shade",
+        "shine",
+        "ink"
+      ],
+      "packs": [
+        {
+          "f": "assets/noses/hq_narrow.p0.webp",
+          "rgb": [
+            "shade",
+            "shine",
+            "ink"
+          ],
+          "bytes": 2234
+        }
+      ]
+    },
+    {
+      "id": "hq_broad",
+      "label": "Largo Forte (HQ)",
+      "gender": "M",
+      "tags": [],
+      "frequency": 1,
+      "fit": {
+        "x": 0,
+        "y": 0,
+        "scale": 1
+      },
+      "svgRefBytes": 17077,
+      "rect": [
+        219,
+        312,
+        102,
+        113
+      ],
+      "layers": [
+        "shade",
+        "shine",
+        "ink"
+      ],
+      "packs": [
+        {
+          "f": "assets/noses/hq_broad.p0.webp",
+          "rgb": [
+            "shade",
+            "shine",
+            "ink"
+          ],
+          "bytes": 2664
+        }
+      ]
+    },
+    {
+      "id": "hq_aquiline",
+      "label": "Aquilino Marcado (HQ)",
+      "gender": "M",
+      "tags": [],
+      "frequency": 1,
+      "fit": {
+        "x": 0,
+        "y": 0,
+        "scale": 1
+      },
+      "svgRefBytes": 18527,
+      "rect": [
+        231,
+        307,
+        78,
+        118
+      ],
+      "layers": [
+        "shade",
+        "shine",
+        "ink"
+      ],
+      "packs": [
+        {
+          "f": "assets/noses/hq_aquiline.p0.webp",
+          "rgb": [
+            "shade",
+            "shine",
+            "ink"
+          ],
+          "bytes": 2742
+        }
+      ]
+    },
+    {
+      "id": "hq_fem_delicate",
+      "label": "Delicado Fino (Fem HQ)",
+      "gender": "F",
+      "tags": [],
+      "frequency": 1,
+      "fit": {
+        "x": 0,
+        "y": 0,
+        "scale": 1
+      },
+      "svgRefBytes": 7223,
+      "rect": [
+        233,
+        309,
+        78,
+        108
+      ],
+      "layers": [
+        "shade",
+        "shine",
+        "ink"
+      ],
+      "packs": [
+        {
+          "f": "assets/noses/hq_fem_delicate.p0.webp",
+          "rgb": [
+            "shade",
+            "shine",
+            "ink"
+          ],
+          "bytes": 1880
+        }
+      ]
+    },
+    {
+      "id": "hq_fem_soft",
+      "label": "Arredondado Suave (Fem HQ)",
+      "gender": "F",
+      "tags": [],
+      "frequency": 1,
+      "fit": {
+        "x": 0,
+        "y": 0,
+        "scale": 1
+      },
+      "svgRefBytes": 6501,
+      "rect": [
+        218,
+        309,
+        102,
+        108
+      ],
+      "layers": [
+        "shade",
+        "shine",
+        "ink"
+      ],
+      "packs": [
+        {
+          "f": "assets/noses/hq_fem_soft.p0.webp",
+          "rgb": [
+            "shade",
+            "shine",
+            "ink"
+          ],
+          "bytes": 1950
+        }
+      ]
+    },
+    {
+      "id": "hq_fem_sculpted",
+      "label": "Esculpido Reto (Fem HQ)",
+      "gender": "F",
+      "tags": [],
+      "frequency": 1,
+      "fit": {
+        "x": 0,
+        "y": 0,
+        "scale": 1
+      },
+      "svgRefBytes": 6543,
+      "rect": [
+        231,
+        309,
+        78,
+        108
+      ],
+      "layers": [
+        "shade",
+        "shine",
+        "ink"
+      ],
+      "packs": [
+        {
+          "f": "assets/noses/hq_fem_sculpted.p0.webp",
+          "rgb": [
+            "shade",
+            "shine",
+            "ink"
+          ],
+          "bytes": 1766
+        }
+      ]
+    }
+  ],
+  "mouths": [
+    {
+      "id": "hq_expressive",
+      "label": "Bocas HQ Expressivas (6 expr)",
+      "gender": "M",
+      "tags": [],
+      "frequency": 1,
+      "fit": {
+        "x": 0,
+        "y": 0,
+        "scale": 1
+      },
+      "naturalLip": null,
+      "svgRefBytes": 71138,
+      "poses": {
+        "neutral": {
+          "top": 433,
+          "rect": [
+            201,
+            432,
+            137,
+            59
+          ],
+          "layers": [
+            "lip",
+            "shade",
+            "shine",
+            "ink"
+          ],
+          "packs": [
+            {
+              "f": "assets/mouths/hq_expressive/neutral.p0.webp",
+              "rgb": [
+                "lip",
+                "shade",
+                "shine"
+              ],
+              "bytes": 1276
+            },
+            {
+              "f": "assets/mouths/hq_expressive/neutral.p1.webp",
+              "rgb": [
+                "ink",
+                null,
+                null
+              ],
+              "bytes": 656
+            }
+          ]
+        },
+        "surprise": {
+          "top": 430,
+          "rect": [
+            211,
+            429,
+            118,
+            80
+          ],
+          "layers": [
+            "lip",
+            "tongue",
+            "shade",
+            "shine",
+            "ink"
+          ],
+          "packs": [
+            {
+              "f": "assets/mouths/hq_expressive/surprise.p0.webp",
+              "rgb": [
+                "lip",
+                "tongue",
+                "shade"
+              ],
+              "bytes": 1636
+            },
+            {
+              "f": "assets/mouths/hq_expressive/surprise.p1.webp",
+              "rgb": [
+                "shine",
+                "ink",
+                null
+              ],
+              "bytes": 1006
+            }
+          ]
+        },
+        "sad": {
+          "top": 432,
+          "rect": [
+            201,
+            431,
+            138,
+            63
+          ],
+          "layers": [
+            "lip",
+            "shade",
+            "shine",
+            "ink"
+          ],
+          "packs": [
+            {
+              "f": "assets/mouths/hq_expressive/sad.p0.webp",
+              "rgb": [
+                "lip",
+                "shade",
+                "shine"
+              ],
+              "bytes": 1492
+            },
+            {
+              "f": "assets/mouths/hq_expressive/sad.p1.webp",
+              "rgb": [
+                "ink",
+                null,
+                null
+              ],
+              "bytes": 862
+            }
+          ]
+        },
+        "angry": {
+          "top": 430,
+          "rect": [
+            203,
+            429,
+            134,
+            78
+          ],
+          "layers": [
+            "lip",
+            "teeth",
+            "shade",
+            "shine",
+            "ink"
+          ],
+          "packs": [
+            {
+              "f": "assets/mouths/hq_expressive/angry.p0.webp",
+              "rgb": [
+                "lip",
+                "teeth",
+                "shade"
+              ],
+              "bytes": 1992
+            },
+            {
+              "f": "assets/mouths/hq_expressive/angry.p1.webp",
+              "rgb": [
+                "shine",
+                "ink",
+                null
+              ],
+              "bytes": 1770
+            }
+          ]
+        },
+        "happy": {
+          "top": 429,
+          "rect": [
+            202,
+            428,
+            137,
+            85
+          ],
+          "layers": [
+            "lip",
+            "teeth",
+            "tongue",
+            "shade",
+            "shine",
+            "ink"
+          ],
+          "packs": [
+            {
+              "f": "assets/mouths/hq_expressive/happy.p0.webp",
+              "rgb": [
+                "lip",
+                "teeth",
+                "tongue"
+              ],
+              "bytes": 1426
+            },
+            {
+              "f": "assets/mouths/hq_expressive/happy.p1.webp",
+              "rgb": [
+                "shade",
+                "shine",
+                "ink"
+              ],
+              "bytes": 2214
+            }
+          ]
+        },
+        "insane": {
+          "top": 429,
+          "rect": [
+            203,
+            428,
+            135,
+            85
+          ],
+          "layers": [
+            "lip",
+            "teeth",
+            "shade",
+            "shine",
+            "ink"
+          ],
+          "packs": [
+            {
+              "f": "assets/mouths/hq_expressive/insane.p0.webp",
+              "rgb": [
+                "lip",
+                "teeth",
+                "shade"
+              ],
+              "bytes": 1946
+            },
+            {
+              "f": "assets/mouths/hq_expressive/insane.p1.webp",
+              "rgb": [
+                "shine",
+                "ink",
+                null
+              ],
+              "bytes": 1640
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "hq_fem_expressive",
+      "label": "Bocas Femininas HQ (6 expr)",
+      "gender": "F",
+      "tags": [],
+      "frequency": 1,
+      "fit": {
+        "x": 0,
+        "y": 0,
+        "scale": 1
+      },
+      "naturalLip": "#b85c4a",
+      "svgRefBytes": 44884,
+      "poses": {
+        "neutral": {
+          "top": 432,
+          "rect": [
+            211,
+            430,
+            119,
+            48
+          ],
+          "layers": [
+            "lip",
+            "shade",
+            "shine",
+            "ink"
+          ],
+          "packs": [
+            {
+              "f": "assets/mouths/hq_fem_expressive/neutral.p0.webp",
+              "rgb": [
+                "lip",
+                "shade",
+                "shine"
+              ],
+              "bytes": 1030
+            },
+            {
+              "f": "assets/mouths/hq_fem_expressive/neutral.p1.webp",
+              "rgb": [
+                "ink",
+                null,
+                null
+              ],
+              "bytes": 386
+            }
+          ]
+        },
+        "surprise": {
+          "top": 425,
+          "rect": [
+            237,
+            426,
+            66,
+            70
+          ],
+          "layers": [
+            "lip",
+            "cavity",
+            "teeth",
+            "tongue",
+            "shade",
+            "shine",
+            "ink"
+          ],
+          "packs": [
+            {
+              "f": "assets/mouths/hq_fem_expressive/surprise.p0.webp",
+              "rgb": [
+                "lip",
+                "cavity",
+                "teeth"
+              ],
+              "bytes": 898
+            },
+            {
+              "f": "assets/mouths/hq_fem_expressive/surprise.p1.webp",
+              "rgb": [
+                "tongue",
+                "shade",
+                "shine"
+              ],
+              "bytes": 616
+            },
+            {
+              "f": "assets/mouths/hq_fem_expressive/surprise.p2.webp",
+              "rgb": [
+                "ink",
+                null,
+                null
+              ],
+              "bytes": 472
+            }
+          ]
+        },
+        "sad": {
+          "top": 432,
+          "rect": [
+            214,
+            432,
+            114,
+            48
+          ],
+          "layers": [
+            "lip",
+            "shade",
+            "shine",
+            "ink"
+          ],
+          "packs": [
+            {
+              "f": "assets/mouths/hq_fem_expressive/sad.p0.webp",
+              "rgb": [
+                "lip",
+                "shade",
+                "shine"
+              ],
+              "bytes": 994
+            },
+            {
+              "f": "assets/mouths/hq_fem_expressive/sad.p1.webp",
+              "rgb": [
+                "ink",
+                null,
+                null
+              ],
+              "bytes": 420
+            }
+          ]
+        },
+        "angry": {
+          "top": 428,
+          "rect": [
+            216,
+            426,
+            109,
+            65
+          ],
+          "layers": [
+            "lip",
+            "cavity",
+            "teeth",
+            "shade",
+            "shine",
+            "ink"
+          ],
+          "packs": [
+            {
+              "f": "assets/mouths/hq_fem_expressive/angry.p0.webp",
+              "rgb": [
+                "lip",
+                "cavity",
+                "teeth"
+              ],
+              "bytes": 1414
+            },
+            {
+              "f": "assets/mouths/hq_fem_expressive/angry.p1.webp",
+              "rgb": [
+                "shade",
+                "shine",
+                "ink"
+              ],
+              "bytes": 1302
+            }
+          ]
+        },
+        "happy": {
+          "top": 429,
+          "rect": [
+            208,
+            429,
+            124,
+            56
+          ],
+          "layers": [
+            "lip",
+            "cavity",
+            "teeth",
+            "shade",
+            "shine",
+            "ink"
+          ],
+          "packs": [
+            {
+              "f": "assets/mouths/hq_fem_expressive/happy.p0.webp",
+              "rgb": [
+                "lip",
+                "cavity",
+                "teeth"
+              ],
+              "bytes": 1090
+            },
+            {
+              "f": "assets/mouths/hq_fem_expressive/happy.p1.webp",
+              "rgb": [
+                "shade",
+                "shine",
+                "ink"
+              ],
+              "bytes": 1176
+            }
+          ]
+        },
+        "insane": {
+          "top": 427.92,
+          "rect": [
+            197,
+            428,
+            147,
+            66
+          ],
+          "layers": [
+            "lip",
+            "cavity",
+            "teeth",
+            "shade",
+            "shine",
+            "ink"
+          ],
+          "packs": [
+            {
+              "f": "assets/mouths/hq_fem_expressive/insane.p0.webp",
+              "rgb": [
+                "lip",
+                "cavity",
+                "teeth"
+              ],
+              "bytes": 1320
+            },
+            {
+              "f": "assets/mouths/hq_fem_expressive/insane.p1.webp",
+              "rgb": [
+                "shade",
+                "shine",
+                "ink"
+              ],
+              "bytes": 1416
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "hair": [
+    {
+      "id": "bald",
+      "label": "Sem cabelo (Careca)",
+      "gender": "U",
+      "source": "none",
+      "tags": [],
+      "frequency": 1,
+      "allowed": {},
+      "fit": {
+        "x": 0,
+        "y": 0,
+        "scale": 1
+      },
+      "svgRefBytes": 0,
+      "pieces": [],
+      "motion": null
+    },
+    {
+      "id": "hair_09_wolfcut_dual",
+      "label": "Desfiado Duas Cores (Pixels Puros)",
+      "gender": "F",
+      "source": "pixel_native",
+      "tags": [
+        "punk"
+      ],
+      "frequency": 1,
+      "allowed": {},
+      "fit": {
+        "x": 0,
+        "y": 0,
+        "scale": 1
+      },
+      "svgRefBytes": 0,
+      "pieces": [
+        {
+          "id": "back",
+          "plane": "back",
+          "order": 0,
+          "fit": {
+            "x": 0,
+            "y": 0,
+            "scale": 1
+          },
+          "rect": [
+            17,
+            30,
+            510,
+            613
+          ],
+          "layers": [
+            "base",
+            "secondary",
+            "shade",
+            "shine",
+            "rim",
+            "ink"
+          ],
+          "packs": [
+            {
+              "f": "assets/hair/hair_09_wolfcut_dual/back.p0.webp",
+              "rgb": [
+                "base",
+                "secondary",
+                "shade"
+              ],
+              "bytes": 23468
+            },
+            {
+              "f": "assets/hair/hair_09_wolfcut_dual/back.p1.webp",
+              "rgb": [
+                "shine",
+                "rim",
+                "ink"
+              ],
+              "bytes": 31268
+            }
+          ]
+        },
+        {
+          "id": "front",
+          "plane": "front",
+          "order": 0,
+          "fit": {
+            "x": 0,
+            "y": 0,
+            "scale": 1
+          },
+          "rect": [
+            17,
+            30,
+            510,
+            462
+          ],
+          "layers": [
+            "base",
+            "secondary",
+            "shade",
+            "shine",
+            "rim",
+            "ink"
+          ],
+          "packs": [
+            {
+              "f": "assets/hair/hair_09_wolfcut_dual/front.p0.webp",
+              "rgb": [
+                "base",
+                "secondary",
+                "shade"
+              ],
+              "bytes": 17484
+            },
+            {
+              "f": "assets/hair/hair_09_wolfcut_dual/front.p1.webp",
+              "rgb": [
+                "shine",
+                "rim",
+                "ink"
+              ],
+              "bytes": 24418
+            }
+          ]
+        }
+      ],
+      "motion": {
+        "version": 1,
+        "space": "540x720",
+        "rigs": [
+          {
+            "id": "nuca",
+            "piece": "back",
+            "type": "grid",
+            "guide": [
+              [
+                270,
+                140
+              ],
+              [
+                270,
+                380
+              ],
+              [
+                270,
+                620
+              ]
+            ],
+            "pin": 0.34,
+            "reach": 14,
+            "frequencyHz": 2.4,
+            "dampingRatio": 0.78
+          },
+          {
+            "id": "franja",
+            "piece": "front",
+            "type": "grid",
+            "guide": [
+              [
+                270,
+                120
+              ],
+              [
+                270,
+                290
+              ],
+              [
+                270,
+                465
+              ]
+            ],
+            "pin": 0.48,
+            "reach": 8,
+            "frequencyHz": 2.9,
+            "dampingRatio": 0.82
+          }
+        ]
+      }
+    },
+    {
+      "id": "hair_01_punk",
+      "label": "Punk Espetado #01",
+      "gender": "U",
+      "source": "svg_packed",
+      "tags": [
+        "punk"
+      ],
+      "frequency": 1,
+      "allowed": {},
+      "fit": {
+        "x": 0,
+        "y": 0,
+        "scale": 1
+      },
+      "svgRefBytes": 175833,
+      "pieces": [
+        {
+          "id": "back",
+          "plane": "back",
+          "order": 0,
+          "fit": {
+            "x": 0,
+            "y": 0,
+            "scale": 1
+          },
+          "rect": [
+            18,
+            40,
+            506,
+            481
+          ],
+          "layers": [
+            "base",
+            "shade",
+            "rim",
+            "ink"
+          ],
+          "packs": [
+            {
+              "f": "assets/hair/hair_01_punk/back.p0.webp",
+              "rgb": [
+                "base",
+                "shade",
+                "rim"
+              ],
+              "bytes": 18522
+            },
+            {
+              "f": "assets/hair/hair_01_punk/back.p1.webp",
+              "rgb": [
+                "ink",
+                null,
+                null
+              ],
+              "bytes": 17698
+            }
+          ]
+        },
+        {
+          "id": "front",
+          "plane": "front",
+          "order": 0,
+          "fit": {
+            "x": 0,
+            "y": 0,
+            "scale": 1
+          },
+          "rect": [
+            18,
+            40,
+            506,
+            473
+          ],
+          "layers": [
+            "base",
+            "shade",
+            "shine",
+            "rim",
+            "ink"
+          ],
+          "packs": [
+            {
+              "f": "assets/hair/hair_01_punk/front.p0.webp",
+              "rgb": [
+                "base",
+                "shade",
+                "shine"
+              ],
+              "bytes": 11500
+            },
+            {
+              "f": "assets/hair/hair_01_punk/front.p1.webp",
+              "rgb": [
+                "rim",
+                "ink",
+                null
+              ],
+              "bytes": 16114
+            }
+          ]
+        }
+      ],
+      "motion": null
+    },
+    {
+      "id": "coques_turquesa_01",
+      "label": "Coques Duplos + Presilhas",
+      "gender": "F",
+      "source": "svg_packed",
+      "tags": [
+        "punk"
+      ],
+      "frequency": 1,
+      "allowed": {
+        "material1": [
+          "silver",
+          "steel",
+          "gold",
+          "white",
+          "black"
+        ]
+      },
+      "fit": {
+        "x": 0,
+        "y": 0,
+        "scale": 1
+      },
+      "svgRefBytes": 113179,
+      "pieces": [
+        {
+          "id": "back",
+          "plane": "back",
+          "order": 0,
+          "fit": {
+            "x": 0,
+            "y": 0,
+            "scale": 1
+          },
+          "rect": [
+            13,
+            12,
+            511,
+            378
+          ],
+          "layers": [
+            "base",
+            "shade",
+            "shine",
+            "ink"
+          ],
+          "packs": [
+            {
+              "f": "assets/hair/coques_turquesa_01/back.p0.webp",
+              "rgb": [
+                "base",
+                "shade",
+                "shine"
+              ],
+              "bytes": 10334
+            },
+            {
+              "f": "assets/hair/coques_turquesa_01/back.p1.webp",
+              "rgb": [
+                "ink",
+                null,
+                null
+              ],
+              "bytes": 14874
+            }
+          ]
+        },
+        {
+          "id": "front",
+          "plane": "front",
+          "order": 0,
+          "fit": {
+            "x": 0,
+            "y": 0,
+            "scale": 1
+          },
+          "rect": [
+            92,
+            68,
+            350,
+            514
+          ],
+          "layers": [
+            "base",
+            "secondary",
+            "material1",
+            "shade",
+            "shine",
+            "ink"
+          ],
+          "packs": [
+            {
+              "f": "assets/hair/coques_turquesa_01/front.p0.webp",
+              "rgb": [
+                "base",
+                "secondary",
+                "material1"
+              ],
+              "bytes": 8830
+            },
+            {
+              "f": "assets/hair/coques_turquesa_01/front.p1.webp",
+              "rgb": [
+                "shade",
+                "shine",
+                "ink"
+              ],
+              "bytes": 22752
+            }
+          ]
+        }
+      ],
+      "motion": {
+        "version": 1,
+        "space": "540x720",
+        "rigs": [
+          {
+            "id": "pontas_frente",
+            "piece": "front",
+            "type": "grid",
+            "guide": [
+              [
+                270,
+                160
+              ],
+              [
+                270,
+                365
+              ],
+              [
+                270,
+                560
+              ]
+            ],
+            "pin": 0.56,
+            "reach": 9,
+            "frequencyHz": 3.1,
+            "dampingRatio": 0.78
+          }
+        ]
+      }
+    },
+    {
+      "id": "dreads_gp_01",
+      "label": "Dreads GP + Óculos",
+      "gender": "U",
+      "source": "svg_packed",
+      "tags": [
+        "racer"
+      ],
+      "frequency": 1,
+      "allowed": {
+        "material1": [
+          "gold",
+          "bronze",
+          "silver"
+        ],
+        "material2": [
+          "silver",
+          "steel",
+          "black"
+        ]
+      },
+      "fit": {
+        "x": 0,
+        "y": 0,
+        "scale": 1
+      },
+      "svgRefBytes": 124147,
+      "pieces": [
+        {
+          "id": "back",
+          "plane": "back",
+          "order": 0,
+          "fit": {
+            "x": 0,
+            "y": 0,
+            "scale": 1
+          },
+          "rect": [
+            105,
+            21,
+            336,
+            582
+          ],
+          "layers": [
+            "base",
+            "shade",
+            "shine",
+            "ink"
+          ],
+          "packs": [
+            {
+              "f": "assets/hair/dreads_gp_01/back.p0.webp",
+              "rgb": [
+                "base",
+                "shade",
+                "shine"
+              ],
+              "bytes": 9184
+            },
+            {
+              "f": "assets/hair/dreads_gp_01/back.p1.webp",
+              "rgb": [
+                "ink",
+                null,
+                null
+              ],
+              "bytes": 7854
+            }
+          ]
+        },
+        {
+          "id": "front",
+          "plane": "front",
+          "order": 0,
+          "fit": {
+            "x": 0,
+            "y": 0,
+            "scale": 1
+          },
+          "rect": [
+            42,
+            53,
+            457,
+            528
+          ],
+          "layers": [
+            "base",
+            "secondary",
+            "material1",
+            "material2",
+            "shade",
+            "shine",
+            "ink"
+          ],
+          "packs": [
+            {
+              "f": "assets/hair/dreads_gp_01/front.p0.webp",
+              "rgb": [
+                "base",
+                "secondary",
+                "material1"
+              ],
+              "bytes": 6640
+            },
+            {
+              "f": "assets/hair/dreads_gp_01/front.p1.webp",
+              "rgb": [
+                "material2",
+                "shade",
+                "shine"
+              ],
+              "bytes": 9354
+            },
+            {
+              "f": "assets/hair/dreads_gp_01/front.p2.webp",
+              "rgb": [
+                "ink",
+                null,
+                null
+              ],
+              "bytes": 18236
+            }
+          ]
+        }
+      ],
+      "motion": {
+        "version": 1,
+        "space": "540x720",
+        "rigs": [
+          {
+            "id": "dreads_back",
+            "piece": "back",
+            "type": "grid",
+            "guide": [
+              [
+                270,
+                150
+              ],
+              [
+                270,
+                360
+              ],
+              [
+                270,
+                580
+              ]
+            ],
+            "pin": 0.36,
+            "reach": 14,
+            "frequencyHz": 2.5,
+            "dampingRatio": 0.78
+          }
+        ]
+      }
+    },
+    {
+      "id": "longo_trancas_01",
+      "label": "Longo com Tranças Laterais",
+      "gender": "F",
+      "source": "svg_packed",
+      "tags": [
+        "punk"
+      ],
+      "frequency": 1,
+      "allowed": {
+        "material1": [
+          "gold",
+          "bronze",
+          "silver"
+        ],
+        "material2": [
+          "silver",
+          "steel",
+          "gold"
+        ]
+      },
+      "fit": {
+        "x": 0,
+        "y": 0,
+        "scale": 1
+      },
+      "svgRefBytes": 74938,
+      "pieces": [
+        {
+          "id": "back",
+          "plane": "back",
+          "order": 0,
+          "fit": {
+            "x": 0,
+            "y": 0,
+            "scale": 1
+          },
+          "rect": [
+            75,
+            112,
+            373,
+            589
+          ],
+          "layers": [
+            "base",
+            "material1",
+            "material2",
+            "shade",
+            "shine",
+            "ink"
+          ],
+          "packs": [
+            {
+              "f": "assets/hair/longo_trancas_01/back.p0.webp",
+              "rgb": [
+                "base",
+                "material1",
+                "material2"
+              ],
+              "bytes": 5206
+            },
+            {
+              "f": "assets/hair/longo_trancas_01/back.p1.webp",
+              "rgb": [
+                "shade",
+                "shine",
+                "ink"
+              ],
+              "bytes": 14462
+            }
+          ]
+        },
+        {
+          "id": "front",
+          "plane": "front",
+          "order": 0,
+          "fit": {
+            "x": 0,
+            "y": 0,
+            "scale": 1
+          },
+          "rect": [
+            42,
+            61,
+            406,
+            502
+          ],
+          "layers": [
+            "base",
+            "shade",
+            "shine",
+            "ink"
+          ],
+          "packs": [
+            {
+              "f": "assets/hair/longo_trancas_01/front.p0.webp",
+              "rgb": [
+                "base",
+                "shade",
+                "shine"
+              ],
+              "bytes": 7200
+            },
+            {
+              "f": "assets/hair/longo_trancas_01/front.p1.webp",
+              "rgb": [
+                "ink",
+                null,
+                null
+              ],
+              "bytes": 14980
+            }
+          ]
+        }
+      ],
+      "motion": {
+        "version": 1,
+        "space": "540x720",
+        "rigs": [
+          {
+            "id": "massa",
+            "piece": "back",
+            "type": "grid",
+            "guide": [
+              [
+                176,
+                181
+              ],
+              [
+                122,
+                420
+              ],
+              [
+                160,
+                678
+              ]
+            ],
+            "pin": 0.28,
+            "reach": 14,
+            "frequencyHz": 2.1,
+            "dampingRatio": 0.88
+          },
+          {
+            "id": "trancas",
+            "piece": "back",
+            "type": "grid",
+            "guide": [
+              [
+                398,
+                245
+              ],
+              [
+                408,
+                425
+              ],
+              [
+                412,
+                600
+              ]
+            ],
+            "pin": 0.16,
+            "reach": 18,
+            "frequencyHz": 2.9,
+            "dampingRatio": 0.72
+          },
+          {
+            "id": "franja",
+            "piece": "front",
+            "type": "grid",
+            "guide": [
+              [
+                220,
+                130
+              ],
+              [
+                135,
+                310
+              ],
+              [
+                105,
+                520
+              ]
+            ],
+            "pin": 0.44,
+            "reach": 9,
+            "frequencyHz": 2.6,
+            "dampingRatio": 0.84
+          }
+        ]
+      }
+    }
+  ]
+}

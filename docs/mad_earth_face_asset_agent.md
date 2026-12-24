@@ -2,11 +2,16 @@
 
 ## Missão
 
-Para cabelo, aplique as duas ações independentes de “Cabelos e acessórios integrados”. A entrega padrão termina nos PNGs. As instruções gerais de SVG e ZIP só se aplicam ao cabelo na ação de vetorização.
+A **Rota Pixel (WebGL 2.5D · 540×720 · Channel Packing RGB lossless)** é a rota oficial de produção de retratos e cabelos do Mad Earth. A **Rota SVG** fica preservada apenas para manutenção ou quando o autor pedir vetorização explicitamente.
 
-Produza a peça pedida a partir do modelo aprovado. Entregue SVGs editáveis por camada e uma prévia para revisão humana. Pare na entrega do pacote. O autor decide o que subir pelo site. Não altere o jogo, o catálogo, os presets, os scripts do projeto ou o DNA. Não publique nem substitua peças existentes.
+Para cabelo (e novas peças em pixel), siga as ações independentes abaixo:
+- **Ação 1 (padrão):** gerar ou ajustar em pixels e entregar os 4 PNGs de revisão + montagem com dummy. **Pare aqui.**
+- **Ação 2 (somente sob pedido “preparar pacote Pixel”):** separar máscaras PNG/WebP por função, montar o `*.pixel.zip` (com `manifest.json` e `motion.json` opcional) e validar no empacotador/Lab WebGL.
+- **Rota SVG (somente sob pedido explícito “vetorizar”):** gerar SVGs editáveis por camada e ZIP vetorial.
 
-Este arquivo orienta um agente com geração de imagem e ferramentas vetoriais. Se alguma etapa estiver indisponível, identifique a etapa e entregue somente o que conseguiu produzir. Uma prancha raster sozinha fica em revisão.
+O autor decide o que importar, ajustar e publicar pelo Lab (`game/public/labs/piloto-pixel.html`). Não altere o jogo (`game/src/`), o catálogo oficial, os presets ou o DNA sem pedido explícito. Nenhuma aprovação visual dispara conversão, empacotamento ou publicação automática.
+
+Este arquivo orienta um agente com geração de imagem e ferramentas de processamento. Se alguma etapa estiver indisponível, identifique a etapa e entregue somente o que conseguiu produzir. Uma prancha raster sozinha fica em revisão.
 
 ## Como pedir
 
@@ -151,7 +156,98 @@ Mostre os planos lado a lado na mesma escala e disponibilize cada PNG separadame
 
 **Pare aqui.** Não gere SVGs intermediários ou finais nem ZIP vetorial. Aprovação, elogio, envio de arquivos, pedido de ajuste ou pedido genérico de produção completa não autorizam vetorização. Aguarde um pedido explícito separado, como “vetoriza esse cabelo”.
 
-### Ação 2 — vetorizar cabelo existente
+### Ação 2 — preparar pacote Pixel (padrão oficial WebGL 2.5D)
+
+Execute **somente** quando o autor pedir explicitamente (ex.: “preparar pacote Pixel” ou “empacotar esse cabelo”). Aceite diretamente PNGs ou WebPs editados pelo autor no Affinity/editor externo ou por outra IA, sem exigir nova geração.
+
+1. **Preservação fiel:** use a revisão mais recente de cada plano (se o autor reenviar só `back.png`, preserve o último `front.png`). Não refaça upscale, não redesenhe, não recentralize e mantenha o mesmo ID ao substituir uma versão.
+2. **Base canônica `540×720`:** o catálogo, `rect`, pivôs 2.5D, `fit` e guias de `motion.json` operam em **`540×720`**. Se o artista entregar PNG/WebP em `1080×1440`, o importador do Lab reduz automaticamente para `540×720` com suavização de alta qualidade.
+
+| Região (referência `540×720`) | Coordenadas |
+|---|---|
+| Eixo, topo, queixo | `x 270`, `y 90`, `y 522..555` |
+| Sobrancelhas | `(198, 283)` e `(342, 283)` |
+| Pupilas | `(202, 313)` e `(338, 313)` |
+| Nariz | `x 227..313`, `y 300..418` |
+| Boca | âncora `(270, 438)`, zona `x 174..366`, `y 418..515` |
+| Orelhas | `x 68..125` e `415..472`, `y 270..425` |
+| Pescoço | `y 400..655` (atrás da mandíbula até atrás do tronco) |
+
+3. **Cor vs Movimento (regra de separação):**
+   - **Só muda de cor ou acabamento** (ex.: mecha `secondary`, presilha `material1`, armação `material2`, vidro `material3`) → basta separar uma nova **máscara** na mesma peça. Não criar nova malha.
+   - **Precisa balançar separado e revelar o que estava atrás** (ex.: tranças soltas, pontas longas independentes) → separar em **peças distintas** em `pieces[]` (`plane: "front" | "back"`, ordenadas por `order`) e pintar a área oculta na peça de trás.
+   - **Cortes curtos/rígidos** (ex.: moicano, raspado) → manter `motion: null` (quad rígido de custo zero).
+4. **Máscaras transparentes por função:** entregue um PNG (ou WebP) por função usando **a opacidade (alpha) como cobertura** (branco opaco = 100%, transparente = 0%, bordas anti-aliased preservadas; nunca fundo preto opaco). Para materiais sem referência inequívoca, mostre a sobreposição de regiões antes de fechar o pacote.
+5. **Empacotamento oficial RGB lossless (`Alpha = 255`):**
+   - Use exclusivamente o empacotador oficial do projeto (`game/public/portraits-pixel/engine/packer.js`, pelo Importador do Lab em `game/public/labs/piloto-pixel.html` ou pelo script em lote `portraits_refs/scripts/build_pixel_catalog_v2.mjs`). Não improvise conversores paralelos.
+   - O empacotador calcula a caixa delimitadora comum (`rect`) da peça (+2 px), agrupa as camadas presentes de 3 em 3 nos canais **R, G, B** com **`Alpha = 255`** fixo (zero nos canais livres) em **WebP lossless** e valida ida-e-volta bit-a-bit (`maxDiff === 0`).
+   - Ordem canônica das camadas: `base`, `secondary`, `tertiary` → `material1`, `material2`, `material3` → `shade`, `shine`, `rim` → `ink`, `hatch`.
+   - Para bocas: `lip`, `cavity`, `teeth`, `tongue`, `shade`, `shine`, `ink`, `hatch`. Para olhos: `sclera`, `upperShadow`, `shade`, `shine`, `ink`.
+
+#### Estrutura do pacote `*.pixel.zip`
+
+```text
+longo_trancas_01.pixel.zip
+  manifest.json
+  preview.png
+  motion.json            # opcional — somente para cabelos com partes flexíveis
+  source/
+    front/franja/        base.png  shade.png  shine.png  ink.png
+    back/massa/          base.png  shade.png  ink.png
+    back/tranca_a/       base.png  material1.png  material2.png  shade.png  shine.png  ink.png
+```
+
+Para cabelos simples de plano único, também é aceito `source/front/{layer}.png` e `source/back/{layer}.png` (ou subir os PNG/WebP soltos diretamente no modal **Importar** do Lab, nomeados como `front_base.png`, `front_secondary.png`, `front_ink.png`, `back_base.png`, etc.). Nunca inclua o dummy nem `recortes.png` no ZIP.
+
+```json
+{
+  "format": "mad-earth.pixel",
+  "version": 1,
+  "id": "longo_trancas_01",
+  "name": "Longo com Tranças Laterais",
+  "category": "hair",
+  "gender": "F",
+  "canvas": [540, 720],
+  "maskSource": "alpha",
+  "preview": "preview.png",
+  "motion": "motion.json",
+  "tags": ["punk"],
+  "frequency": 1,
+  "allowed": {
+    "material1": ["gold", "bronze", "silver"],
+    "material2": ["silver", "steel", "gold"]
+  },
+  "pieces": [
+    {"id":"massa","plane":"back","order":0,"layers":["base","shade","ink"]},
+    {"id":"tranca_a","plane":"back","order":1,"layers":["base","material1","material2","shade","shine","ink"]},
+    {"id":"franja","plane":"front","order":0,"layers":["base","shade","shine","ink"]}
+  ]
+}
+```
+
+Exemplo de `motion.json` em coordenadas `540×720` (`type: "grid"` para massas longas; `type: "strand"` para tranças/dreads preservando comprimento dos segmentos; primeiro ponto de `guide` = raiz fixa):
+
+```json
+{
+  "version": 1,
+  "space": "540x720",
+  "rigs": [
+    {"id":"massa","piece":"massa","type":"grid","guide":[[176,181],[122,420],[160,678]],"pin":0.28,"reach":14,"frequencyHz":2.1,"dampingRatio":0.88},
+    {"id":"tranca_a","piece":"tranca_a","type":"strand","guide":[[398,245],[408,425],[412,600]],"pin":0.16,"reach":18,"frequencyHz":2.9,"dampingRatio":0.72}
+  ]
+}
+```
+
+#### Validação e publicação no Lab WebGL (`piloto-pixel.html`)
+
+- Importe o ZIP (ou PNG/WebP soltos) na aba **Biblioteca & Peças → ＋ Importar**.
+- Confira nas **4 vistas (`Completo`, `Front`, `Back`, `Dummy`)** e sobre fundo claro, escuro e quadriculado.
+- Use o **Inspetor de Canal RGB** e troque um canal por vez por uma cor gritante (`Neon` / ciano / magenta) para garantir zero vazamento entre cabelo, mecha e materiais.
+- Teste giro automático a 125%, inversão brusca, repouso e "Só os olhos" (olhar isolado não deve puxar o cabelo; raiz não pode descolar).
+- Ajuste **Nome**, **Reposicionamento (`Offset X / Y / Escala`)** ou **Guias de Malha** diretamente no editor (peças já publicadas continuam sempre editáveis sem quebrar o ID).
+- A gravação definitiva em `game/public/portraits-pixel/` ocorre somente quando o autor clica em **`💾 Salvar no Projeto`** (rodando o Vite local `npm run dev`).
+
+### Ação 3 — vetorizar cabelo existente (Rota SVG, somente sob pedido explícito)
 
 - Execute somente quando o autor pedir explicitamente a vetorização. Aceite esta ação diretamente com PNGs editados pelo autor ou por outra IA, sem exigir uma nova geração ou aprovação.
 - Use a versão mais recente de cada plano indicada pelo autor. Se ele reenviar só um, mantenha a última versão correspondente do outro. Se faltar um plano necessário ou houver dúvida sobre a versão ou o encaixe, peça apenas o que falta. Não deduza a separação a partir de uma montagem achatada.
